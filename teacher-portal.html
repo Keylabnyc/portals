@@ -5112,7 +5112,7 @@ function spRun(){
       fileName:j.name,mimeType:j.file.type||'',sizeBytes:j.size}},function(e,r){
     if(e||!r){_spFail(j,SP_COPY.offline);return;}
     if(!r.ok){j.dead=!_spSignedOut(r);_spFail(j,r.error);return;}
-    j.uploadId=r.uploadId;j.piece=r.pieceBytes;j.sent=r.next||0;j.drive=r.driveUrl||'';j.dpiece=r.directBytes||0;
+    j.uploadId=r.uploadId;j.piece=r.pieceBytes;j.sent=r.next||0;j.drive=r.driveUrl||'';j.dpiece=r.directBytes||0;j.dfrom=null;j.dwhy='';
     _spGo(j);
   });
 }
@@ -5120,40 +5120,55 @@ function spRun(){
 // through the server. The file's own bytes go straight to the Drive upload the server opened for it, 16 MB at a time;
 // once Drive has them all, the server is asked to record the file. A page that has never reached Drive and cannot
 // sends through the server from then on, as before, so no upload is slower than it was.
+// [1.1053] — AC, 30 November 2026: "yes, please", after a 65 MB video took about five minutes. The server's log showed
+// that upload, and the two before it, never reached Drive from the page: the first piece landed nothing and the whole
+// file went through the server 4 MB at a time. Each piece is now read into the page before it is sent (Safari can send a
+// file's own bytes as an empty body), and a piece that does not finish is not given up on until the server has said where
+// Drive got to: moved forward, the next piece goes straight there too. Why it did not finish goes to the server's log with
+// the browser it came from, so the next slow upload names its own cause.
+// Ten minutes was the limit on a request, which a 16 MB piece on a slow phone connection can pass while still moving; a
+// stall ends it now: no progress for 90 seconds while sending, or no answer 5 minutes after the last byte.
+var SP_STALL_MS=90000,SP_ANSWER_MS=300000;
 function _spGo(j){if(j.drive&&j.dpiece&&SP.direct!==false)_spDirect(j,j.sent);else _spPiece(j,j.sent,0);}
 function _spDirect(j,off){
   if(j.state!=='send')return;
-  var end=Math.min(j.size,off+j.dpiece),x=new XMLHttpRequest();j.xhr=x;
+  var end=Math.min(j.size,off+j.dpiece),rd=new FileReader();
+  rd.onerror=function(){if(j.state!=='send')return;j.dead=true;_spFail(j,SP_COPY.readFailed);};
+  rd.onload=function(){if(j.state==='send')_spPut(j,off,end,rd.result);};
+  rd.readAsArrayBuffer(j.file.slice(off,end));
+}
+function _spPut(j,off,end,buf){
+  var x=new XMLHttpRequest(),seen=Date.now(),sent=false,stalled=false,done=false,dog;j.xhr=x;
   x.open('PUT',j.drive,true);
-  x.timeout=600000;   // a piece stalled for ten minutes is a connection gone, tried again from where Drive got to
   x.setRequestHeader('Content-Range','bytes '+off+'-'+(end-1)+'/'+j.size);
-  if(x.upload)x.upload.onprogress=function(ev){if(j.state==='send'&&ev&&ev.loaded>=0){j.sent=Math.min(end,off+ev.loaded);_spBar(j);}};
-  x.onload=function(){
-    j.xhr=null;
-    var st=x.status;
+  if(x.upload){
+    x.upload.onprogress=function(ev){seen=Date.now();if(j.state==='send'&&ev&&ev.loaded>=0){j.sent=Math.min(end,off+ev.loaded);_spBar(j);}};
+    x.upload.onload=function(){sent=true;seen=Date.now();};
+  }
+  dog=setInterval(function(){if(Date.now()-seen>(sent?SP_ANSWER_MS:SP_STALL_MS)){stalled=true;try{x.abort();}catch(e){}}},5000);
+  var fin=function(st,why){
+    if(done)return;done=true;clearInterval(dog);j.xhr=null;
     // Cancelled, but Drive had every byte: ask the server to record it, so it is listed under You sent, where it can be deleted.
     if(j.state!=='send'){if(st===200||st===201)api({action:'teacherSocialPiece',data:{teacherToken:TOKEN,uploadId:j.uploadId,check:true}},function(e,r){if(r&&r.ok&&r.done&&r.media){_spLanded(r.media);render();}});return;}
-    if(st===308){SP.directOk=true;j.dfail=0;var m=String(x.getResponseHeader('Range')||'').match(/bytes=0-(\d+)/);j.sent=m?Number(m[1])+1:0;render();_spDirect(j,j.sent);return;}
     if(st===200||st===201){SP.directOk=true;j.dfail=0;j.sent=j.size;_spAsk(j,0);return;}
-    _spDirectFail(j,st);
+    var m=st===308&&String(x.getResponseHeader('Range')||'').match(/bytes=0-(\d+)/);
+    if(m&&Number(m[1])+1>off){SP.directOk=true;j.dfail=0;j.sent=Number(m[1])+1;render();_spDirect(j,j.sent);return;}
+    // Anything else: the server is asked where Drive got to, and told why.
+    j.dfrom=off;j.dwhy=why||(st===308?(m?'Drive took none of the piece':'308 without a Range the page can read'):'Drive answered '+st);
+    _spAsk(j,0);
   };
-  x.onerror=x.ontimeout=function(){j.xhr=null;if(j.state==='send')_spDirectFail(j,0);};
-  x.send(j.file.slice(off,end));
-}
-// A piece that did not go: before any piece has reached Drive from this page, through the server from here on; after,
-// the connection, tried three times from where Drive says it got to, then said, as a piece through the server is.
-function _spDirectFail(j,st){
-  if(!SP.directOk)SP.direct=false;
-  if(SP.direct===false){_spAsk(j,0);return;}
-  j.dfail=(j.dfail||0)+1;
-  if(j.dfail>3){j.dfail=0;_spFail(j,SP_COPY.offline);return;}
-  setTimeout(function(){if(j.state==='send')_spAsk(j,0);},[2000,5000,10000][j.dfail-1]);
+  x.onload=function(){fin(x.status);};
+  x.onerror=function(){fin(0,stalled?'stalled':'no answer the page can read');};
+  x.onabort=function(){fin(0,stalled?'stalled':'stopped');};
+  x.send(buf);
 }
 // The server asks Drive where the upload has got to, and records the file once Drive has every byte; then the next
 // piece goes from there, straight to Drive or through the server.
 function _spAsk(j,tries){
   if(j.state!=='send')return;
-  api({action:'teacherSocialPiece',data:{teacherToken:TOKEN,uploadId:j.uploadId,check:true}},function(e,r){
+  var q={teacherToken:TOKEN,uploadId:j.uploadId,check:true};
+  if(j.dwhy){q.why=j.dwhy;q.from=j.dfrom;q.browser=String((navigator&&navigator.userAgent)||'').slice(0,200);}   // [1.1053]
+  api({action:'teacherSocialPiece',data:q},function(e,r){
     if(j.state!=='send'){if(r&&r.ok&&r.done&&r.media){_spLanded(r.media);render();}return;}
     if(_spTransient(e,r)){
       if(tries<3){setTimeout(function(){_spAsk(j,tries+1);},[2000,5000,10000][tries]);return;}
@@ -5165,7 +5180,21 @@ function _spAsk(j,tries){
       _spLanded(r.media);
       SP.busy=false;render();spRun();return;
     }
-    j.sent=Number(r.next)||0;render();_spGo(j);
+    var next=Number(r.next)||0;
+    // [1.1053] After a piece straight to Drive that did not finish: Drive moved forward, so the next piece goes there too;
+    // it never has from this page, so through the server from here on; it has before, so the connection, tried three
+    // times from where Drive got to, then said, as a piece through the server is.
+    if(j.dfrom!=null){
+      var from=j.dfrom;j.dfrom=null;j.dwhy='';j.sent=next;
+      if(next>from){SP.directOk=true;j.dfail=0;}
+      else if(!SP.directOk)SP.direct=false;
+      else{
+        j.dfail=(j.dfail||0)+1;
+        if(j.dfail>3){j.dfail=0;_spFail(j,SP_COPY.offline);return;}
+        render();setTimeout(function(){if(j.state==='send')_spGo(j);},[2000,5000,10000][j.dfail-1]);return;
+      }
+    }
+    j.sent=next;render();_spGo(j);
   });
 }
 // How far a file has got, between pieces, without drawing the page again (a note being typed keeps its place).

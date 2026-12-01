@@ -2225,6 +2225,52 @@ select.cmp-lsel{font:inherit;font-size:13.5px;font-weight:700;padding:6px 8px;bo
 .mst-pv{display:flex;align-items:center;gap:10px;padding:9px 12px;font-size:12.5px;color:var(--text3);cursor:pointer;background:#fff}
 .mst-pvt{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mst-pv .mst-pill{flex-shrink:0}
 .mst-pvd{color:var(--text);font-weight:700}   /* [1.894] the lesson's date, before its first line */
+/* [1.1056] last week's lesson summary: one quiet box, a few lines each with Show more, folded to its one line by Close.
+   [1.1057] a reminder, light blue (information); [1.1058] Reschedule beside the date, its form, and a moved lesson's line. */
+.mst-lprow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mst-lprow .mst-mvb{width:auto;margin-left:auto}
+.mst-lw{margin:8px 12px 0;border:1px solid var(--border);border-radius:var(--rl);background:#F9FAFB;overflow:hidden}
+.mst-lwh{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;font:inherit;font-size:12.5px;padding:7px 10px;cursor:pointer;text-align:left;color:var(--text)}
+.mst-lwn{font-weight:700;color:#374151;white-space:nowrap}
+.mst-lwd{flex:1 1 auto;min-width:0;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mst-lw .mst-hstate{border:1px solid var(--border);flex-shrink:0}
+.mst-lwsec{padding:0 10px 8px}
+.mst-lwsec+.mst-lwsec{border-top:1px solid var(--bg4);padding-top:6px}
+.mst-lwl{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--text3);margin:2px 0}
+.mst-lwt{font-size:13px;line-height:1.45;color:var(--text)}
+.mst-lwt .mst-html ol,.mst-lwt .mst-html ul{margin:0;padding-left:20px}
+.mst-lwp.pre{white-space:pre-wrap}
+.mst-clamp{max-height:5.9em;overflow:hidden;-webkit-mask-image:linear-gradient(180deg,#000 55%,transparent);mask-image:linear-gradient(180deg,#000 55%,transparent)}
+.mst-linkb{background:none;border:0;padding:0;font:inherit;font-size:12px;font-weight:600;color:var(--link);text-decoration:underline;cursor:pointer}
+.mst-more{margin-top:2px}
+.mst-rem{margin:8px 12px 0;background:var(--bbg);border:1px solid #9DBBE3;border-radius:var(--rl);padding:8px 10px;color:var(--bt)}
+.mst-remh{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px}
+.mst-remt{font-size:13px;line-height:1.45;white-space:pre-wrap;margin-top:2px;color:var(--text)}
+.mst-mvd{font-size:12px;color:var(--text3);margin:-2px 0 4px}
+.mst-pf{margin:8px 12px;padding:10px;border:1px solid #9DBBE3;border-radius:var(--rl);background:#fff;display:flex;flex-direction:column;gap:8px}
+.mst-pfl{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:700;color:var(--text2)}
+.mst-pfl select{font:inherit;font-size:13.5px;font-weight:600;padding:6px 8px;border:1px solid var(--border2);border-radius:var(--r);background:#fff;color:var(--text);max-width:100%}
+.mst-pfh{font-size:12.5px;font-weight:700;color:var(--bt)}
+.mst-pft{font:inherit;font-size:13.5px;font-weight:400;padding:8px 10px;border:1px solid var(--border2);border-radius:var(--r);resize:vertical;min-height:64px;box-sizing:border-box;width:100%;color:var(--text)}
+.mst-pfrow{display:flex;gap:10px;flex-wrap:wrap}.mst-pfrow .mst-pfl{flex:1 1 140px}
+.mst-pfi{font:inherit;font-size:13.5px;font-weight:400;height:34px;padding:0 8px;border:1px solid var(--border2);border-radius:var(--r);background:#fff;box-sizing:border-box;width:100%;color:var(--text)}
+.mst-pfn{font-size:12.5px;background:var(--bbg);border:1px solid #9DBBE3;border-radius:var(--r);padding:6px 8px;color:var(--bt)}
+.mst-pfb{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.mst-pfb .btn{width:auto}
+.mst-up{padding:8px 12px 10px;border-top:1px solid var(--bg4);background:#fff}
+.mst-uph{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--text3);margin-bottom:2px}
+.mst-upr{display:flex;align-items:baseline;gap:10px;padding:5px 0;font-size:12.5px;border-top:1px solid var(--bg4)}
+.mst-uph+.mst-upr{border-top:0}
+.mst-upd{flex:0 0 auto;font-weight:700;color:var(--text);white-space:nowrap}
+.mst-upt{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
+.mst-upx{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text2)}
+.mst-upm{color:var(--text3);font-size:12px}
+.mst-upb{flex:0 0 auto;display:flex;gap:10px}
+.mst-up .mst-pf{margin:4px 0 8px}
+.mst-strip{padding:6px 12px 0;background:#fff}
+.mst-strip .mst-mvd{margin:0 0 4px}
+.mst-remln{background:var(--bbg);border:1px solid #9DBBE3;border-radius:var(--r);padding:4px 8px;margin-bottom:4px;font-size:12.5px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mst-remln b{color:var(--bt)}
 .mst-ego{display:flex;justify-content:flex-end;padding:8px 12px 10px}
 /* [1.886] the day's view */
 .mst-daylist{padding-bottom:4px}
@@ -2747,6 +2793,15 @@ function _apiPatchKept(payload){
     n.notesHtml=String(d.notesHtml||'');   // [1.947] — the notes with their links, which the drawing and Edit read first: reopening a student showed the old ones
   }
 }
+function _apiPatchPlan(payload){   // [1.1057] [1.1058] — a reminder or a move, into the held card once the server has it
+  var d=(payload&&payload.data)||{}, ck='c|'+(d.studentId||''), c=API_KEEP[ck];
+  if(payload.action!=='teacherSaveLessonReminder'&&payload.action!=='teacherMoveLesson') return;
+  API_KEEP_GEN[ck]=(API_KEEP_GEN[ck]||0)+1;
+  if(!c) return;
+  var m=_mstNoteMake(c,d.lessonDate);
+  if(payload.action==='teacherSaveLessonReminder'){ m.reminder=String(d.reminder||'').trim(); m.reminderAt=m.reminder?Date.now():0; }
+  else { m.movedDate=String(d.movedDate||''); m.movedTime=m.movedDate?String(d.movedTime||''):''; }
+}
 function api(payload, cb){
   var k=_apiKeepKey(payload);
   if(k && API_KEEP[k]){
@@ -2766,7 +2821,7 @@ function api(payload, cb){
   }
   var g=k?(API_KEEP_GEN[k]||0):0;
   _apiFetch(payload, function(e,r){
-    if(!e && r && r.ok) _apiPatchKept(payload);   // [1.849] — after the server's answer, see above
+    if(!e && r && r.ok){ _apiPatchKept(payload); _apiPatchPlan(payload); }   // [1.849] — after the server's answer, see above
     if(k && !e && r && r.ok && (API_KEEP_GEN[k]||0)!==g){ api(payload,cb); return; }   // [1.849] — read before a save landed
     if(k && !e && r && r.ok){
       if(payload.action==='teacherWeek' && r.weekStart){ if(!(payload.data||{}).weekStart) API_THISWEEK=r.weekStart; k='w|'+r.weekStart; }
@@ -2916,6 +2971,7 @@ function _apiAnswerOnce(cb, e, r){
 // stay as they are; this is under all of them, so a list added later is born with it by naming its kind here.
 var KL_CHANGES={
   teacherSetFollowUp:'stu', teacherSaveAsgDraft:'stu', teacherDeleteAsgDraft:'stu', teacherSaveStudentNote:'stu', teacherSaveLessonNote:'stu',
+  teacherSaveLessonReminder:'stu', teacherMoveLesson:'stu',   // [1.1057] [1.1058]
   teacherClearReplyNeeded:'stu thr',
   sendMessage:'thr stu sch', sendMessageBatch:'thr stu sch', unscheduleMessage:'thr stu sch', retractMessage:'thr stu sch',
   retractMessageBatch:'thr stu sch', editMessage:'thr sch', beginMessageEdit:'thr sch', cancelMessageEdit:'thr sch',
@@ -3363,6 +3419,18 @@ function _ktCopyApply(c){
     });
     if(!API_THISWEEK&&c.thisWeek) API_THISWEEK=c.thisWeek;
     if(!_ktKeepDay) _ktKeepDay=today;
+  }else if(c.keepDay){
+    // [1.1061] — AC, 1 December 2026: *"improve data loading speed so this page and student info loads as quickly as
+    // possible"*. A copy from an earlier day drew the students but no student page, so the first open of each day waited on
+    // the server (2.3 to 3.8 seconds before it does anything, measured signed out that day) for every student clicked. The
+    // pages are drawn from it now too, each with today's date, and asked for at once as any page from the copy is; the weeks
+    // still wait, as their days are named for the day they were read ([1.762]).
+    Object.keys(c.keep||{}).forEach(function(k){
+      if(!/^c\|/.test(k)||API_KEEP[k]||!c.keep[k]) return;
+      var v=c.keep[k]; if(typeof v==='object') v.today=today;
+      API_KEEP[k]=v; API_KEEP_AT[k]=1; API_KEEP_COPY[k]=true;
+    });
+    if(!_ktKeepDay) _ktKeepDay=c.keepDay;
   }
   return any;
 }
@@ -3442,6 +3510,7 @@ var BOOT_OFFLINE=false;
 // tick later.
 var _rendering = false;
 function render(){
+  _msEditsKeepSoon();   // [1.1059] — what is being written, kept on this device; nothing is written when nothing changed
   if(_klWaitForFocus('render', render)) return;   // [1.822]
   if(_rendering) return;
   var _bg=!_klByTeacher();   // [1.952] — nobody pressed for this one
@@ -4417,7 +4486,26 @@ var GUIDE_COPY={
         'Click {{Add link}} under the notes to turn words in them into a link, as in a message. Click {{Add file}} beside it to add a file from your device or your library, then click {{Done}}. Files are listed under {{Materials & Resources}}.',
         'Click a file or link to open it. Click {{Edit}} beside it to change the name it shows for this lesson.',
         'While editing, click {{Cancel}} to discard your changes. Clicking {{Create Assignment for}} the student also saves the notes you are writing.',
-        'The date list shows your weekly lesson day for the past six weeks, and any earlier date with notes or an assignment.'
+        'The date list shows your weekly lesson day for the past six weeks, and any earlier date with notes or an assignment.',
+        // [1.1056] [1.1059] [1.1060] — PLACEHOLDER sentences for AC to read.
+        'A student\u2019s page opens on their latest lesson that took place. {{Last week\u2019s lesson summary}} above it shows the notes and assignment from the lesson before. Click {{Show more}} to read all of it.',
+        'Click {{Close}} on {{Last week\u2019s lesson summary}} to fold it to one line. It stays folded for every student until you click {{Open}}.',
+        'Notes you type and do not save are kept on this device if the page closes. They show {{Not saved}} until you click {{Save Summary}}.'
+      ]},
+      // [1.1057] — PLACEHOLDER sentences for AC to read.
+      {n:'Add reminder', k:'reminder future next lesson remember note later bring prepare coming up',
+       q:'Click {{Add reminder}} beside {{Create Assignment for}} the student. Choose the lesson, type the reminder and click {{Save}}.', m:[
+        'On the day, the reminder shows at the top of that lesson, and on the student\u2019s line in {{Select Day View}}.',
+        'Reminders still to come are listed under {{Coming up}}. Click {{Edit}} to change one, or {{Delete}} to remove it.',
+        'If the lesson does not take place, the reminder moves to the next one.',
+        'Only you see your reminders.'
+      ]},
+      // [1.1058] — PLACEHOLDER sentences for AC to read.
+      {n:'Reschedule', k:'reschedule move moved change date time day makeup make-up rebook another day',
+       q:'Click {{Reschedule}} beside the lesson date. Choose the lesson, the new date and the new time, and click {{Save}}.', m:[
+        'This changes the lesson on your page only. Change it in Opus too. The family is not told.',
+        'The lesson shows on its new date, with the date it moved from, and is listed under its new day in {{Select Day View}} that week. Its reminder moves with it.',
+        'To undo it, click {{Reschedule}}, choose the lesson and click {{Back to}} its date.'
       ]},
       {n:'Create Assignment', k:'homework practice assignment parents file link library master template draft schedule preview resend again missed',
        q:'Click {{Create Assignment for}} the student at the bottom of the {{Lesson Summary}}. Write the assignment, tick which parents receive it under {{Sending to}}, and click {{Send to}}.', m:[   // [1.802] \u2014 it opens blank
@@ -5986,6 +6074,13 @@ function _msLoadCard(){
       (r.notes||[]).forEach(function(n){if(!MS.lesson[n.lessonDate]||!MS.timer[n.lessonDate])MS.lesson[n.lessonDate]={activities:n.activities,notesHtml:n.notesHtml||'',materials:(n.materials||[]).slice(),lessonTime:n.lessonTime};});
       // [1.805] — a save still on its way is what the teacher wrote, whatever the sheet said a moment ago.
       Object.keys(_msNotePend).forEach(function(k){var p=_msNotePend[k];if(p.stu===MS.cardStu)_msPutNote(p.d,p.activities,p.materials,true,p.notesHtml);});
+      _mstPlanReapply();   // [1.1057] [1.1058] — a reminder or a move on its way, likewise
+      // [1.1060] — a page that opened by itself before the student's page was held opens again on the lesson that took place
+      if(_mstAutoDate&&_mstAutoDate.stu===MS.cardStu&&_mstAutoDate.d===MS.cardDate){
+        var _as=_mstStu(MS.cardStu),_ad=_mstLastHeld(_as,r);_mstAutoDate=null;
+        var _ae=MS.edits[_msEditKey(MS.cardDate)];   // not when something is being written there
+        if(_ad!==MS.cardDate&&(!_ae||_ae.blank&&!String(_ae.activities||'').trim())){MS.cardDate=_ad;MS.cardTime=(_mstNoteAt(r,_ad)||{}).lessonTime||_as.time||'';}
+      }
       Object.keys(_mstOut).forEach(function(k){var o=_mstOut[k];if(!o.at&&o.x.studentId===MS.cardStu)_mstShowSent(o.x);});   // [1.806]
     }else showMsg((r&&r.error)||'The card could not be loaded','e');
     render();
@@ -6117,7 +6212,20 @@ var MST_COPY={
   // [1.887] — Archived Lessons' controls
   showAll:'All',showNotes:'Lesson notes',showAsg:'Assignments',                                                      // PLACEHOLDER
   find:function(f){return 'Search '+f+'\u2019s lesson summaries';},                                                 // AC, 21 October 2026
-  allDates:'All dates',noMatch:'No lessons match.'                                                                    // PLACEHOLDER
+  allDates:'All dates',noMatch:'No lessons match.',                                                                   // PLACEHOLDER
+  // [1.1056] — the lesson before this one, at the top of the Lesson Summary: AC's "Last week's lesson summaries" (21 October
+  // 2026), for one lesson. Show more / Show less PLACEHOLDER.
+  lastWeek:'Last week\u2019s lesson summary',agoSummary:function(a){return 'Lesson summary from '+a;},showMore:'Show more',showLess:'Show less',
+  // [1.1057] — a reminder for a lesson still to come. PLACEHOLDER, all of it.
+  reminder:'Reminder',addReminder:'Add reminder',lesson:'Lesson',comingUp:'Coming up',saveBtn:'Save',remDelete:'Delete',
+  reminderFor:function(d){return 'Reminder for '+d;},
+  remNotSaved:function(n){return 'The reminder for '+n+' was not saved. Open '+n+' to save it again.';},
+  // [1.1058] — a lesson moved on the teacher's own page, not in Opus. PLACEHOLDER, all of it.
+  reschedule:'Reschedule',newDate:'New date',newTime:'New time',
+  movedFrom:function(w){return 'Moved from '+w;},movedTo:function(w){return 'Moved to '+w;},moveBack:function(d){return 'Back to '+d;},
+  opusToo:'This changes the lesson on your page only. Change it in Opus too.',
+  chooseDate:'Choose the new date.',chooseTime:'Choose the new time.',dateNear:'Choose a date within 120 days of the lesson.',
+  moveNotSaved:function(n){return 'The new date for '+n+'\u2019s lesson was not saved. Open '+n+' to save it again.';}
 };
 var MST_CID='asg-composer';
 var MST_SENT_NOW_MS=20000;   // [1.888] — how long a just-sent assignment says "✓ Sent to …" before its usual stamp
@@ -6125,7 +6233,8 @@ var MST_SENT_NOW_MS=20000;   // [1.888] — how long a just-sent assignment says
 // keeps its green line, and a device whose clock differs from the server's still shows it for the twenty seconds.
 var _mstJustSent={};
 var MST={view:'',day:'',open:'',arch:false,archShow:'all',archQ:'',archDate:'',dayOpen:{},matsShut:false,tick:{},bulk:false,bulkAt:'',sched:false,schedAt:'',preview:false,previewHtml:'',
-  flash:'',top:false,busy:'',err:'',errFor:'',bulkErr:'',bulkBusy:false,listErr:''};
+  flash:'',top:false,busy:'',err:'',errFor:'',bulkErr:'',bulkBusy:false,listErr:'',
+  lwMore:{},rem:null,mv:null};   // [1.1056] [1.1057] [1.1058]
 var MST_DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 
 // ── The list's data ─────────────────────────────────────────────────────
@@ -6166,6 +6275,7 @@ var _mstOwner='';
 function _mstMine(){
   if(_mstOwner&&_mstOwner!==TEACHER_ID){_mstLocal={};_mstOut={};_mstHide={};_mstCleared={};_msNotePend={};_msNoteOk={};_msNoteSeq={};}
   _mstOwner=TEACHER_ID;
+  _msEditsRestore();   // [1.1059]
 }
 function _mstKeepLocal(R){
   _mstMine();
@@ -6295,7 +6405,9 @@ function mstDayPick(v){
 function _mstFormReset(){MS.pick=null;if(PICK&&_libComposerId===MST_CID)PICK='';if(TPL_FOR===MST_CID)TPL_OPEN=false;MST.sched=false;MST.preview=false;MST.previewHtml='';MST.err='';MST.errFor='';MST.busy='';}
 function mstOpen(id,date,time){
   var s=_mstStu(id);
-  if(!date)date=s.trialDate||(s.day?_msLastLesson(s,_mstToday()):_mstToday());
+  _mstAutoDate=null;
+  if(!date){date=s.trialDate||(s.day?_mstLastHeld(s):_mstToday());if(!s.trialDate&&s.day)_mstAutoDate={stu:id,d:date};}   // [1.1060]
+  if(MST.rem&&!MST.rem.err)MST.rem=null;if(MST.mv&&!MST.mv.err)MST.mv=null;   // [1.1057] [1.1058] — a form not refused closes with its student
   if(!time)time=s.trialDate&&date===s.trialDate?s.trialTime:s.time||'';
   MST.view='student';MST.top=true;MST.arch=false;MST.archShow='all';MST.archQ='';MST.archDate='';_mstFormReset();   // [1.887] — each student starts with all of their lessons
   msOpen(id,date,time);
@@ -6323,19 +6435,29 @@ function mstListPane(){
   h+=rTchDates();   // [1.910]
   var by={};
   R.students.forEach(function(s){var d=mstDayOf(s);if(d)(by[d]=by[d]||[]).push(s);});
-  var days=MST_DAYS.filter(function(d){return by[d];});
-  if(MST.day&&!by[MST.day])MST.day='';
+  // [1.1058] — a chosen day is its next lesson date: lessons moved off it leave it, and lessons moved onto it join it.
+  var onDay=function(d){var mv=_mstDayMoves(d),inIds={};mv.inn.forEach(function(x){inIds[x.studentId]=1;});
+    return (by[d]||[]).filter(function(s){return !mv.out[s.studentId]&&!inIds[s.studentId];}).concat(mv.inn);};
+  // All days lists the same lessons, so the list agrees with the counts beside each day. A student whose next lesson was moved
+  // to a date that is no day's next lesson stays under their usual day, saying where it went, so nobody leaves the list.
+  var lists={},seen={};
+  MST_DAYS.forEach(function(d){var L=onDay(d);if(L.length)lists[d]=L;L.forEach(function(s){seen[s.studentId]=1;});});
+  R.students.forEach(function(s){var d=mstDayOf(s),Dn,n;if(!d||seen[s.studentId])return;
+    Dn=_mstNextLessonDay(d);n=((API_KEEP['c|'+s.studentId]||{}).notes||[]).filter(function(x){return x.lessonDate===Dn&&x.movedDate;})[0];
+    (lists[d]=lists[d]||[]).push(n?Object.assign({},s,{_mvTo:n}):s);});
+  var days=MST_DAYS.filter(function(d){return onDay(d).length;});
+  if(MST.day&&days.indexOf(MST.day)<0)MST.day='';
   h+='<div class="mst-sep" role="separator"></div><label class="mst-dayl" for="mst-day">'+esc(MST_COPY.dayView)+'</label>'+   // [1.810]
     '<select id="mst-day" class="mst-day" onchange="mstDayPick(this.value)">'+   // [1.914]
     '<option value="">'+esc(MST_COPY.allDays+' ('+R.students.length+')')+'</option>'+
-    days.map(function(d){return '<option value="'+d+'"'+(MST.day===d?' selected':'')+'>'+esc(d+' ('+by[d].length+')')+'</option>';}).join('')+'</select>';
+    days.map(function(d){return '<option value="'+d+'"'+(MST.day===d?' selected':'')+'>'+esc(d+' ('+onDay(d).length+')')+'</option>';}).join('')+'</select>';
   // [1.886] — with a day chosen, a narrow screen shows that day's lessons here in place of the rows (the right side, where
   // a wide screen shows them, is hidden there until a student is open).
   var day=MST.day&&_mstDayHas(MST.day)&&MST.view!=='student';
   if(day)h+='<div class="mst-wide">';
-  (MST.day?[MST.day]:days).forEach(function(d){
+  (MST.day?[MST.day]:MST_DAYS.filter(function(d){return lists[d];})).forEach(function(d){
     h+='<div class="mst-dayh">'+esc(d)+'</div>';
-    by[d].sort(function(a,b){return mstMins(mstTimeOf(a))-mstMins(mstTimeOf(b))||(a.studentName<b.studentName?-1:1);}).forEach(function(s){h+=mstRow(s);});
+    (MST.day?onDay(d):lists[d]).sort(function(a,b){return mstMins(mstTimeOf(a))-mstMins(mstTimeOf(b))||(a.studentName<b.studentName?-1:1);}).forEach(function(s){h+=mstRow(s);});
   });
   if(day)h+='</div><div class="mst-sm mst-dayview">'+mstDayView(MST.day)+'</div>';
   return h;
@@ -6349,8 +6471,25 @@ function mstListPane(){
 // instruments they need"*, in its own card on #311657. Last week's lesson is each student's lesson day most recently
 // before today. Everything comes from the cards loaded at sign-in; one that is not held yet is asked for.
 function _mstDayStudents(day){
-  return _mstR().students.filter(function(s){return s.day===day;})
+  var mv=_mstDayMoves(day);
+  return _mstR().students.filter(function(s){return s.day===day&&!mv.out[s.studentId];}).concat(mv.inn)
     .sort(function(a,b){return mstMins(a.time)-mstMins(b.time)||(a.studentName<b.studentName?-1:1);});
+}
+// [1.1058] — a day is its next lesson date: a student whose lesson that date was moved elsewhere is not in it, and a lesson
+// moved to it is, at the time it was moved to (a copy of the student carrying `_mv`, the moved lesson, and `_mvFrom`, its usual
+// time). Read from the student pages held since sign-in.
+function _mstDayMoves(day){
+  var Dn=_mstNextLessonDay(day),out={},inn=[],had={};
+  if(!Dn)return {d:Dn,out:out,inn:inn};
+  _mstR().students.forEach(function(s){
+    var c=API_KEEP['c|'+s.studentId];
+    ((c&&c.notes)||[]).forEach(function(n){
+      if(!n.movedDate)return;
+      if(n.lessonDate===Dn)out[s.studentId]=1;
+      if(n.movedDate===Dn&&!had[s.studentId]){had[s.studentId]=1;inn.push(Object.assign({},s,{time:n.movedTime||n.lessonTime||s.time,_mv:n,_mvFrom:n.lessonTime||s.time||''}));}
+    });
+  });
+  return {d:Dn,out:out,inn:inn};
 }
 function _mstDayHas(day){return _mstDayStudents(day).length>0;}
 // [1.894] — AC, 21 October 2026: *"i was just away for a week, so my last lessons were two weeks ago … It needs to look for
@@ -6359,16 +6498,23 @@ function _mstDayHas(day){return _mstDayStudents(day).length>0;}
 // lesson day, so a missed week is seen on the row.
 function _mstWritten(n){return !!(n&&(String(n.activities||'').trim()||(n.materials||[]).length||(n.sent||[]).some(function(y){return !y.pending;})));}
 function _mstDayLesson(s){
-  var today=_mstToday(),c=API_KEEP['c|'+s.studentId];
+  var c=API_KEEP['c|'+s.studentId];
   if(!c){_mstDayAsk(s.studentId);return {d:'',n:null,loading:true,ago:''};}
-  var n=(c.notes||[]).filter(function(x){return x.lessonDate<today&&_mstWritten(x);})
-    .sort(function(a,b){return a.lessonDate<b.lessonDate?1:a.lessonDate>b.lessonDate?-1:0;})[0]||null;
-  var last=_msLastLesson(s,_msAdd(today,-1)),ago='';
-  if(n&&n.lessonDate<last){
-    var days=Math.round((Date.parse(today+'T12:00:00Z')-Date.parse(n.lessonDate+'T12:00:00Z'))/864e5);
+  var L=_mstLatestWritten(c,s,_mstToday());
+  return {d:L.n?L.n.lessonDate:'',n:L.n,loading:false,ago:L.ago};
+}
+// [1.1056] — one rule for "the lesson before", for the day's list and the student's own page alike: the latest lesson before
+// `before` (a day) with lesson notes, materials or an assignment that went, by the date it took place ([1.1058]: a moved
+// lesson's new date); `ago` only when that is not the lesson day just before.
+function _mstLatestWritten(c,s,before){
+  var n=((c&&c.notes)||[]).filter(function(x){return _mstEff(x)<before&&_mstWritten(x);})
+    .sort(function(a,b){var x=_mstEff(a),y=_mstEff(b);return x<y?1:x>y?-1:0;})[0]||null;
+  var last=_msLastLesson(s,_msAdd(before,-1)),ago='';
+  if(n&&_mstEff(n)<last){
+    var days=Math.round((Date.parse(before+'T12:00:00Z')-Date.parse(_mstEff(n)+'T12:00:00Z'))/864e5);
     ago=MST_COPY.weeksAgo(Math.max(1,Math.round(days/7)));
   }
-  return {d:n?n.lessonDate:'',n:n,loading:false,ago:ago};
+  return {n:n,ago:ago};
 }
 var _mstDayAsked={};
 function _mstDayAsk(id){
@@ -6470,11 +6616,11 @@ function mstDayView(day){
     var head='<span class="mst-eht">'+esc(mstTime(s.time))+'</span>'+esc(s.studentName+(s.instrument?' \u00b7 '+s.instrument:''));
     var latest=sent.slice().sort(function(a,b){return (Number(b.sentAt)||0)-(Number(a.sentAt)||0);})[0];
     var line=L.loading?MST_COPY.dayLoading:!n?MS_COPY.noNotes:(_mstFirstLine(n.activities)||_mstAsgLine(latest));
-    var lead=n?_msShort(L.d)+(L.ago?' \u00b7 '+L.ago:''):'';
+    var lead=n?_msShort(_mstEff(n))+(L.ago?' \u00b7 '+L.ago:''):'';
     var body=(n?_mstAsStudent(id,function(){
       return _mstNotesPart(L.d)+(sent.length?'<div class="mst-asec">'+sent.map(function(y){return mstCard(L.d,y,'ok');}).join('')+'</div>':'');
     }):'<div class="ms-lf"><div class="ms-ro ms-empty">'+esc(MS_COPY.noNotes)+'</div></div>')+'<div class="mst-ego"><button type="button" class="btn btn-s ms-sm" onclick="mstOpen('+jsq(id)+')">'+esc(MST_COPY.goTo(String(s.studentName||'').split(' ')[0]))+'</button></div>';
-    h+=_mstEntry(head,open&&!L.loading,tog,line,sent.length>0,body,lead);
+    h+=_mstEntry(head,open&&!L.loading,tog,line,sent.length>0,body,lead,_mstDayStrip(s,day));   // [1.1057] [1.1058]
   });
   return h+'</div>';
 }
@@ -6578,6 +6724,8 @@ function mstRow(s){
     '<span class="mst-t">'+esc(mstTime(mstTimeOf(s)))+'</span>'+
     '<span class="mst-rm"><b>'+esc(_nameAge(s.studentName,s.age))+(trial?' <span class="tt-pill bad">'+esc(MS_COPY.trial)+'</span>':'')+_bdayPill(s)+'</b>'+
     '<span class="mst-sub">'+esc([s.instrument,s.duration?s.duration+' min':''].filter(Boolean).join(' · '))+'</span>'+
+    (s._mv?'<span class="mst-sub mst-rowmv">'+esc(MST_COPY.movedFrom(mstLessonLine(s._mv.lessonDate,s._mvFrom)))+'</span>':'')+   // [1.1058]
+    (s._mvTo?'<span class="mst-sub mst-rowmv">'+esc(MST_COPY.movedTo(mstLessonLine(s._mvTo.movedDate,s._mvTo.movedTime||s.time)))+'</span>':'')+
     (s.followUp&&String(s.followUpNote||'').trim()?'<span class="mst-fun">'+esc(s.followUpNote)+'</span>':'')+'</span>'+
     (date&&!trial?mstPill(mstState(id,date)):'')+'</button>'+_fuStar(s)+'</div>'+rAct('fu:'+id);
 }
@@ -6701,7 +6849,9 @@ function mstStudent(){
   // lesson summary notes are both private, but only indicating on one implies the summaries may be public facing" — so
   // the Lesson Summary carries Only you see these too, and its line sits just under the header.
   h+=_msArea(MS_COPY.summary,'<span class="ms-tag">'+esc(MS_COPY.onlyYou)+'</span>',
-    '<div class="ms-sumhint">'+esc(MST_COPY.summaryHint)+'</div><div class="mst-lpick">'+mstLessonPick()+'</div>'+mstLessonBody(MS.cardDate,true),'mst-lesson');
+    // [1.1056] [1.1057] [1.1058] — beside the date, Reschedule (its form under it); then this lesson's reminders, then last week's.
+    '<div class="ms-sumhint">'+esc(MST_COPY.summaryHint)+'</div><div class="mst-lpick mst-lprow">'+mstLessonPick()+mstMoveBtn()+'</div>'+
+    (MST.mv&&MST.mv.stu===MS.cardStu&&MST.mv.where!=='up'?mstMoveForm():'')+mstRemindersHere(MS.cardDate)+mstLastWeek(MS.cardDate)+mstLessonBody(MS.cardDate,true),'mst-lesson');
   // AC, 7 October: "Archived lessons header expands/collapses if clicked, include trial
   // lesson in the archived lessons, not separate", and "remove open all and close all".
   // [1.887] — AC, 20–21 October 2026: "allow control for the teacher to see assignments and lesson notes more flexibly";
@@ -6728,7 +6878,7 @@ function mstStudent(){
 // Lesson Summary is showing, and the trials.
 function _mstArchItems(){
   var c=MS.card||{};
-  return (c.notes||[]).filter(function(n){return n.lessonDate!==MS.cardDate;}).map(function(n){return {d:n.lessonDate,n:n};})
+  return (c.notes||[]).filter(function(n){return n.lessonDate!==MS.cardDate&&(_mstWritten(n)||!(n.reminder||n.movedDate));}).map(function(n){return {d:n.lessonDate,n:n};})   // [1.1057] — not a reminder or a move alone
     .concat((c.trials||[]).map(function(t){return {d:t.trialDate,t:t};}))
     .sort(function(x,y){return x.d<y.d?1:x.d>y.d?-1:0;});
 }
@@ -6748,10 +6898,10 @@ function _mstAsgLine(y){
 // One lesson or one student, closed or open, the same header either way (AC, 21 October 2026: "it's confusing to have no
 // header color and then a different looking header when clicking on a student"): closed, one line under it — the
 // notes' first line, with Assignment sent where one went; open, the whole of it.
-function _mstEntry(head,open,toggle,line,sent,body,lead){   // [1.894] — `lead`, in bold before the line: the lesson's date
+function _mstEntry(head,open,toggle,line,sent,body,lead,extra){   // [1.894] — `lead`, in bold before the line: the lesson's date; [1.1057] `extra`, under the header open or closed
   var h='<div class="ms-entry"><div class="ms-lc old"><div class="ms-lc-h mst-eh" role="button" tabindex="0" aria-expanded="'+(open?'true':'false')+'" onclick="'+toggle+'">'+
     '<span class="mst-ehl">'+head+'</span><span class="mst-ehr"><span class="ms-oc-b light">'+esc(open?MS_COPY.close:MS_COPY.open)+'</span></span></div>';
-  return h+(open?body:'<div class="mst-pv" onclick="'+toggle+'"><span class="mst-pvt">'+(lead?'<b class="mst-pvd">'+esc(lead)+'</b>'+(line?' \u00b7 ':''):'')+esc(line)+'</span>'+(sent?mstPill('ok'):'')+'</div>')+'</div></div>';
+  return h+(extra||'')+(open?body:'<div class="mst-pv" onclick="'+toggle+'"><span class="mst-pvt">'+(lead?'<b class="mst-pvd">'+esc(lead)+'</b>'+(line?' \u00b7 ':''):'')+esc(line)+'</span>'+(sent?mstPill('ok'):'')+'</div>')+'</div></div>';
 }
 function _mstArchList(items){
   var c=MS.card||{},q=String(MST.archQ||'').trim().toLowerCase(),show=MST.archShow||'all',h='',n0=0;
@@ -6782,7 +6932,7 @@ function _mstArchList(items){
     var body=show==='all'?mstLessonBody(d,false)
       :show==='notes'?_mstNotesPart(d)
       :'<div class="mst-asec">'+sent.map(function(y){return mstCard(d,y,'ok');}).join('')+'</div>';
-    h+=_mstEntry(esc(mstDate(d)),open,tog,line,!!sent.length,body);
+    h+=_mstEntry(esc(mstDate(_mstEff(n))),open,tog,line,!!sent.length,body);   // [1.1058] — the date it took place
   });
   if(!n0)h+='<div class="mst-anone">'+esc(MST_COPY.noMatch)+'</div>';
   return h;
@@ -6797,20 +6947,371 @@ function _mstNotesPart(d){
 // AC, 7 October: "date dropdown does not need to say 'Today' just list the dates and remove the time".
 function mstLessonDates(){
   var c=MS.card,s=_mstStu(MS.cardStu),set={},today=_mstToday();
-  (c.notes||[]).forEach(function(n){set[n.lessonDate]=n.lessonTime||s.time||'';});
+  (c.notes||[]).forEach(function(n){if(_mstWritten(n)||_mstEff(n)<=today||!(n.reminder||n.movedDate))set[n.lessonDate]=n.lessonTime||s.time||'';});   // [1.1057] — not a lesson to come that holds only a reminder or a move
   _mstR().drafts.concat(_mstR().scheduled).forEach(function(x){if(x.studentId===MS.cardStu&&!set[x.lessonDate])set[x.lessonDate]=x.lessonTime||'';});
   if(s.day){var d=_msLastLesson(s,today);for(var i=0;i<6;i++){if(!set[d])set[d]=s.time||'';d=_msAdd(d,-7);}}
   if(s.trialDate&&!set[s.trialDate])set[s.trialDate]=s.trialTime||'';
   if(MS.cardDate&&!set[MS.cardDate])set[MS.cardDate]=MS.cardTime||s.time||'';
-  return Object.keys(set).sort().reverse().map(function(d){return {d:d,t:set[d]};});
+  // [1.1058] — in the order the lessons took place, each by the date it took place
+  return Object.keys(set).map(function(d){return {d:d,t:set[d],e:_mstKeyEff(c,d)};})
+    .sort(function(a,b){return a.e<b.e?1:a.e>b.e?-1:a.d<b.d?1:-1;});
 }
 function mstLessonPick(){
   return '<select id="mst-lsel" class="mst-lsel" aria-label="'+esc(MS_COPY.summary)+'" onchange="mstLesson(this.value)">'+
-    mstLessonDates().map(function(x){return '<option value="'+x.d+'"'+(x.d===MS.cardDate?' selected':'')+'>'+esc(mstDate(x.d))+'</option>';}).join('')+'</select>';
+    mstLessonDates().map(function(x){return '<option value="'+x.d+'"'+(x.d===MS.cardDate?' selected':'')+'>'+esc(mstDate(x.e))+'</option>';}).join('')+'</select>';
 }
 function mstLesson(d){
   var x=mstLessonDates().filter(function(y){return y.d===d;})[0];
-  MS.cardDate=d;MS.cardTime=x?x.t:'';MS.asg=null;_mstFormReset();render();
+  MS.cardDate=d;MS.cardTime=x?x.t:'';MS.asg=null;_mstFormReset();_mstAutoDate=null;
+  if(MST.rem&&!MST.rem.err)MST.rem=null;if(MST.mv&&!MST.mv.err&&MST.mv.where!=='up')MST.mv=null;   // [1.1057] [1.1058]
+  render();
+}
+// ── [1.1056] [1.1057] [1.1058] — the lesson before, reminders for lessons to come, a lesson moved ─────────────────────────
+// AC, 1 December 2026: *"student lesson information defaults to the current week with a blank notes area, but should show
+// last week's lesson notes and assignment as collapsible//hideable so the teacher can maintain easy continuity week to week
+// without having to click the date dropdown to see. It's important to keep this visually clean and easily readable so that
+// the teacher doesn't have a huge text block to scroll down past to get to the notes."* Then *"allow a teacher to create a
+// note for a future lesson as a reminder so that when the lesson date comes up the teacher sees the details on that date's
+// lesson"*, and *"The teacher should be able to update the day and date and time of a lesson if it is rescheduled,
+// including to another day than the lesson is regularly scheduled on."* — on the teacher's page only, his "Yes, build it" to
+// that plan: Opus keeps the booking and is changed there too, and nothing goes to the family. A reminder and a move are kept
+// on the lesson's own row, by the date the lesson usually falls on (what its notes, drafts and assignments are filed
+// under); the date it takes place is the one it was moved to, or that one.
+function _mstEff(n){return (n&&(n.movedDate||n.lessonDate))||'';}
+function _mstNoteAt(c,d){return ((c&&c.notes)||[]).filter(function(x){return x.lessonDate===d;})[0]||null;}
+function _mstKeyEff(c,d){var n=_mstNoteAt(c,d);return n&&n.movedDate?n.movedDate:d;}
+function _mstTimeAt(n,s){return (n&&n.movedDate&&n.movedTime)||(n&&n.lessonTime)||(s&&s.time)||'';}
+function _mstNoteMake(c,d){
+  var n=_mstNoteAt(c,d);
+  if(!n){n={lessonDate:d,lessonTime:'',activities:'',notesHtml:'',materials:[],sent:[],reminder:'',reminderAt:0,movedDate:'',movedTime:''};
+    c.notes=(c.notes||[]).concat([n]).sort(function(x,y){return x.lessonDate<y.lessonDate?1:-1;});}
+  return n;
+}
+function _mstWeekDay(d){var wk=API_KEEP['w|'+_msAdd(d,-((_msDow(d)+6)%7))];return (wk&&(wk.days||[]).filter(function(x){return x.date===d;})[0])||null;}
+// The student's lessons from `from` on, at most `max`, in the order they take place: each weekly date on their day, passing
+// over a day the weeks held since sign-in do not list them on (a closure or the teacher's absence lists nobody); and any
+// lesson moved to a date from `from` on. {d: the date it usually falls on, e: the date it takes place, t: its time}.
+function _mstUpcoming(s,c,from,max){
+  var out=[],seen={},i=_MS_DAY.indexOf(s.day);
+  if(i>=0){
+    var d=from;while(_msDow(d)!==i)d=_msAdd(d,1);
+    for(var k=0;k<26&&out.length<max+4;k++,d=_msAdd(d,7)){
+      var wd=_mstWeekDay(d);
+      if(wd&&!(wd.lessons||[]).some(function(x){return String(x.studentId)===String(s.studentId)&&!x.trial;}))continue;
+      var n=_mstNoteAt(c,d);seen[d]=1;
+      if(n&&n.movedDate&&n.movedDate<from)continue;
+      out.push({d:d,e:n&&n.movedDate?n.movedDate:d,t:_mstTimeAt(n,s)});
+    }
+  }
+  ((c&&c.notes)||[]).forEach(function(n){
+    if(n.movedDate&&n.movedDate>=from&&!seen[n.lessonDate]){seen[n.lessonDate]=1;out.push({d:n.lessonDate,e:n.movedDate,t:_mstTimeAt(n,s)});}
+  });
+  return out.sort(function(a,b){return a.e<b.e?-1:a.e>b.e?1:0;}).slice(0,max);
+}
+// The reminders for the lesson that usually falls on `d`: its own; and one for an earlier lesson that did not take place —
+// before today, nothing written for it, and later than the last lesson that has notes — which moves to the next lesson.
+function _mstRemindersOn(c,s,d){
+  var today=_mstToday(),e=_mstKeyEff(c,d),P=_mstLatestWritten(c,s,e).n,p=P?_mstEff(P):'';
+  return ((c&&c.notes)||[]).filter(function(n){
+    if(!String(n.reminder||'').trim())return false;
+    if(n.lessonDate===d)return true;
+    var x=_mstEff(n);
+    return x<e&&x<today&&x>p&&!_mstWritten(n);
+  }).sort(function(a,b){var x=_mstEff(a),y=_mstEff(b);return x<y?-1:x>y?1:0;});
+}
+// Coming up: each lesson still to come with a reminder or a new date, the one shown left out.
+function _mstComingUp(c,shown){
+  var today=_mstToday();
+  return ((c&&c.notes)||[]).filter(function(n){
+    if(n.lessonDate===shown)return false;
+    return (String(n.reminder||'').trim()&&_mstEff(n)>=today)||(n.movedDate&&(n.movedDate>=today||n.lessonDate>=today));
+  }).sort(function(a,b){var x=_mstEff(a),y=_mstEff(b);return x<y?-1:x>y?1:0;});
+}
+// [1.1060] — the lesson a student's page opens on: the latest that took place, by the date it took place — not a closure,
+// not the teacher's absence, not a lesson moved to a later day; a lesson moved to an earlier day counts on that day.
+function _mstLastHeld(s,c){
+  c=c||API_KEEP['c|'+s.studentId];
+  var today=_mstToday(),best='',bestE='',d=_msLastLesson(s,today);
+  for(var i=0;i<4;i++,d=_msAdd(d,-7)){
+    var wd=_mstWeekDay(d);if(wd&&wd.off)continue;
+    var e=_mstKeyEff(c,d);if(e<=today&&e>bestE){best=d;bestE=e;}
+  }
+  ((c&&c.notes)||[]).forEach(function(n){if(n.movedDate&&n.movedDate<=today&&n.movedDate>bestE){best=n.lessonDate;bestE=n.movedDate;}});
+  return best||_msLastLesson(s,today);
+}
+var _mstAutoDate=null;   // [1.1060] — the date a page opened on by itself, worked out again once the student's page is in
+function _mstT24(t){var m=mstMins(t);return m>=9999?'':('0'+Math.floor(m/60)).slice(-2)+':'+('0'+m%60).slice(-2);}
+function _mstT12(v){var m=String(v||'').match(/^(\d{1,2}):(\d{2})/);if(!m)return '';var h=+m[1];return (h%12||12)+':'+m[2]+' '+(h>=12?'PM':'AM');}
+function _mstFocusSoon(id){setTimeout(function(){var el=document.getElementById(id);if(el)_focusNoScroll(el);},30);}
+
+// [1.1056] — the lesson before the one shown, at the top of the Lesson Summary: its notes and the assignment sent for it, a
+// few lines each with Show more. Close folds it to its one line for every student, kept on this device until it is opened.
+var _mstLwMem=null;
+function _mstLwShut(){if(_mstLwMem!==null)return _mstLwMem;try{return localStorage.getItem('kl_teacher_lw_shut')==='1';}catch(e){return false;}}
+function mstLwToggle(){_mstLwMem=!_mstLwShut();try{if(_mstLwMem)localStorage.setItem('kl_teacher_lw_shut','1');else localStorage.removeItem('kl_teacher_lw_shut');}catch(e){}render();}
+function _mstLinesOf(html){return String(html||'').replace(/<\/(p|li|div|h\d)>|<br\s*\/?>/gi,'\n').replace(/<[^>]*>/g,'').split('\n').map(function(l){return l.trim();}).filter(Boolean);}
+function _mstClamp(key,inner,long){
+  if(!long)return '<div class="mst-lwt">'+inner+'</div>';
+  var more=!!MST.lwMore[key],t='MST.lwMore['+jsq(key)+']=!MST.lwMore['+jsq(key)+'];render()';
+  return '<div class="mst-lwt'+(more?'':' mst-clamp')+'">'+inner+'</div>'+
+    '<button type="button" class="mst-linkb mst-more" aria-expanded="'+(more?'true':'false')+'" onclick="'+t+'">'+esc(more?MST_COPY.showLess:MST_COPY.showMore)+'</button>';
+}
+function mstLastWeek(d){
+  var c=MS.card,s=_mstStu(MS.cardStu);if(!c||!s.day||(s.trialDate&&d===s.trialDate))return '';
+  var L=_mstLatestWritten(c,s,_mstKeyEff(c,d)),n=L.n;if(!n)return '';
+  var shut=_mstLwShut(),title=L.ago?MST_COPY.agoSummary(L.ago):MST_COPY.lastWeek;
+  var h='<div class="mst-lw'+(shut?' shut':'')+'"><button type="button" class="mst-lwh" aria-expanded="'+(shut?'false':'true')+'" onclick="mstLwToggle()">'+
+    '<span class="mst-lwn">'+esc(title)+'</span><span class="mst-lwd">'+esc(mstDate(_mstEff(n)))+'</span><span class="mst-hstate">'+esc(shut?MS_COPY.open:MS_COPY.close)+'</span></button>';
+  if(!shut){
+  var k=MS.cardStu+'|'+n.lessonDate,words=String(n.activities||'').trim(),mats=(n.materials||[]).filter(function(m){return !m.upFailed;});
+  if(words||mats.length){
+    var lines=words.split('\n').filter(function(x){return x.trim();});
+    h+='<div class="mst-lwsec"><div class="mst-lwl">'+esc(MS_COPY.activities)+'</div>'+_mstClamp(k+'|n',
+      (words?(n.notesHtml?'<div class="mst-lwp">'+_linksOpenNew(n.notesHtml)+'</div>':'<div class="mst-lwp pre">'+esc(words)+'</div>'):'')+
+      mats.map(function(m){return _msMatRow(m,'');}).join(''),lines.length>4||words.length>300||(mats.length&&lines.length+mats.length>4))+'</div>';
+  }
+  var y=(n.sent||[]).filter(function(x){return !x.pending;}).sort(function(a,b){return (Number(b.sentAt)||0)-(Number(a.sentAt)||0);})[0];
+  if(y){
+    // the assignment's list, when it has one: its opening lines greet the parents, the same every week
+    var list=String(y.html||'').match(/<(ol|ul)\b[\s\S]*<\/\1>/i),html=y.html?(list?list[0]:y.html):'';
+    var body=html?'<div class="mst-html">'+_linksOpenNew(html)+'</div>':'<div class="mst-lwp pre">'+esc([y.intro].concat(y.practice||[]).map(function(x){return String(x||'').trim();}).filter(Boolean).join('\n'))+'</div>';
+    var al=html?_mstLinesOf(html):[y.intro].concat(y.practice||[]).filter(Boolean);
+    h+='<div class="mst-lwsec"><div class="mst-lwl">'+esc(MS_COPY.practice)+'</div>'+_mstClamp(k+'|a',body,al.length>4||al.join(' ').length>300)+'</div>';
+  }
+  }
+  return h+'</div>';
+}
+
+// [1.1057] — reminders. At the top of the lesson they are for, light blue, each with Edit; Add reminder beside Create
+// Assignment opens the form under the lesson's buttons; Coming up lists the ones still to come.
+var _mstPlanPend={},_mstPlanSeq={};   // a reminder or a move on its way to the server, by student|date|kind
+function mstRemindersHere(d){
+  var c=MS.card,s=_mstStu(MS.cardStu);if(!c||!s.day)return '';
+  var r=MST.rem&&MST.rem.stu===MS.cardStu&&!MST.rem.isNew&&MST.rem.where==='top'?MST.rem:null;
+  return _mstRemindersOn(c,s,d).map(function(n){
+    if(r&&r.d===n.lessonDate)return mstRemForm();
+    var head=n.lessonDate===d?MST_COPY.reminder:MST_COPY.reminderFor(mstLessonLine(_mstEff(n),_mstTimeAt(n,s)));
+    return '<div class="mst-rem"><div class="mst-remh"><b>'+esc(head)+'</b><button type="button" class="mst-linkb" onclick="mstRemEdit('+jsq(n.lessonDate)+',\'top\')">'+esc(MS_COPY.edit)+'</button></div>'+
+      '<div class="mst-remt">'+esc(n.reminder)+'</div></div>';
+  }).join('');
+}
+function mstRemForm(){
+  var r=MST.rem,c=MS.card,s=_mstStu(MS.cardStu),dis=r.busy?' disabled':'',pick;
+  if(r.isNew){
+    pick='<label class="mst-pfl">'+esc(MST_COPY.lesson)+'<select id="mst-remd" class="mst-lsel" onchange="mstRemPick(this.value)"'+dis+'>'+
+      _mstUpcoming(s,c,_mstToday(),8).map(function(x){return '<option value="'+x.d+'"'+(x.d===r.d?' selected':'')+'>'+esc(mstLessonLine(x.e,x.t))+'</option>';}).join('')+'</select></label>';
+  }else{var n=_mstNoteAt(c,r.d);pick='<div class="mst-pfh">'+esc(MST_COPY.reminderFor(mstLessonLine(_mstEff(n)||r.d,_mstTimeAt(n,s))))+'</div>';}
+  return '<div class="mst-pf mst-remf" role="group" aria-label="'+esc(MST_COPY.reminder)+'">'+pick+
+    '<label class="mst-pfl">'+(r.isNew?esc(MST_COPY.reminder):'')+'<textarea id="mst-remt" class="mst-pft" rows="3" maxlength="2000"'+dis+' oninput="mstRemType(this)">'+esc(r.text||'')+'</textarea></label>'+
+    '<div class="mst-pfb">'+(r.err?'<span class="ms-lc-err">'+esc(r.err)+'</span>':'<span></span>')+'<span class="ms-lc-b">'+
+      (r.isNew?'':'<button type="button" class="btn btn-s ms-sm" onclick="mstRemDelete()"'+dis+'>'+esc(MST_COPY.remDelete)+'</button>')+
+      '<button type="button" class="btn btn-s ms-sm" onclick="mstRemCancel()"'+dis+'>'+esc(MS_COPY.cancel)+'</button>'+
+      '<button type="button" id="mst-rems" class="btn btn-p ms-sm" onclick="mstRemSave()"'+(r.busy||!String(r.text||'').trim()?' disabled':'')+'>'+esc(MST_COPY.saveBtn)+'</button></span></div></div>';
+}
+function mstRemType(el){if(!MST.rem)return;MST.rem.text=el.value;var b=document.getElementById('mst-rems');if(b)b.disabled=!el.value.trim();}
+function mstRemNew(){
+  if(MST.rem&&MST.rem.isNew&&MST.rem.stu===MS.cardStu&&!MST.rem.err){MST.rem=null;render();return;}   // Add reminder again closes it
+  var today=_mstToday(),ups=_mstUpcoming(_mstStu(MS.cardStu),MS.card,today,8);if(!ups.length)return;
+  var d=(ups.filter(function(x){return x.e>today;})[0]||ups[0]).d;   // the next lesson after today's, chosen to start with
+  var n=_mstNoteAt(MS.card,d),t=(n&&n.reminder)||'';
+  MST.rem={stu:MS.cardStu,d:d,isNew:true,where:'new',text:t,loaded:t,busy:false,err:''};
+  if(MST.mv&&!MST.mv.err)MST.mv=null;
+  render();_mstFocusSoon('mst-remt');
+}
+function mstRemEdit(d,where){
+  var n=_mstNoteAt(MS.card,d),t=(n&&n.reminder)||'';
+  MST.rem={stu:MS.cardStu,d:d,isNew:false,where:where||'top',text:t,loaded:t,busy:false,err:''};
+  if(MST.mv&&!MST.mv.err)MST.mv=null;
+  render();_mstFocusSoon('mst-remt');
+}
+// Another lesson chosen: its own reminder, if it has one, to change; words already typed stay, under it, so nothing is lost.
+function mstRemPick(d){
+  var r=MST.rem;if(!r)return;
+  var el=document.getElementById('mst-remt'),typed=el?el.value:r.text,n=_mstNoteAt(MS.card,d),had=(n&&n.reminder)||'';
+  r.d=d;
+  r.text=typed===r.loaded?had:had&&typed.trim()?had+'\n'+typed:had||typed;
+  r.loaded=typed===r.loaded?had:r.loaded;
+  render();
+}
+function mstRemCancel(){MST.rem=null;render();}
+function mstRemSave(){
+  var r=MST.rem;if(!r||r.busy)return;
+  var el=document.getElementById('mst-remt');if(el)r.text=el.value;
+  var text=String(r.text||'').trim();if(!text)return;
+  _mstRemSend(r,text);
+}
+function mstRemDelete(){var r=MST.rem;if(!r||r.busy)return;_mstRemSend(r,'');}
+// Shown at once; a refusal puts it back as it was and opens the form again with the words and the reason.
+function _mstPlanSet(stu,d,f,c0){
+  [c0,MS.cardStu===stu?MS.card:null,API_KEEP['c|'+stu]].forEach(function(c){var n=c&&_mstNoteAt(c,d);if(n)Object.assign(n,f);});
+}
+function _mstRemSend(form,text){
+  var stu=form.stu,d=form.d,c=MS.card,n=_mstNoteMake(c,d),was={reminder:n.reminder||'',reminderAt:n.reminderAt||0};
+  n.reminder=text;n.reminderAt=text?Date.now():0;
+  var k=stu+'|'+d+'|r',seq=_mstPlanSeq[k]=(_mstPlanSeq[k]||0)+1;
+  _mstPlanPend[k]={stu:stu,d:d,kind:'r',v:text};
+  MST.rem=null;render();
+  _seqRun('plan:'+k,function(next){
+    api({action:'teacherSaveLessonReminder',data:{teacherToken:TOKEN,studentId:stu,lessonDate:d,reminder:text}},function(e,r){
+      next();
+      if(seq!==_mstPlanSeq[k])return;   // a newer change to the same reminder follows, and its answer is the one that counts
+      delete _mstPlanPend[k];
+      if(!e&&r&&r.ok){render();return;}
+      _mstPlanSet(stu,d,was,c);
+      MST.rem=Object.assign({},form,{text:text||form.text,busy:false,err:(r&&r.error)||MS_COPY.saveFail});
+      if(!_mstOnStudent(stu))showMsg(MST_COPY.remNotSaved(_mstStu(stu).first||''),'e');
+      render();
+    });
+  });
+}
+function _mstPlanReapply(){
+  Object.keys(_mstPlanPend).forEach(function(k){
+    var p=_mstPlanPend[k];if(p.stu!==MS.cardStu||!MS.card)return;
+    var n=_mstNoteMake(MS.card,p.d);
+    if(p.kind==='r'){if(n.reminder!==p.v){n.reminder=p.v;n.reminderAt=p.v?Date.now():0;}}
+    else{n.movedDate=p.date;n.movedTime=p.time;}
+  });
+}
+function mstComingUp(shown){
+  var c=MS.card,s=_mstStu(MS.cardStu);if(!c||!s.day)return '';
+  var list=_mstComingUp(c,shown);if(!list.length)return '';
+  var rem=MST.rem&&MST.rem.stu===MS.cardStu&&!MST.rem.isNew&&MST.rem.where==='up'?MST.rem:null;
+  var mv=MST.mv&&MST.mv.stu===MS.cardStu&&MST.mv.where==='up'?MST.mv:null;
+  return '<div class="mst-up"><div class="mst-uph">'+esc(MST_COPY.comingUp)+'</div>'+list.map(function(n){
+    var t=String(n.reminder||'').trim(),d=n.lessonDate;
+    return '<div class="mst-upr"><span class="mst-upd">'+esc(mstLessonLine(_mstEff(n),_mstTimeAt(n,s)))+'</span>'+
+      '<span class="mst-upt">'+(t?'<span class="mst-upx">'+esc(t)+'</span>':'')+
+        (n.movedDate?'<span class="mst-upm">'+esc(MST_COPY.movedFrom(mstLessonLine(d,n.lessonTime||s.time||'')))+'</span>':'')+'</span>'+
+      '<span class="mst-upb">'+(t?'<button type="button" class="mst-linkb" onclick="mstRemEdit('+jsq(d)+',\'up\')">'+esc(MS_COPY.edit)+'</button>':'')+
+        (n.movedDate?'<button type="button" class="mst-linkb" onclick="mstMoveOpen('+jsq(d)+',\'up\')">'+esc(MST_COPY.reschedule)+'</button>':'')+'</span></div>'+
+      (rem&&rem.d===d?mstRemForm():'')+(mv&&mv.d===d?mstMoveForm():'');
+  }).join('')+'</div>';
+}
+// Select Day View: under a student's line, the lesson's new date when it was moved there, and its reminders.
+function _mstDayStrip(s,day){
+  var c=API_KEEP['c|'+s.studentId];if(!c)return '';
+  var key=s._mv?s._mv.lessonDate:_mstNextLessonDay(day),h='';
+  if(s._mv)h+='<div class="mst-mvd">'+esc(MST_COPY.movedFrom(mstLessonLine(key,s._mvFrom)))+'</div>';
+  h+=_mstRemindersOn(c,s,key).map(function(n){return '<div class="mst-remln"><b>'+esc(MST_COPY.reminder)+'</b> '+esc(n.reminder)+'</div>';}).join('');
+  return h?'<div class="mst-strip">'+h+'</div>':'';
+}
+
+// [1.1058] — Reschedule, beside the lesson's date: the lesson shown or one still to come, to any date within 120 days of it,
+// at any time. Its own date and time again, or Back to, puts it back.
+function mstMoveBtn(){
+  var s=_mstStu(MS.cardStu);if(!MS.card||!s.day||(s.trialDate&&MS.cardDate===s.trialDate))return '';
+  var on=!!(MST.mv&&MST.mv.stu===MS.cardStu&&MST.mv.where!=='up');
+  return '<button type="button" class="btn btn-s ms-sm mst-mvb" aria-expanded="'+(on?'true':'false')+'" onclick="mstMoveOpen('+jsq(MS.cardDate)+',\'top\')">'+esc(MST_COPY.reschedule)+'</button>';
+}
+function _mstMoveChoices(keep){
+  var c=MS.card,s=_mstStu(MS.cardStu),ups=_mstUpcoming(s,c,_mstToday(),8);
+  [keep,MS.cardDate].forEach(function(d){
+    if(!d||ups.some(function(x){return x.d===d;}))return;
+    ups.unshift({d:d,e:_mstKeyEff(c,d),t:_mstTimeAt(_mstNoteAt(c,d),s)});
+  });
+  return ups;
+}
+function mstMoveOpen(d,where){
+  where=where||'top';
+  if(MST.mv&&MST.mv.stu===MS.cardStu&&MST.mv.where===where&&(where==='top'||MST.mv.d===d)&&!MST.mv.err){MST.mv=null;render();return;}   // clicked again: closed
+  var s=_mstStu(MS.cardStu),n=_mstNoteAt(MS.card,d);
+  MST.mv={stu:MS.cardStu,d:d,where:where,date:(n&&n.movedDate)||d,time:_mstT24(_mstTimeAt(n,s)),busy:false,err:''};
+  if(MST.rem&&!MST.rem.err)MST.rem=null;
+  render();_mstFocusSoon('mst-mvdate');
+}
+function mstMovePick(d){
+  var m=MST.mv;if(!m)return;
+  var n=_mstNoteAt(MS.card,d);m.d=d;m.date=(n&&n.movedDate)||d;m.time=_mstT24(_mstTimeAt(n,_mstStu(m.stu)));m.err='';render();
+}
+function mstMoveForm(){
+  var m=MST.mv,dis=m.busy?' disabled':'',n=_mstNoteAt(MS.card,m.d);
+  return '<div class="mst-pf mst-mvf" role="group" aria-label="'+esc(MST_COPY.reschedule)+'">'+
+    '<label class="mst-pfl">'+esc(MST_COPY.lesson)+'<select id="mst-mvl" class="mst-lsel" onchange="mstMovePick(this.value)"'+dis+'>'+
+      _mstMoveChoices(m.d).map(function(x){return '<option value="'+x.d+'"'+(x.d===m.d?' selected':'')+'>'+esc(mstLessonLine(x.e,x.t))+'</option>';}).join('')+'</select></label>'+
+    '<div class="mst-pfrow"><label class="mst-pfl">'+esc(MST_COPY.newDate)+'<input type="date" id="mst-mvdate" class="mst-pfi" value="'+esc(m.date)+'" min="'+_msAdd(m.d,-120)+'" max="'+_msAdd(m.d,120)+'" oninput="MST.mv.date=this.value"'+dis+'></label>'+
+      '<label class="mst-pfl">'+esc(MST_COPY.newTime)+'<input type="time" id="mst-mvtime" class="mst-pfi" step="300" value="'+esc(m.time)+'" oninput="MST.mv.time=this.value"'+dis+'></label></div>'+
+    '<div class="mst-pfn">'+esc(MST_COPY.opusToo)+'</div>'+
+    '<div class="mst-pfb">'+(m.err?'<span class="ms-lc-err">'+esc(m.err)+'</span>':'<span></span>')+'<span class="ms-lc-b">'+
+      (n&&n.movedDate?'<button type="button" class="btn btn-s ms-sm" onclick="mstMoveBack()"'+dis+'>'+esc(MST_COPY.moveBack(mstDate(m.d)))+'</button>':'')+
+      '<button type="button" class="btn btn-s ms-sm" onclick="mstMoveCancel()"'+dis+'>'+esc(MS_COPY.cancel)+'</button>'+
+      '<button type="button" class="btn btn-p ms-sm" onclick="mstMoveSave()"'+dis+'>'+esc(MST_COPY.saveBtn)+'</button></span></div></div>';
+}
+function mstMoveCancel(){MST.mv=null;render();}
+function mstMoveSave(){
+  var m=MST.mv;if(!m||m.busy)return;
+  var de=document.getElementById('mst-mvdate'),te=document.getElementById('mst-mvtime');
+  if(de)m.date=de.value;if(te)m.time=te.value;
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(m.date||'')){m.err=MST_COPY.chooseDate;render();return;}
+  if(m.date<_msAdd(m.d,-120)||m.date>_msAdd(m.d,120)){m.err=MST_COPY.dateNear;render();return;}
+  var t=_mstT12(m.time);if(!t){m.err=MST_COPY.chooseTime;render();return;}
+  var n=_mstNoteAt(MS.card,m.d),usual=(n&&n.lessonTime)||_mstStu(m.stu).time||'';
+  var back=m.date===m.d&&mstMins(t)===mstMins(usual);   // its own date and time: not moved
+  _mstMoveSend(m,back?'':m.date,back?'':t);
+}
+function mstMoveBack(){var m=MST.mv;if(!m||m.busy)return;_mstMoveSend(m,'','');}
+function _mstMoveSend(form,date,time){
+  var stu=form.stu,d=form.d,c=MS.card,n=_mstNoteMake(c,d),was={movedDate:n.movedDate||'',movedTime:n.movedTime||''};
+  n.movedDate=date;n.movedTime=date?time:'';
+  var k=stu+'|'+d+'|m',seq=_mstPlanSeq[k]=(_mstPlanSeq[k]||0)+1;
+  _mstPlanPend[k]={stu:stu,d:d,kind:'m',date:date,time:n.movedTime};
+  MST.mv=null;render();
+  _seqRun('plan:'+k,function(next){
+    api({action:'teacherMoveLesson',data:{teacherToken:TOKEN,studentId:stu,lessonDate:d,movedDate:date,movedTime:date?time:''}},function(e,r){
+      next();
+      if(seq!==_mstPlanSeq[k])return;
+      delete _mstPlanPend[k];
+      if(!e&&r&&r.ok){render();return;}
+      _mstPlanSet(stu,d,was,c);
+      MST.mv=Object.assign({},form,{busy:false,err:(r&&r.error)||MS_COPY.saveFail});
+      if(!_mstOnStudent(stu))showMsg(MST_COPY.moveNotSaved(_mstStu(stu).first||''),'e');
+      render();
+    });
+  });
+}
+
+// ── [1.1059] — lesson notes being written, kept on this device ────────────────────────────────────────────────────────
+// AC's "Yes, build it", 1 December 2026, to: lesson notes typed and not saved survive the page closing or reloading, as a
+// message's draft already does ([1.904]). Kept in this browser under the teacher, read back when the students are (for
+// fourteen days), and taken away by Save, by Cancel, by words that match what is saved, and by Sign out. A file still
+// uploading is not kept: it has not arrived anywhere to be kept.
+var _msKeptFor='',_msKeptTimer=null,_msKeptSig='',_msKeptWired=false;
+var MS_KEPT_DAYS=14;
+function _msKeptKey(id){return 'kl_teacher_lesson_edits_'+(id||'');}
+function _msEditsKeepNow(){
+  if(_msKeptTimer){clearTimeout(_msKeptTimer);_msKeptTimer=null;}
+  if(!TEACHER_ID||_msKeptFor!==TEACHER_ID)return;
+  var out={},now=Date.now();
+  Object.keys(MS.edits||{}).forEach(function(k){
+    var ed=MS.edits[k];if(!ed)return;
+    var mats=_mstDraftMats((ed.materials||[]).filter(function(m){return !m.uploading&&!m.upFailed;}));
+    if(!String(ed.activities||'').trim()&&!_msLinksIn(ed.notesHtml)&&!mats.length)return;
+    out[k]={activities:String(ed.activities||''),notesHtml:String(ed.notesHtml||''),materials:mats,blank:!!ed.blank,at:ed.at||now};
+  });
+  var sig=JSON.stringify(out);if(sig===_msKeptSig)return;
+  _msKeptSig=sig;
+  try{if(Object.keys(out).length)localStorage.setItem(_msKeptKey(TEACHER_ID),sig);else localStorage.removeItem(_msKeptKey(TEACHER_ID));}catch(e){}
+}
+function _msEditsKeepSoon(){if(_msKeptTimer||!TEACHER_ID||_msKeptFor!==TEACHER_ID)return;_msKeptTimer=setTimeout(_msEditsKeepNow,1500);}
+function _msEditsRestore(){
+  if(!TEACHER_ID||_msKeptFor===TEACHER_ID)return;
+  _msKeptFor=TEACHER_ID;
+  var got={},now=Date.now();
+  try{got=JSON.parse(localStorage.getItem(_msKeptKey(TEACHER_ID))||'{}')||{};}catch(e){got={};}
+  Object.keys(got).forEach(function(k){
+    var x=got[k];if(!x||now-(Number(x.at)||0)>MS_KEPT_DAYS*864e5||MS.edits[k])return;
+    MS.edits[k]={activities:String(x.activities||''),notesHtml:String(x.notesHtml||''),materials:(x.materials||[]).slice(),busy:false,err:'',blank:!!x.blank,kept:true,at:Number(x.at)||now};
+  });
+  _msKeptSig='';_msEditsKeepSoon();   // written again as it now stands: the expired ones go
+}
+function _msEditsWire(){
+  if(_msKeptWired)return;_msKeptWired=true;
+  window.addEventListener('pagehide',_msEditsKeepNow);
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')_msEditsKeepNow();});
+}
+function _msEditsForget(){
+  if(_msKeptTimer){clearTimeout(_msKeptTimer);_msKeptTimer=null;}
+  try{for(var i=localStorage.length-1;i>=0;i--){var k=localStorage.key(i);if(k&&k.indexOf('kl_teacher_lesson_edits_')===0)localStorage.removeItem(k);}}catch(e){}
+  _msKeptFor='';_msKeptSig='';
 }
 // A lesson's box: "Lesson notes for [date]", Materials & Resources, then the footer with
 // what happened to its assignment and the buttons — Create Assignment at the bottom — and,
@@ -6818,7 +7319,12 @@ function mstLesson(d){
 function mstLessonBody(d,current){
   var l=_msLes(d),id=d.replace(/-/g,''),ed=current?_msEditOf(d):MS.edits[_msEditKey(d)],s=_mstStu(MS.cardStu);
   var n=_msNoteOf(d),sent=(n&&n.sent)||[];
-  var h='<div class="ms-lf"><div class="ms-lab">'+esc(MST_COPY.notesFor(mstDate(d)))+'</div>'+
+  // [1.1059] — notes kept on this device from a page that closed: once the lesson's own are in, words that say what is already
+  // saved are put away rather than drawn as an edit.
+  if(ed&&ed.kept&&MS.card&&!_msEdDirty(ed,l)){delete MS.edits[_msEditKey(d)];ed=current?_msEditOf(d):null;}
+  var mvn=n&&n.movedDate?n:null;   // [1.1058] — moved: the date and time it takes place, and where from
+  var h='<div class="ms-lf"><div class="ms-lab">'+esc(MST_COPY.notesFor(mvn?mstLessonLine(mvn.movedDate,mvn.movedTime):mstDate(d)))+'</div>'+
+    (mvn?'<div class="mst-mvd">'+esc(MST_COPY.movedFrom(mstLessonLine(d,mvn.lessonTime||s.time||'')))+'</div>':'')+
     // [1.899] — AC, 21 October 2026: *"when adding a link to the lesson summary, it should display in the summary notes and
     // behave just like the link added in an assignment."* So the notes take the assignment's Add link: the same panel (Paste
     // Link Here, Display Text, Insert link, Saved Links), highlighted words become the link, and it opens from the notes,
@@ -6852,11 +7358,13 @@ function mstLessonBody(d,current){
   var btns=ed?(ed.blank?'':'<button type="button" class="btn btn-s ms-sm" onclick="msEditCancel(\''+d+'\')"'+(ed.busy?' disabled':'')+'>'+esc(MS_COPY.cancel)+'</button>')+
       '<button type="button" class="btn btn-p ms-sm" onclick="msEditSave(\''+d+'\')"'+(ed.busy?' disabled':'')+'>'+esc(ed.busy?MS_COPY.saving:MS_COPY.save)+'</button>'
     :'<button type="button" class="btn btn-s ms-sm" onclick="msEdit(\''+d+'\')">'+esc(MS_COPY.edit)+'</button>';
+  if(current&&s.day&&_mstUpcoming(s,MS.card,_mstToday(),1).length)btns+='<button type="button" class="btn btn-s ms-sm" onclick="mstRemNew()"'+(MST.rem&&MST.rem.isNew&&MST.rem.stu===MS.cardStu?' aria-expanded="true"':'')+'>'+esc(MST_COPY.addReminder)+'</button>';   // [1.1057]
   // One assignment waiting per lesson: a draft opens, a scheduled one is cancelled back to a draft first.
   if(current&&!formHere&&!dr&&!sc&&!_mstOut[MS.cardStu+'|'+d])btns+='<button type="button" class="btn btn-o ms-sm" onclick="mstAsgNew()">'+esc(MS_COPY.createFor(s.first))+'</button>';   // [1.904] — outlined: one blue button per area
   // [1.805] — "Saved", once the server has answered; [1.904] — kept, with the time, on the one save line beside the buttons
   var sv=current?_saveLineHtml('ms-save-'+id,_msSaveState(d)):'';
   h+='<div class="ms-lc-f mst-lfoot">'+(ed&&ed.err?'<span class="ms-lc-err">'+esc(ed.err)+'</span>':line)+'<span class="ms-lc-b">'+sv+btns+'</span></div>';
+  if(current)h+=(MST.rem&&MST.rem.isNew&&MST.rem.stu===MS.cardStu?mstRemForm():'')+mstComingUp(d);   // [1.1057] [1.1058]
   var sec=sent.map(function(x){return mstCard(d,x,'ok');}).join('')+(formHere?mstForm():dr?mstCard(d,dr,'dr'):sc?mstCard(d,sc,'sc'):'');
   if(sec)h+='<div class="mst-asec"'+(current?' id="ms-asg-area"':'')+'>'+sec+'</div>';
   return h;
@@ -6875,6 +7383,7 @@ function mstCard(d,m,st){
   var stamp=m.pending?(st==='ok'?MST_COPY.sendingNow(to0):''):st==='dr'?(m.failed?(m.notSent?MST_COPY.notSent:MST_COPY.notSaved):MST_COPY.savedOn(mstStamp(m.savedAt))):st==='sc'?MST_COPY.schedOn(mstStamp(m.sendAt))
     :justSent?MST_COPY.sentNow(to0,mstStamp(m.sentAt)):MST_COPY.sentOn(mstStamp(m.sentAt||m.sendAt));
   var time=m.lessonTime||(_msNoteOf(d)||{}).lessonTime||s.time;
+  var mvd=_msNoteOf(d);if(mvd&&mvd.movedDate){time=mvd.movedTime||time;d=mvd.movedDate;}   // [1.1058] — moved: its new date and time
   var go=st==='dr'?'mstEditDraft('+jsq(MS.cardStu)+','+jsq(d)+')':'';
   var cl=function(cls,inner){return '<div class="'+cls+(go?' mst-go" role="button" tabindex="0" onclick="'+go+'"':'"')+'>'+inner+'</div>';};
   var to=to0;
@@ -7500,6 +8009,7 @@ function msEditHtml(d,el){
   ed.notesHtml=el.innerHTML;
   ed.activities=String(el.innerText!=null?el.innerText:el.textContent||'').replace(/\u00a0/g,' ').trim();
   _msSaveLineSync(d);   // [1.904] — Not saved, the moment there is something to save
+  _msEditsKeepSoon();   // [1.1059]
 }
 // The links written into the notes, each once by address, as materials — what Create Assignment offers and the day's card
 // opens. Read from the markup the server keeps (or the editor holds), which writes every link as <a href="…">.
@@ -7544,7 +8054,7 @@ function _msPutNote(d,act,mats,keep,html){
   html=html||'';   // [1.899] — the notes with their links, beside the words
   var l=_msLes(d);l.activities=act;l.notesHtml=html;l.materials=mats.slice();
   var n=_msNoteOf(d);
-  if(n&&!keep&&!(n.sent||[]).length){MS.card.notes=MS.card.notes.filter(function(x){return x!==n;});return;}
+  if(n&&!keep&&!(n.sent||[]).length&&!n.reminder&&!n.movedDate){MS.card.notes=MS.card.notes.filter(function(x){return x!==n;});return;}   // [1.1057] [1.1058]
   if(n){n.activities=act;n.notesHtml=html;n.materials=mats.slice();}
   else if(MS.card&&keep){MS.card.notes=MS.card.notes||[];MS.card.notes.push({lessonDate:d,lessonTime:l.lessonTime||'',activities:act,notesHtml:html,materials:mats.slice(),sent:[]});
     MS.card.notes.sort(function(x,y){return x.lessonDate<y.lessonDate?1:-1;});}
@@ -20975,6 +21485,7 @@ function doSignOut(){
   _ktClearSession();
   // [1.336] — drafts are this teacher's unsent words on a shared machine.
   DRAFTS={}; try{ localStorage.removeItem('kl_teacher_drafts'); localStorage.removeItem('kl_teacher_draft_files'); }catch(e){}   // [1.904] — and the files kept with them
+  _msEditsForget();   // [1.1059] — and the lesson notes kept while being written
   // [1.465] — this teacher's shelves go with them off a shared machine, and so
   // does the panel's open state. The remembered FILTER stays: it is a tag
   // preference, not anybody's material, and it is what makes the next sign-in
@@ -20993,7 +21504,7 @@ function doSignOut(){
   MS={edits:{},asked:false,roster:null,rosterAsked:false,rosterLoading:false,card:null,cardStu:'',cardDate:'',cardTime:'',cardLoading:false,
     open:{},trialOpen:{},note:null,lesson:{},timer:{},st:'',pick:null,asg:null};   // [1.732]
   MST={view:'',day:'',open:'',arch:false,tick:{},bulk:false,bulkAt:'',sched:false,schedAt:'',preview:false,previewHtml:'',
-    flash:'',top:false,busy:'',err:'',errFor:'',bulkErr:'',bulkBusy:false,listErr:''};   // [1.793]
+    flash:'',top:false,busy:'',err:'',errFor:'',bulkErr:'',bulkBusy:false,listErr:'',lwMore:{},rem:null,mv:null};   // [1.793] [1.1056]
   _mstLocal={}; _msNotePend={}; _msNoteOk={}; _msNoteSeq={}; _mstOut={}; _mstHide={};   // [1.805]/[1.806] — nothing unconfirmed carries over to the next teacher
   _msStuNote={}; _msNoteWait=null;   // [1.849]
   TOKEN=''; TEACHER_ID=''; TEACHER_NAME='';
@@ -21038,6 +21549,7 @@ function boot(){
   // goes with the page. The composer's own zone opts out of this.
   _attDropGuard();
   _ktCopyWire();   // [1.1031] — the device's copy is written as the page is put away, however it was signed in
+  _msEditsWire();   // [1.1059] — and the lesson notes being written
   _draftsLoad();   // [1.336] — anything unsent from last time is back before the first render
   // [1.465] — and the remembered library filter, which is the biggest of the
   // four savings AC scoped: a piano teacher's "piano" is still on when they

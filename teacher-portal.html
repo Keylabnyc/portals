@@ -2233,7 +2233,9 @@ select.cmp-lsel{font:inherit;font-size:13.5px;font-weight:700;padding:6px 8px;bo
 .mst-lw{margin:8px 12px 0;border:1px solid var(--border);border-radius:var(--rl);background:#F9FAFB;overflow:hidden}
 .mst-lwh{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;font:inherit;font-size:12.5px;padding:7px 10px;cursor:pointer;text-align:left;color:var(--text)}
 .mst-lwn{font-weight:700;color:#374151;white-space:nowrap}
-.mst-lwd{flex:1 1 auto;min-width:0;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* [1.1073] the date is the heading now, so it is never cut short: on a narrow screen it goes under Previous lesson */
+.mst-lwg{flex:1 1 auto;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px}
+.mst-lwd{color:var(--text3);white-space:nowrap}
 .mst-lw .mst-hstate{border:1px solid var(--border);flex-shrink:0}
 .mst-lwsec{padding:0 10px 8px}
 .mst-lwsec+.mst-lwsec{border-top:1px solid var(--bg4);padding-top:6px}
@@ -2241,6 +2243,14 @@ select.cmp-lsel{font:inherit;font-size:13.5px;font-weight:700;padding:6px 8px;bo
 .mst-lwt{font-size:13px;line-height:1.45;color:var(--text)}
 .mst-lwt .mst-html ol,.mst-lwt .mst-html ul{margin:0;padding-left:20px}
 .mst-lwp.pre{white-space:pre-wrap}
+/* [1.1073] the lesson before's assignment, drawn as its card is: the card's edge colour, its stamp, To, and the family's ✅ or Read by */
+.mst-lwa{border-left:4px solid var(--border);padding:0 0 0 10px;margin-top:2px}
+.mst-lwa.ok{border-left-color:#16A34A}.mst-lwa.dr{border-left-color:#FB923C}.mst-lwa.sc{border-left-color:#5B8ED6}.mst-lwa.bad{border-left-color:var(--red)}
+.mst-lwah{display:flex;justify-content:space-between;align-items:baseline;gap:0 10px;flex-wrap:wrap}
+.mst-lwah .mst-stamp{padding-top:0}
+.mst-lwa .mst-cto{margin:0 0 2px}
+.mst-seen{margin:0 0 4px;color:var(--text3)}
+.mst-lw .mst-pill{flex-shrink:0}
 .mst-clamp{max-height:5.9em;overflow:hidden;-webkit-mask-image:linear-gradient(180deg,#000 55%,transparent);mask-image:linear-gradient(180deg,#000 55%,transparent)}
 .mst-linkb{background:none;border:0;padding:0;font:inherit;font-size:12px;font-weight:600;color:var(--link);text-decoration:underline;cursor:pointer}
 .mst-more{margin-top:2px}
@@ -4509,8 +4519,10 @@ var GUIDE_COPY={
         'While editing, click {{Cancel}} to discard your changes. Clicking {{Create Assignment for}} the student also saves the notes you are writing.',
         'The date list shows your weekly lesson day for the past six weeks, and any earlier date with notes or an assignment.',
         // [1.1056] [1.1059] [1.1060] — PLACEHOLDER sentences for AC to read.
-        'A student\u2019s page opens on their latest lesson that took place. {{Last week\u2019s lesson summary}} above it shows the notes and assignment from the lesson before. Click {{Show more}} to read all of it.',
-        'Click {{Close}} on {{Last week\u2019s lesson summary}} to fold it to one line. It stays folded for every student until you click {{Open}}.',
+        // [1.1073] — PLACEHOLDER sentences for AC to read.
+        'A student\u2019s page opens on their latest lesson that took place. {{Previous lesson}} above it shows the notes and assignment from the lesson before, with when the assignment was sent and to whom. Click {{Show more}} to read all of it.',
+        'Once the family has seen the assignment, \u201c\u2705 [parent] has seen your message\u201d or \u201cRead by\u201d shows under {{To}}, as in Messages. \u201cRead by\u201d means it was opened in the family portal. The email itself is not tracked.',
+        'Click {{Close}} on {{Previous lesson}} to fold it to one line. It stays folded for every student until you click {{Open}}.',
         'Notes you type and do not save are kept on this device if the page closes. They show {{Not saved}} until you click {{Save Summary}}.'
       ]},
       // [1.1057] — PLACEHOLDER sentences for AC to read.
@@ -6237,7 +6249,10 @@ var MST_COPY={
   allDates:'All dates',noMatch:'No lessons match.',                                                                   // PLACEHOLDER
   // [1.1056] — the lesson before this one, at the top of the Lesson Summary: AC's "Last week's lesson summaries" (21 October
   // 2026), for one lesson. Show more / Show less PLACEHOLDER.
-  lastWeek:'Last week\u2019s lesson summary',agoSummary:function(a){return 'Lesson summary from '+a;},showMore:'Show more',showLess:'Show less',
+  // [1.1073] — named by its own date instead: "Last week's lesson summary" and "Lesson summary from 2 weeks ago" counted from the
+  // date chosen in the menu, not today, and AC found them less clear than hoped (3 December 2026). Previous lesson PLACEHOLDER.
+  prevLesson:'Previous lesson',showMore:'Show more',showLess:'Show less',
+  readBy:function(n){return 'Read by '+n;},   // [1.1073] — opened in the family portal; PLACEHOLDER, after Messages' Read by
   // [1.1057] — a reminder for a lesson still to come. PLACEHOLDER, all of it.
   reminder:'Reminder',addReminder:'Add reminder',lesson:'Lesson',comingUp:'Coming up',saveBtn:'Save',remDelete:'Delete',
   reminderFor:function(d){return 'Reminder for '+d;},
@@ -7068,6 +7083,7 @@ function _mstFocusSoon(id){setTimeout(function(){var el=document.getElementById(
 
 // [1.1056] — the lesson before the one shown, at the top of the Lesson Summary: its notes and the assignment sent for it, a
 // few lines each with Show more. Close folds it to its one line for every student, kept on this device until it is opened.
+// [1.1073] — headed Previous lesson and its date and time; its assignment as its card draws it (below).
 var _mstLwMem=null;
 function _mstLwShut(){if(_mstLwMem!==null)return _mstLwMem;try{return localStorage.getItem('kl_teacher_lw_shut')==='1';}catch(e){return false;}}
 function mstLwToggle(){_mstLwMem=!_mstLwShut();try{if(_mstLwMem)localStorage.setItem('kl_teacher_lw_shut','1');else localStorage.removeItem('kl_teacher_lw_shut');}catch(e){}render();}
@@ -7078,12 +7094,28 @@ function _mstClamp(key,inner,long){
   return '<div class="mst-lwt'+(more?'':' mst-clamp')+'">'+inner+'</div>'+
     '<button type="button" class="mst-linkb mst-more" aria-expanded="'+(more?'true':'false')+'" onclick="'+t+'">'+esc(more?MST_COPY.showLess:MST_COPY.showMore)+'</button>';
 }
+// [1.1073] — the assignment the box shows for the lesson before: the latest sent; else one scheduled; else a draft — so an
+// assignment that never went is seen. {m, st} as mstCard takes them, or null.
+function _mstPrevAsg(n){
+  var y=(n.sent||[]).filter(function(x){return !x.pending;}).sort(function(a,b){return (Number(b.sentAt)||0)-(Number(a.sentAt)||0);})[0];
+  if(y)return {m:y,st:'ok'};
+  var sc=_mstSched(MS.cardStu,n.lessonDate);if(sc&&!sc.pending)return {m:sc,st:'sc'};
+  var dr=_mstDraft(MS.cardStu,n.lessonDate);if(dr&&!dr.pending)return {m:dr,st:'dr'};
+  return null;
+}
+// [1.1073] — AC, 3 December 2026: *"it's showing "assignment" but doeesn't indicate an assignment was sent to the family or the
+// timestamp. I think it's important for the teacher to see who it was sent to and when it was sent for clarity, as this whole
+// "lesson from 2 weeks ago" and "last week's lesson" help text aren't necessarily as clear as I thought"*, and his "Yes, build it"
+// to the plan. The box is named by its lesson's date (Previous lesson), not by "last week", which counted from the date chosen
+// in the menu rather than today; its assignment is drawn as its card is: the edge colour, the stamp, To, and the family's ✅ or
+// Read by. Folded, the stamp's pill stays on the line.
 function mstLastWeek(d){
   var c=MS.card,s=_mstStu(MS.cardStu);if(!c||!s.day||(s.trialDate&&d===s.trialDate))return '';
-  var L=_mstLatestWritten(c,s,_mstKeyEff(c,d)),n=L.n;if(!n)return '';
-  var shut=_mstLwShut(),title=L.ago?MST_COPY.agoSummary(L.ago):MST_COPY.lastWeek;
+  var n=_mstLatestWritten(c,s,_mstKeyEff(c,d)).n;if(!n)return '';
+  var shut=_mstLwShut(),a=_mstPrevAsg(n);
   var h='<div class="mst-lw'+(shut?' shut':'')+'"><button type="button" class="mst-lwh" aria-expanded="'+(shut?'false':'true')+'" onclick="mstLwToggle()">'+
-    '<span class="mst-lwn">'+esc(title)+'</span><span class="mst-lwd">'+esc(mstDate(_mstEff(n)))+'</span><span class="mst-hstate">'+esc(shut?MS_COPY.open:MS_COPY.close)+'</span></button>';
+    '<span class="mst-lwg"><span class="mst-lwn">'+esc(MST_COPY.prevLesson)+'</span><span class="mst-lwd">'+esc(mstLessonLine(_mstEff(n),_mstTimeAt(n,s)))+'</span></span>'+
+    (shut&&a?mstPill(a.m.failed?'':a.st):'')+'<span class="mst-hstate">'+esc(shut?MS_COPY.open:MS_COPY.close)+'</span></button>';
   if(!shut){
   var k=MS.cardStu+'|'+n.lessonDate,words=String(n.activities||'').trim(),mats=(n.materials||[]).filter(function(m){return !m.upFailed;});
   if(words||mats.length){
@@ -7092,16 +7124,37 @@ function mstLastWeek(d){
       (words?(n.notesHtml?'<div class="mst-lwp">'+_linksOpenNew(n.notesHtml)+'</div>':'<div class="mst-lwp pre">'+esc(words)+'</div>'):'')+
       mats.map(function(m){return _msMatRow(m,'');}).join(''),lines.length>4||words.length>300||(mats.length&&lines.length+mats.length>4))+'</div>';
   }
-  var y=(n.sent||[]).filter(function(x){return !x.pending;}).sort(function(a,b){return (Number(b.sentAt)||0)-(Number(a.sentAt)||0);})[0];
-  if(y){
+  if(a){
+    var y=a.m,to=_mstToOf(y,s),sp=_mstStampOf(y,a.st,to,false);
     // the assignment's list, when it has one: its opening lines greet the parents, the same every week
     var list=String(y.html||'').match(/<(ol|ul)\b[\s\S]*<\/\1>/i),html=y.html?(list?list[0]:y.html):'';
-    var body=html?'<div class="mst-html">'+_linksOpenNew(html)+'</div>':'<div class="mst-lwp pre">'+esc([y.intro].concat(y.practice||[]).map(function(x){return String(x||'').trim();}).filter(Boolean).join('\n'))+'</div>';
-    var al=html?_mstLinesOf(html):[y.intro].concat(y.practice||[]).filter(Boolean);
-    h+='<div class="mst-lwsec"><div class="mst-lwl">'+esc(MS_COPY.practice)+'</div>'+_mstClamp(k+'|a',body,al.length>4||al.join(' ').length>300)+'</div>';
+    var txt=[y.intro].concat(y.practice||[]).map(function(x){return String(x||'').trim();}).filter(Boolean);
+    var body=html?'<div class="mst-html">'+_linksOpenNew(html)+'</div>':txt.length?'<div class="mst-lwp pre">'+esc(txt.join('\n'))+'</div>':'';
+    var al=html?_mstLinesOf(html):txt;
+    h+='<div class="mst-lwsec"><div class="mst-lwa '+(y.failed?'bad':a.st)+'"><div class="mst-lwah"><span class="mst-lwl">'+esc(MS_COPY.practice)+'</span>'+
+      '<span class="mst-stamp '+sp.cls+'">'+esc(sp.t)+'</span></div><span class="mst-cto">'+esc(MST_COPY.to+': '+to)+'</span>'+
+      (a.st==='ok'?_mstSeenLine(y,s):'')+(body?_mstClamp(k+'|a',body,al.length>4||al.join(' ').length>300):'')+'</div></div>';
   }
   }
   return h+'</div>';
+}
+// [1.1073] — who an assignment goes or went to, as its card says it: the names it was sent with, else the ticked parents.
+function _mstToOf(m,s){return (m.toNames&&m.toNames.length)?_msNames(m.toNames):mstWho(s,mstTo(m.notifyParents));}
+// [1.1073] — an assignment's stamp and its colour, one way for its card and for the lesson-before box.
+function _mstStampOf(m,st,to,justSent){
+  var t=m.pending?(st==='ok'?MST_COPY.sendingNow(to):''):st==='dr'?(m.failed?(m.notSent?MST_COPY.notSent:MST_COPY.notSaved):MST_COPY.savedOn(mstStamp(m.savedAt))):st==='sc'?MST_COPY.schedOn(mstStamp(m.sendAt))
+    :justSent?MST_COPY.sentNow(to,mstStamp(m.sentAt)):MST_COPY.sentOn(mstStamp(m.sentAt||m.sendAt));
+  return {t:t,cls:(st==='dr'&&m.failed?'bad':st==='ok'&&m.pending?'go':st)+(justSent?' now':'')};
+}
+// [1.1073] — whether the family has seen a sent assignment, as Messages says it ([1.945] [1.960]): each parent's ✅ Got it, in
+// AC's sentence; else Read by, once the family has opened it in the family portal (the email itself is not tracked), naming
+// whom it went to; else nothing. Times in the student page's own form.
+function _mstSeenLine(m,s){
+  if(!m||m.pending)return '';
+  var fam=_famAcks(m);
+  if(fam.length)return fam.map(function(x){return '<div class="ack-line mst-seen">✅ '+esc(TCH_COPY.ackSeen.replace('{name}',x.name))+'<span class="ack-when">'+esc(mstStamp(x.at))+'</span></div>';}).join('');
+  if(Number(m.readAt)>0)return '<div class="ack-line mst-seen">'+esc(MST_COPY.readBy(_mstToOf(m,s)))+'<span class="ack-when">'+esc(mstStamp(m.readAt))+'</span></div>';
+  return '';
 }
 
 // [1.1057] — reminders. At the top of the lesson they are for, light blue, each with Edit; Add reminder beside Create
@@ -7397,13 +7450,12 @@ function mstLessonBody(d,current){
 function mstCard(d,m,st){
   var s=_mstStu(MS.cardStu);
   var title=st==='dr'?MST_COPY.draftFor(s.studentName):st==='sc'?MST_COPY.schedFor(s.studentName):MST_COPY.sentFor(s.studentName);
-  var to0=(m.toNames&&m.toNames.length)?_msNames(m.toNames):mstWho(s,mstTo(m.notifyParents));
+  var to0=_mstToOf(m,s);   // [1.1073] — one way, for the card and the lesson-before box
   // [1.888] — AC, 20 October 2026: "After clicking send, it's confusing what happens visually. It's not clear if the
   // assignment is sending or when it has successfully sent". So a sent one says "Sending to …" the moment Send is clicked,
   // and "✓ Sent to … · time" for twenty seconds once the studio has it, then its usual stamp.
   var js=m.messageId&&_mstJustSent[m.messageId],justSent=st==='ok'&&!m.pending&&!!js&&Date.now()-js<MST_SENT_NOW_MS;
-  var stamp=m.pending?(st==='ok'?MST_COPY.sendingNow(to0):''):st==='dr'?(m.failed?(m.notSent?MST_COPY.notSent:MST_COPY.notSaved):MST_COPY.savedOn(mstStamp(m.savedAt))):st==='sc'?MST_COPY.schedOn(mstStamp(m.sendAt))
-    :justSent?MST_COPY.sentNow(to0,mstStamp(m.sentAt)):MST_COPY.sentOn(mstStamp(m.sentAt||m.sendAt));
+  var sp=_mstStampOf(m,st,to0,justSent),stamp=sp.t;
   var time=m.lessonTime||(_msNoteOf(d)||{}).lessonTime||s.time;
   var mvd=_msNoteOf(d);if(mvd&&mvd.movedDate){time=mvd.movedTime||time;d=mvd.movedDate;}   // [1.1058] — moved: its new date and time
   var go=st==='dr'?'mstEditDraft('+jsq(MS.cardStu)+','+jsq(d)+')':'';
@@ -7411,6 +7463,7 @@ function mstCard(d,m,st){
   var to=to0;
   var lines=m.html?[]:(m.practice||[]).map(function(x){return String(x).trim();}).filter(Boolean),mats=m.materials||[];
   var body='<span class="mst-cto">'+esc(MST_COPY.to+': '+to)+'</span>'+
+    (st==='ok'?_mstSeenLine(m,s):'')+   // [1.1073] — the family's ✅ or Read by, under To
     _mstFilesBox(mats)+   // [1.857] — the files, in their own box above the teacher's words, as the family sees them
     (m.html?'<div class="mst-html">'+m.html+'</div>':'')+   // sanitized on the server ([1.794])
     (!m.html&&m.intro?'<span class="mst-q">'+esc(MS_COPY.message)+'</span><span class="mst-ro">'+esc(m.intro)+'</span>':'')+
@@ -7424,7 +7477,7 @@ function mstCard(d,m,st){
     :st==='ok'&&!m.pending&&m.messageId?'<button type="button" class="btn btn-s ms-sm"'+(MST.busy?' disabled':'')+' onclick="mstResend('+jsq(d)+','+jsq(m.messageId)+')">'+esc(MST_COPY.resend)+'</button>':'';
   return '<div class="mst-card '+st+'"><div class="mst-ctop">'+
     cl('mst-ctitle','<b>'+esc(title)+'</b><span>'+esc(MST_COPY.lessonDate(mstLessonLine(d,time)))+'</span>')+
-    cl('mst-stamp '+(st==='dr'&&m.failed?'bad':st==='ok'&&m.pending?'go':st)+(justSent?' now':''),esc(stamp))+'</div>'+cl('mst-cbody',body)+
+    cl('mst-stamp '+sp.cls,esc(stamp))+'</div>'+cl('mst-cbody',body)+
     (foot?'<div class="mst-cfoot">'+foot+'</div>':'')+(st==='sc'&&MST.err&&MST.errFor===m.messageId?'<div class="tt-err">'+esc(MST.err)+'</div>':'')+'</div>';
 }
 // Cancel Send: the server takes it back and returns it to Drafts, every word kept ([1.794]).

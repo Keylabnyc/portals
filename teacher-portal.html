@@ -1080,17 +1080,14 @@ input[type=checkbox]{width:13px;height:13px;padding:0;margin:0;border:0;border-r
 .cmp-addrow{display:flex;gap:6px;align-items:stretch}
 .cmp-addrow .cmp-tb-pick{flex:1 1 0;justify-content:center;font-weight:600;white-space:nowrap}
 
-/* [1.532] — the More menu. Anchored to its button so it cannot drift, and
-   above the row rather than below it: on a phone the row is near the bottom of
-   the screen and a menu opening downward would be off it. */
-.more-wrap{position:relative;display:inline-flex}
-.more-menu{position:absolute;bottom:calc(100% + 6px);left:0;z-index:60;
-  min-width:190px;display:flex;flex-direction:column;
-  background:var(--bg5);border:1px solid var(--border2);border-radius:var(--r);
-  box-shadow:0 8px 28px rgba(0,0,0,.18);padding:4px;gap:2px}
-.more-item{background:none;border:0;text-align:left;padding:10px 12px;border-radius:6px;
-  font-family:"Inter",sans-serif;font-size:13px;font-weight:600;color:var(--text2);cursor:pointer}
-.more-item:hover{background:rgba(0,0,0,.08);color:var(--text)}
+/* ~~[1.532] — the More menu~~ — removed by [1.1069]. The row: Send | Schedule Send joined as one control (Send solid,
+   Schedule Send outlined, sharing Send's blue edge), the conversation's own actions at the right end. On a phone the
+   pair and the actions each fill a row in two halves, every label on one line. */
+.send-pair{display:inline-flex}
+.composer .send-pair .btn-p{border-radius:var(--r) 0 0 var(--r)}
+.composer .send-pair .btn-o{border-radius:0 var(--r) var(--r) 0;border-left-width:0}
+.row-acts{display:inline-flex;gap:8px;margin-left:auto}
+/* (its phone rules are in the phone block below, under [1.1069]) */
 
 /* [1.516] — the composer says it will take a file, only while one is over it. */
 .cmp-drop.drop-hot{outline:2px dashed #1a4fc4;outline-offset:2px;background:rgba(26,79,196,.06)}
@@ -1769,6 +1766,10 @@ mark.guide-hit{background:var(--bbg);color:inherit;border-radius:2px;padding:0 1
   .cmp-rich{font-size:16px;min-height:120px}   /* [1.812] — AC: the box was "incredibly small" */
   .btn{font-size:15px;padding:11px 18px;min-height:44px}
   .btn-s,.btn-sm{font-size:14px;padding:9px 14px;min-height:40px}
+  /* [1.1069] — Send | Schedule Send fills a row in two halves, the conversation's own actions the row under Reply
+     needed in two halves; every label on one line in the phone's 313-pixel row (measured). */
+  .composer .send-pair,.row-acts{flex-basis:100%;margin-left:0}
+  .composer .send-pair .btn,.composer .row-acts .btn{flex:1 1 0;white-space:nowrap;padding-left:10px;padding-right:10px}
   .lnk-btn{min-height:44px;padding:10px 14px;font-size:14px}
   .cmp-tb-btn{min-height:40px;min-width:40px}
   .thread-row{min-height:56px}
@@ -3519,6 +3520,7 @@ function render(){
   try{ _renderBody(); } finally { _rendering=false; }
   _klBg.bg=false;
   if(!_klBg.drew) return;   // [1.952] — nothing was drawn
+  _underIntoView();   // [1.1068]
   if(CMP_LINKBUB) _cmpLinkBubDraw();   // [1.844] — the link it sits under was just drawn again
   _klSettled();   // [1.952]
 }
@@ -3539,6 +3541,25 @@ function render(){
 //    for (the newest message, a marked one, a student's page from its top).
 // 2. A list asked for before a change reached the server comes back without it, and drawn, undoes it: the star went
 //    off a moment after it was pressed and on again at the next look. _klGuard, below _apiFetch.
+// ── [1.1068] — a question that opens under the button row comes into view ──────────────────────────────────────────
+// AC, 3 December 2026: *"when a teacher clicks "more" and then "end conversation" the conversation doesn't end and nothing
+// happens. This needs a code review"*. With a family waiting for a reply, End Conversation opens *End without replying*
+// ([1.438]/[1.916]) under the composer — and on the test page its top edge was 721 pixels down a window showing 723
+// (measured), so nothing in view changed. [1.823] had fixed the same for Schedule Send's panel with a call in its opener;
+// End Conversation's two questions were never given one. So it is done here, once, for every box marked data-under: the
+// first redraw that shows one not shown by the redraw before scrolls it into view, by the least needed (nothing moves
+// when it is already in view). A redraw that keeps it open (the poll) moves nothing. A box added later needs only the mark.
+var _underSeen={};
+function _underIntoView(){
+  var els=document.querySelectorAll('[data-under]'), now={}, fresh=null;
+  for(var i=0;i<els.length;i++){
+    var k=els[i].getAttribute('data-under'); now[k]=true;
+    if(!_underSeen[k] && !fresh) fresh=els[i];
+  }
+  _underSeen=now;
+  if(!fresh || !fresh.scrollIntoView) return;
+  try{ fresh.scrollIntoView({block:'nearest', inline:'nearest'}); }catch(e){ try{ fresh.scrollIntoView(false); }catch(x){} }
+}
 var KL_HOLD_MS=8000;
 var _klBg={bg:false, drew:false, dirty:true, obs:null, down:0, sel:null, selAt:0, words:0, pending:false, timer:null};
 function _klByTeacher(){ try{ return !!window.event; }catch(e){ return false; } }
@@ -4618,22 +4639,23 @@ var GUIDE_COPY={
         'You can also create templates on the {{Library}} tab with {{New template}}.'
       ]},
       {n:'Schedule Send', k:'later delay timer future time date schedule scheduled messages',
-       q:'Click {{More}}, then {{Schedule Send}}, choose a date and time, and click {{Schedule Message}}. In {{Admin & staff}}, {{Schedule Send}} is beside {{Send}}.', m:[
+       q:'Click {{Schedule Send}} beside {{Send}}, choose a date and time, and click {{Schedule Message}}.', m:[   // [1.1069]
         'Click {{Scheduled messages}} above your conversations, then click one to open its conversation. On the message, click {{Edit}} to change it, or {{Cancel Send}} to return it to the message box.',
         'A scheduled reply counts as your reply only when it sends. Until then the reply clock keeps running, so schedule it before your reply is due.'
       ]},
       {n:'Ask Admin', k:'help question office adrian',
-       q:'Click {{More}}, then {{Ask Admin}}, to message admin about a family. The family cannot see these messages.', m:[
+       q:'Click {{Ask Admin}} to message admin about a family. The family cannot see these messages.', m:[   // [1.1069]
         'Your conversation with Admin opens with the family\u2019s latest message quoted. To ask about a different message, choose it from {{About this message}}.',
         'Asking admin does not stop the reminders \u2014 the family is still waiting for an answer.'
       ]},
       {n:'End Conversation', k:'archive archived close resolve resolved done finish no reply needed',
-       q:'Click {{More}}, then {{End Conversation}}, to close a resolved conversation. It moves to {{Archived Conversations}}.', m:[
+       q:'Click {{End Conversation}} to close a resolved conversation. It moves to {{Archived Conversations}}.', m:[   // [1.1069]
         // [1.916] — PLACEHOLDER sentence for AC to read.
         'Use it when a conversation is resolved or a message needs no reply. Ending it stops the reply clock and the reminders. If the family is waiting for a reply, tick {{End without replying}} first, for a conversation settled another way, such as in person. Admin can see it ended without a reply.',
         'If you have messages saved for review, you will be asked to clear them first. Click {{Proceed}} to clear them and end it.',
         // [1.960] — only the conversation with Admin ([1.947]). PLACEHOLDER sentences for AC to read.
-        'If anyone writes again, the conversation returns to {{Messages}}. In your conversation with Admin, {{End Conversation}} is beside {{Send}}. A conversation with another teacher cannot be ended.',
+        // [1.1069] — "In your conversation with Admin, End Conversation is beside Send" came off: it is beside Send everywhere now.
+        'If anyone writes again, the conversation returns to {{Messages}}. A conversation with another teacher cannot be ended.',
         // [1.907] — PLACEHOLDER sentence for AC to read.
         'A message or assignment to a family ends the conversation by itself unless you tick {{Reply needed}} beside {{Send}}. Your conversation with Admin ends only when one of you ends it.'
       ]},
@@ -9237,7 +9259,10 @@ function _msgRows(){
       waitingSince:Number(t.waitingSince)||0, replyDueBy:Number(t.replyDueBy)||0,
       closed:!!t.closed, at:Number(t.lastMessageAt)||0,
       preview:t.hasMessages?(t.lastMessageText||''):'',
-      sender:t.lastSenderName||'',
+      // [1.1070] — who last wrote a message themselves, for "From … to …". lastSenderName is the newest LINE, and an
+      // away auto-reply or Mark seen is written under this teacher's name, so the line read "From Adrian Cohen to you"
+      // while Jill had written last (AC, 3 December 2026).
+      sender:t.lastWriterName||'',
       hasMessages:!!t.hasMessages};
   });
 }
@@ -10971,45 +10996,29 @@ function rFamilyThread(){
   // **It was already unpressable twice** (the disabled swap did that much), and
   // it still is — `disabled` on the same button, in the same place.
   var _sending=(t.sending || actBusy('send'));
-  var sendBtn=AMEND.kind==='edit' ? rEditActions() : (_sending
-    ?'<button class="btn btn-p" disabled>'+esc(ACT.send&&ACT.send.text===TCH_COPY.schedulingMsg?TCH_COPY.schedulingMsg:TCH_COPY.sending)+'</button>'+   // [1.947] — a schedule says AC's "Scheduling message…" here too, never "Sending…" ([1.536])
-      '<button type="button" class="btn btn-s" disabled>'+esc(TCH_COPY.sendLater)+'</button>'
-    :(_upBusy
-        ? '<button class="btn btn-p" disabled title="'+esc(TCH_COPY.sendBlockedUploading)+'">Send</button>'
-        : '<button class="btn btn-p" onclick="sendFamilyMessage()">Send</button>')+
-      _rnBox(t, _sending))+   // [1.907] — Reply needed, beside Send
-    // ── [1.532] — the occasional actions live behind MORE ──────────────────
-    //
-    // ~~[1.371]: beside Send, not inside a menu.~~ **Reversed by AC's approved
-    // layout, 10 September 2026.** That call was made when the row held three
-    // buttons; it holds seven now and wraps to three lines on a phone, so Send —
-    // nearly every press — competes with six things that are almost none of
-    // them. Schedule Send, Ask Admin and End Conversation each cost as much
-    // width as Send and are a small share of presses.
-    //
-    // **Send is the only primary, always last, and never moves.** That is what
-    // the menu buys, and it is the whole point of the proposal AC approved.
-    _rMore(t, _cRow, _r)+
+  // ── [1.1069] — the row: Send | Schedule Send, Reply needed, then Ask Admin and End Conversation ──────────────────────
+  // AC, 3 December 2026: "On the desktop version of the app, there is no need to nest these functions under "more"".
+  // ~~[1.532]: the occasional actions live behind More~~ — reversed at his word; see _rSendPair. Every control is still
+  // disabled in place while a send is on its way ([1.523]), so nothing moves under the thumb.
+  // [1.287]/[1.309]/[1.312]/[1.759] — End Conversation whenever there is something to end; nothing before a first message.
+  var _canEnd=!!((t.messages||[]).length && !(_cRow&&_cRow.closed));
+  var sendBtn=AMEND.kind==='edit' ? rEditActions() :
+    _rSendPair({busy:_sending, upBusy:_upBusy, send:'sendFamilyMessage()'})+
+    _rnBox(t, _sending)+   // [1.907] — Reply needed, beside Send
     _saveLineHtml('cmp-draft-line', AMEND.kind==='edit'?null:_cmpDraftState(t.draft))+   // [1.904]
-    '<span style="flex:1"></span>'+
-    // [1.287] — nothing sent yet, so there is nothing to close. AC: "a
-    // conversation that is opened but never started should not need to be
-    // closed. It should be as though it never existed."
-    // [1.309]/[1.312] — nothing to close before a first message, and nothing
-    // to offer while a reply is owed: the server refuses it either way, and a
-    // button that fails is worse than no button. The teacher is told why by
-    // the row's own line, in AC's words.
-    ((!(t.messages||[]).length || (_cRow&&Number(_cRow.waitingSince)) || !(_cRow&&_cRow.closed))
-      ? ''
-      : _cRow&&_cRow.closed
-      // [1.347] — inside the OPEN thread the state still has to be said: this
-      // sits where the End Conversation button was, and an empty gap would
-      // leave a teacher wondering whether they had ended it. It says
-      // "Archived", which is the word AC chose for where the conversation now
-      // lives, rather than a third one.
-      ? '<span class="closed-tag'+(_r&&_r.closedUnanswered?' unanswered':'')+'">'+
-        esc(_r&&_r.closedUnanswered?TCH_COPY.endedUnanswered:'Archived')+'</span>'
-      : '');   // [1.532] — End Conversation is in the More menu now; only the Archived tag stays here.
+    _rRowActs(
+      '<button type="button" class="btn btn-s"'+(_sending?' disabled':' onclick="askAdminAbout()"')+'>'+esc(CMP_COPY.askAdmin)+'</button>'+
+      (_canEnd
+        ? '<button type="button" class="btn btn-s"'+(_sending?' disabled':' onclick="closeConversation()"')+'>'+esc(TCH_COPY.closeConversation)+'</button>'
+        // [1.347] — inside the OPEN thread the state still has to be said: this
+        // sits where the End Conversation button was, and an empty gap would
+        // leave a teacher wondering whether they had ended it. It says
+        // "Archived", which is the word AC chose for where the conversation now
+        // lives, rather than a third one.
+        : ((t.messages||[]).length && !(_cRow&&Number(_cRow.waitingSince)) && _cRow&&_cRow.closed)
+        ? '<span class="closed-tag'+(_r&&_r.closedUnanswered?' unanswered':'')+'">'+
+          esc(_r&&_r.closedUnanswered?TCH_COPY.endedUnanswered:'Archived')+'</span>'
+        : ''));
   // BACKLOG 1.161 #4 — which child, asked only when a teacher has more than
   // one child in this family. One child and it is set automatically with
   // nothing on screen.
@@ -11033,7 +11042,7 @@ function rFamilyThread(){
   // so a decision is made where the button is rather than in a browser popup
   // that says nothing about this thread.
   if(t.closeReviewOpen){
-    h+='<div class="fwd-box">'+
+    h+='<div class="fwd-box" data-under="close-review">'+   // [1.1068] — brought into view as it opens (_underIntoView)
        '<div style="margin-bottom:.55rem">'+esc(TCH_COPY.closeNeedsReview)+'</div>'+
        '<div style="display:flex;gap:8px;justify-content:flex-end">'+
          '<button class="btn btn-s" onclick="cancelCloseReview()">'+esc(TCH_COPY.cancel)+'</button>'+
@@ -11049,7 +11058,7 @@ function rFamilyThread(){
   // useful for a situation where a teacher talk to a parent at the studio and resolved everything". So the question is a
   // box to tick: End it does nothing until End without replying is ticked.
   if(t.closeUnansweredAsk){
-    h+='<div class="fwd-box">'+
+    h+='<div class="fwd-box" data-under="close-ask">'+   // [1.1068] — brought into view as it opens (_underIntoView)
        '<label class="end-nr"><input type="checkbox"'+(t.closeNoReplyTick?' checked':'')+(t.closing?' disabled':'')+
          ' onclick="if(ACTIVE_THREAD){ACTIVE_THREAD.closeNoReplyTick=this.checked;render();}"> '+esc(TCH_COPY.endNoReply)+'</label>'+
        '<div style="display:flex;gap:8px;justify-content:flex-end">'+
@@ -12502,19 +12511,17 @@ function rStaffThread(){
     }).join('')+
        _sched.map(rScheduledBubble).join('')+'</div>';
   }
-  var sendBtn=AMEND.kind==='edit' ? rEditActions() : (t.sending
-    ?'<button class="btn btn-p" disabled><span class="spin">↻</span></button>'
-    :'<button class="btn btn-p" onclick="sendStaffMessage()">Send</button>'+
-      '<button type="button" class="btn btn-s" onclick="openSendLater()">'+esc(TCH_COPY.sendLater)+'</button>')+
-    // Same row as the family thread, minus "Ask admin about this" — you do not
-    // ask admin about a conversation you are already having with them.
-    '<span style="flex:1"></span>'+
-    // [1.287] — nothing sent yet, so there is nothing to close. AC: "a
-    // conversation that is opened but never started should not need to be
-    // closed. It should be as though it never existed."
-    // [1.947] — only with the office: doSetConversationClosed refuses a conversation between two teachers, every time
-    ((t.messages||[]).length && t.contactType==='admin'
-      ? '<button type="button" class="btn btn-s" onclick="closeConversation()">'+esc(TCH_COPY.closeConversation)+'</button>'
+  // [1.1069] — the family thread's row ([1.1069], _rSendPair), minus Reply needed (staff conversations have none, [1.907])
+  // and Ask Admin (you do not ask admin about a conversation you are already having with them). While it sends, Send says
+  // what it is doing, as the family thread's does ([1.523]/[1.947]), where it used to be a bare spinner.
+  // [1.287] — nothing sent yet, so there is nothing to close. AC: "a
+  // conversation that is opened but never started should not need to be
+  // closed. It should be as though it never existed."
+  // [1.947] — only with the office: doSetConversationClosed refuses a conversation between two teachers, every time
+  var sendBtn=AMEND.kind==='edit' ? rEditActions() :
+    _rSendPair({busy:!!t.sending, send:'sendStaffMessage()'})+
+    _rRowActs((t.messages||[]).length && t.contactType==='admin'
+      ? '<button type="button" class="btn btn-s"'+(t.sending?' disabled':' onclick="closeConversation()"')+'>'+esc(TCH_COPY.closeConversation)+'</button>'
       : '');
   // ── [1.531] — no "Also send by email" for a teacher ────────────────────
   //
@@ -12547,7 +12554,7 @@ function rStaffThread(){
   // hold review marks too, and closing one with marks outstanding is the same
   // mistake wherever it happens.
   if(t.closeReviewOpen){
-    h+='<div class="fwd-box">'+
+    h+='<div class="fwd-box" data-under="close-review">'+   // [1.1068] — brought into view as it opens (_underIntoView)
        '<div style="margin-bottom:.55rem">'+esc(TCH_COPY.closeNeedsReview)+'</div>'+
        '<div style="display:flex;gap:8px;justify-content:flex-end">'+
          '<button class="btn btn-s" onclick="cancelCloseReview()">'+esc(TCH_COPY.cancel)+'</button>'+
@@ -18402,7 +18409,6 @@ var TCH_COPY={
   // [1.523] — AC's words, 10 September 2026. The button says what is happening
   // to it, in its own place.
   // [1.532] — AC's approved layout. One word, and it is the standard one.
-  more:'More',
   // [1.535] — was flagged as mine to replace; [1.552] is AC answering it.
   // [1.560] — the flag is removed rather than left contradicting the line it
   // sits on.
@@ -18616,21 +18622,10 @@ function _tbPick(id, kind, label){
     ' onclick="pickOpen(\''+kind+'\','+jsq(id)+')">'+esc(label)+'</button>';
 }
 
-// ── [1.532] — the More menu, AC's approved layout ────────────────────────
-//
-// AC, 10 September 2026: *"the button layout and functions work as proposed."*
-// The proposal sorted the composer's controls by WHEN they are used. This holds
-// the ones used occasionally, so the row itself holds only Send.
-//
-// **Every item does exactly what its button did** — same handlers, same guards,
-// same wording. Nothing here is new behaviour; it is the same controls in a
-// place that stops them competing with the one press that matters.
-//
-// It closes on choosing, on a second press, and on Escape, and it is drawn from
-// the same conditions the buttons carried: Schedule Send only when a send is
-// possible, End Conversation only when there is something to end and no reply
-// is owed ([1.287]/[1.309]/[1.312]).
-var MORE_OPEN = false;
+// ~~[1.532] — the More menu, AC's approved layout (10 September 2026)~~ — removed by [1.1069], at his word, 3 December
+// 2026: "there is no need to nest these functions under "more"". Its three items are buttons on the row again
+// (_rSendPair, _rRowActs). Its _moreDo also swallowed any error an item threw, so a failure there showed nothing
+// ([1.1068]'s review); it went with the menu.
 // [1.535] — per composer, so the staff and family boxes do not share a state.
 var CMP_FMT_OPEN = {};
 function _cmpFmtToggle(id){ CMP_FMT_OPEN[id]=!_cmpFmtIsOpen(id); render(); }
@@ -18672,42 +18667,29 @@ function _cmpFmtDefault(id){ return true; }
 function _cmpFmtIsOpen(id){
   return CMP_FMT_OPEN.hasOwnProperty(id) ? !!CMP_FMT_OPEN[id] : _cmpFmtDefault(id);
 }
-function moreToggle(){ MORE_OPEN=!MORE_OPEN; render(); }
-function moreClose(){ if(MORE_OPEN){ MORE_OPEN=false; render(); } }
-// Closed by a press anywhere else and by Escape, like every other menu on the
-// page — a menu that can only be closed by the button that opened it is a trap
-// on a phone, where the button is under the thumb that wants to dismiss it.
-document.addEventListener('click', function(){ moreClose(); });
-document.addEventListener('keydown', function(e){ if(e.key==='Escape') moreClose(); });
-function _moreDo(fn){
-  MORE_OPEN=false;
-  // **Rendered HERE, not left to the action.** The first version closed the
-  // menu in state and relied on whatever was chosen to redraw — which all three
-  // happen to do. Driven in a browser, the menu stayed on screen for an action
-  // that did not, and "they all happen to" is not a thing to build on. A second
-  // render costs nothing and the menu cannot survive a choice.
-  try{ fn(); }catch(e){}
-  render();
-}
-function _rMore(t, cRow, r){
-  var items=[];
-  items.push(['openSendLater()', TCH_COPY.sendLater]);
-  items.push(['askAdminAbout()', CMP_COPY.askAdmin]);
-  // [1.759] — AC, 4 October 2026: "Teachers should have to option to mark 'end
-  // conversation' if not response is required. They are adults." Offered
-  // whenever there is something to end; closeConversation() asks "End
-  // conversation without a reply?" when a reply is still owed.
-  var canClose = (t.messages||[]).length && !(cRow&&cRow.closed);
-  if(canClose) items.push(['closeConversation()', TCH_COPY.closeConversation]);
-  var list=items.map(function(it){
-    return '<button type="button" class="more-item" onclick="_moreDo(function(){'+it[0]+'})">'+esc(it[1])+'</button>';
-  }).join('');
-  return '<span class="more-wrap">'+
-    '<button type="button" class="btn btn-s more-btn" aria-haspopup="true" aria-expanded="'+(MORE_OPEN?'true':'false')+'"'+
-      ' onclick="event.stopPropagation();moreToggle()">'+esc(TCH_COPY.more)+'</button>'+
-    (MORE_OPEN?'<span class="more-menu" onclick="event.stopPropagation()">'+list+'</span>':'')+
+// ── [1.1069] — one button row for every conversation: Send | Schedule Send, then the conversation's own ──────────────
+// AC, 3 December 2026: *"schedule send should be an obvious choice next to send. On the desktop version of the app, there
+// is no need to nest these functions under "more" and they can all exist as buttons side by side. You could potentially
+// pair "send" and "schedule send" like in gmail or slack or other similar software. Whatever solution is taken, it should
+// look good and fit onto a phone also."* So Send and Schedule Send are one joined control — Send solid, Schedule Send
+// white with a blue outline, the shape Gmail and Slack give Send and their scheduling choice, with the words rather than
+// Gmail's arrow (AC, 7 October 2026: "No arrows ever!"). A family conversation has Reply needed beside them ([1.907]);
+// the conversation's own actions sit at the right end (_rRowActs). On a phone (under 560 pixels) the pair fills a row
+// in two halves, Reply needed goes under it, and the actions under that in two halves; every label stays on one line in
+// the phone's 313-pixel row (measured, 3 December). A narrow computer window moves the actions to a second row.
+// It replaces [1.532]'s More menu and the conversation with Admin's own row, so both conversations draw one row.
+function _rSendPair(o){
+  return '<span class="send-pair">'+
+    (o.busy
+      // [1.947] — a schedule says AC's "Scheduling message…" here too, never "Sending…" ([1.536])
+      ? '<button class="btn btn-p" disabled>'+esc(ACT.send&&ACT.send.text===TCH_COPY.schedulingMsg?TCH_COPY.schedulingMsg:TCH_COPY.sending)+'</button>'
+      : o.upBusy
+      ? '<button class="btn btn-p" disabled title="'+esc(TCH_COPY.sendBlockedUploading)+'">Send</button>'   // [1.428]
+      : '<button class="btn btn-p" onclick="'+o.send+'">Send</button>')+
+    '<button type="button" class="btn btn-o"'+(o.busy?' disabled':' onclick="openSendLater()"')+'>'+esc(TCH_COPY.sendLater)+'</button>'+
   '</span>';
 }
+function _rRowActs(html){ return html ? '<span class="row-acts">'+html+'</span>' : ''; }
 
 
 // ── [1.534] — one press means one press ──────────────────────────────────
@@ -20073,8 +20055,7 @@ function openSendLater(){
   var c=_amendCtx(); if(!c) return;
   SCHED={mode:'picking', messageId:'', at:_schedDefault()};
   actClear('sched');   // [1.947] — the panel opens without the last one's reason
-  render();
-  _klIntoView('.sched-panel');   // [1.823] — opened under Send, where it can be below the fold
+  render();   // [1.823] — opened under Send, where it can be below the fold: brought into view by render (_underIntoView, [1.1068])
 }
 // [1.823] — which conversation the right-hand pane is showing, so a redraw knows whether its place is still its own.
 var _lastPaneKey='';
@@ -20105,7 +20086,7 @@ function rSendLaterPanel(){
   // in [1.537] and was reached by nothing since; removed with confirmReschedule.
   // A new time is Cancel Send, then Schedule Send.
   if(SCHED.mode!=='picking') return '';
-  return '<div class="sched-panel">'+
+  return '<div class="sched-panel" data-under="sched">'+   // [1.1068] — _underIntoView, in place of [1.823]'s own call
     '<label class="sched-lbl">'+esc(TCH_COPY.schedulePick)+'</label>'+
     rSchedPick('msg',SCHED.at,'_schedSetAt')+   // [1.809]
     // [1.415] — AC's preview line, which the button below answers. Absent

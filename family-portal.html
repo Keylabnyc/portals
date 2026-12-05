@@ -441,6 +441,14 @@ button:active:not(:disabled),
    the text box #fff. */
 .bubble{max-width:80%;background:var(--bg5);border:1px solid var(--border);border-radius:var(--rl);padding:.6rem .8rem}
 .bubble.mine{background:var(--acc);border-color:var(--acc);color:#fff}
+/* [1.1082] — under a message that did not go: Not Delivered, the server's reason, Try Again and Edit. The same red
+   line as the staff portals' (.msg-notify-warn there), its own light-red ground on the blue bubble. */
+.msg-unsent{display:block;margin-top:8px;padding:7px 10px;border-radius:5px;background:var(--rbg);border-left:3px solid var(--red);color:var(--rt)}
+.msg-unsent b{display:block;font-size:12.5px;font-weight:700;line-height:1.3}
+.msg-unsent span{display:block;margin-top:2px;font-size:11.5px;font-weight:500;line-height:1.35;opacity:.9}
+.msg-unsent .unsent-acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+/* the two buttons their own size, white on the red ground, in all three pages */
+.msg-unsent .unsent-acts .btn{width:auto;padding:6px 12px;font-size:12px;line-height:1.2;background:#fff;color:var(--rt);border-color:rgba(150,32,32,.35)}.msg-unsent .unsent-acts .btn:hover{background:#fff;border-color:var(--red);color:var(--rt)}
 .bubble-sender{font-size:11.5px;font-weight:600;letter-spacing:.02em;color:var(--acc);font-family:"Inter",sans-serif;margin-bottom:.25rem}
 /* 1.186, AC: "the dark blue bubble and current text css using small dark red
    text is terribly hard to read and looks very computery." One messaging
@@ -1523,8 +1531,9 @@ function _klNewClientMsgId(){
 
 // Same as fapi(), but the payload is retained until the server answers —
 // either way. A failed send is removed too: the caller has already taken
-// responsibility for it (sendHomeMessage puts the text back in the composer),
-// and re-posting from unload behind their back would be worse than not.
+// responsibility for it (it stays in the conversation as Not Delivered, with
+// Try Again, [1.1082]), and re-posting from unload behind their back would be
+// worse than not.
 function fapiTracked(action, data, cb){
   var payload={action:action, data:Object.assign({familyToken:TOKEN}, data)};
   _unackedSends.push(payload);
@@ -1869,6 +1878,8 @@ function _renderBody(){
   }
   var _prevMsgList=el.querySelector('.msg-list');
   var _prevScrollTop=_prevMsgList?_prevMsgList.scrollTop:null;
+  // [1.1082] — a reader at the end of the conversation stays at the end through a redraw: a message that grows when its answer comes (its time, Edit and Unsend, or Not Delivered) no longer pushes the newest line below the edge.
+  var _prevScrollEnd=!!_prevMsgList && _prevMsgList.scrollHeight-_prevMsgList.scrollTop-_prevMsgList.clientHeight<4;
   var logoSrc=KEYLAB_LOGO_SRC;
   var h='<div style="text-align:center;margin-bottom:1.5rem">';
   h+='<img src="'+logoSrc+'" alt="Keylab" style="width:56px;height:56px;border-radius:0;margin-bottom:.6rem;display:block;margin-left:auto;margin-right:auto">';
@@ -1939,7 +1950,7 @@ function _renderBody(){
     if(ml) ml.scrollTop=ml.scrollHeight;
   } else if(_prevScrollTop!==null){
     var ml2=el.querySelector('.msg-list');
-    if(ml2) ml2.scrollTop=_prevScrollTop;
+    if(ml2) ml2.scrollTop=_prevScrollEnd?ml2.scrollHeight:_prevScrollTop;
   }
   if(_activeId){
     var newC=document.getElementById(_activeId);
@@ -3603,6 +3614,8 @@ var KL_STATE_COPY = {
   // I'm sitting there unsure what's happening." PLACEHOLDERS, flagged: this
   // is family-facing copy and AC is the only author of it.
   sendWorking:'Sending your message\u2026',
+  // [1.1082] — under a message that did not go; the staff portals' words (iMessage's), so it looks alike in all three.
+  notDelivered:'Not Delivered', tryAgain:'Try Again', unsentEdit:'Edit',
   // [1.444] — AC, 9 September 2026: "a parent should be able to cancel out of
   // a message also, right?" PLACEHOLDERS, flagged: family-facing, AC's to write.
   // [1.417] — PLACEHOLDER, flagged. Identical in all three portals.
@@ -3684,7 +3697,7 @@ function toggleHomeThread(teacherId, teacherName){
   var _cached=KL_THREAD_CACHE[teacherId];
   var _had=(_cached && _cached.length) ? _cached : null;
   // [1.332] — the draft comes back with the conversation it belongs to.
-  HOME_EXPANDED={teacherId:teacherId, teacherName:teacherName, messages:_had||[], draft:_famDraftGet(teacherId), loading:!_had, refreshing:!!_had, lastSentAt:_maxSentAt(_had||[]), _sendInFlight:false};
+  HOME_EXPANDED={teacherId:teacherId, teacherName:teacherName, messages:_klWithUnsent(_had||[], teacherId), draft:_famDraftGet(teacherId), loading:!_had, refreshing:!!_had, lastSentAt:_maxSentAt(_had||[]), _sendInFlight:false};
   // ── [1.430] — a thread OPENS at its newest message ────────────────────
   //
   // AC, 8 September 2026: "when opening a message, it starts at the very 1st
@@ -3724,8 +3737,8 @@ function toggleHomeThread(teacherId, teacherName){
     // [1.562] — in the thread's own header, where Refresh reports, rather than
     // in the corner of a parent's screen. Same rule, same twelve.
     if(e||!r||!r.ok){ actFail('thread',(r&&r.error)||KL_MSG_FAIL.load); render(); return; }
-    HOME_EXPANDED.messages=r.messages||[];
-    KL_THREAD_CACHE[teacherId]=HOME_EXPANDED.messages;
+    KL_THREAD_CACHE[teacherId]=r.messages||[];
+    HOME_EXPANDED.messages=_klKeepLocal(HOME_EXPANDED.messages, r.messages||[], teacherId);   // [1.1082]
     HOME_EXPANDED.lastSentAt=_maxSentAt(HOME_EXPANDED.messages);
     _shouldScrollMsgList=true; render();
     _klMarkThreadRead(teacherId);   // [1.263] — after the thread is drawn, never before
@@ -3749,8 +3762,8 @@ function refreshHomeThread(){
     if(!HOME_EXPANDED||HOME_EXPANDED.teacherId!==t.teacherId) return;
     HOME_EXPANDED.refreshing=false;
     if(e||!r||!r.ok){ actFail('thread',(r&&r.error)||KL_MSG_FAIL.refresh); render(); return; }
-    HOME_EXPANDED.messages=r.messages||[];
-    KL_THREAD_CACHE[t.teacherId]=HOME_EXPANDED.messages;
+    KL_THREAD_CACHE[t.teacherId]=r.messages||[];
+    HOME_EXPANDED.messages=_klKeepLocal(HOME_EXPANDED.messages, r.messages||[], t.teacherId);   // [1.1082]
     HOME_EXPANDED.lastSentAt=_maxSentAt(HOME_EXPANDED.messages);
     _shouldScrollMsgList=true; render();
     _klMarkThreadRead(t.teacherId);   // [1.263]
@@ -3766,7 +3779,8 @@ function refreshHomeThread(){
 var _klPollAmendAt = 0;
 function _maxSentAt(msgs){
   var max=0;
-  (msgs||[]).forEach(function(m){ var n=Number(m.sentAt)||0; if(n>max) max=n; });
+  // [1.1082] — not a message on its way or one that did not go: its time is this device's clock, not the server's.
+  (msgs||[]).forEach(function(m){ if(_klLocalOnly(m)) return; var n=Number(m.sentAt)||0; if(n>max) max=n; });
   return max;
 }
 
@@ -3809,6 +3823,167 @@ function fmtMsgTime(ms){
 // watch. The one case that isn't silent is failure: a message that never sent
 // must not sit in the history looking sent, so it's taken back out and the
 // text is returned to the composer with the existing error toast.
+// ── [1.1082] — a message that does not go stays in the conversation and says so on itself ──
+// AC, 4 December 2026: *"All messages sent should show instantly, and if a message can't send or there is an error,
+// the message can use an error message to let the sender know."* Asked of the admin page and the Teacher Portal; this
+// portal gets the same line so a failed message looks alike in all three (his go, the same evening: "Yes, build it").
+// Before this a failed message was taken out of the conversation, its words and files put back in the box, and
+// *That didn't send. Please try again.* shown beside Send. Now it stays where it was, in red: *Not Delivered*, the
+// server's reason when it gave one, *Try Again* (the same send id, so one that reached the server but whose answer was
+// lost is never sent twice: the server already refuses a repeat of an id) and *Edit* (its words and files back in the
+// box, and it leaves the conversation). It is kept on this device until it goes or is edited, so leaving the
+// conversation or reloading does not lose it ([1.332]'s rule for a draft, kept for the message). [1.439]'s
+// *Sending your message…* and *Sent* beside Send are unchanged.
+var KL_UNSENT={}, _klUnsentWho=null;
+function _klUnsentKey(){ return 'kl_family_unsent_'+String(FAMILY_ID||''); }
+function _klUnsentLoad(){
+  if(_klUnsentWho===String(FAMILY_ID||'')) return;
+  _klUnsentWho=String(FAMILY_ID||''); KL_UNSENT={};
+  try{ KL_UNSENT=JSON.parse(localStorage.getItem(_klUnsentKey())||'{}')||{}; }catch(e){ KL_UNSENT={}; }
+}
+function _klUnsentSave(){
+  try{
+    if(Object.keys(KL_UNSENT).length) localStorage.setItem(_klUnsentKey(), JSON.stringify(KL_UNSENT));
+    else localStorage.removeItem(_klUnsentKey());
+  }catch(e){}
+}
+function _klUnsentKeep(teacherId, m, req){
+  _klUnsentLoad();
+  var l=(KL_UNSENT[teacherId]||[]).filter(function(x){ return x.cid!==m.clientMsgId; });
+  l.push({cid:m.clientMsgId, text:m.messageText||'', at:Number(m.sentAt)||Date.now(), studentId:m.studentId||'',
+          att:m.attachments||[], err:m._err||'', req:req});
+  KL_UNSENT[teacherId]=l; _klUnsentSave();
+}
+function _klUnsentGet(teacherId, cid){
+  _klUnsentLoad();
+  return (KL_UNSENT[teacherId]||[]).filter(function(x){ return x.cid===cid; })[0]||null;
+}
+function _klUnsentDrop(cid){
+  if(!cid) return;
+  _klUnsentLoad();
+  var ch=false;
+  Object.keys(KL_UNSENT).forEach(function(k){
+    var l=(KL_UNSENT[k]||[]).filter(function(x){ return x.cid!==cid; });
+    if(l.length===(KL_UNSENT[k]||[]).length) return;
+    ch=true; if(l.length) KL_UNSENT[k]=l; else delete KL_UNSENT[k];
+  });
+  if(ch) _klUnsentSave();
+}
+// Not yet the server's: on its way, or Not Delivered. Never the poll's watermark (its time is this device's clock).
+function _klLocalOnly(m){ return !!(m && !m.messageId && (m._pending || m._failed)); }
+// A conversation's messages with the ones kept on this device after them, drawn as they were when they did not go.
+// A red one comes only from the store, so one edited away does not come back from an older copy of the conversation.
+function _klWithUnsent(list, teacherId){
+  _klUnsentLoad();
+  list=(list||[]).filter(function(m){ return !(m && !m.messageId && m._failed); });
+  var have={}; list.forEach(function(m){ if(m && m.clientMsgId) have[m.clientMsgId]=true; });
+  var add=(KL_UNSENT[teacherId]||[]).filter(function(u){ return !have[u.cid]; }).map(function(u){
+    return {messageId:'', clientMsgId:u.cid, senderId:FAMILY_ID, senderName:'', messageText:u.text, sentAt:u.at,
+            studentId:u.studentId, attachments:u.att||[], _failed:true, _err:u.err||''};
+  });
+  return add.length ? list.concat(add) : list;
+}
+// The server's copy of a message this page holds unconfirmed (the same send id) is the message: the local one goes.
+function _klDropDelivered(local, server){
+  var ids={}; (server||[]).forEach(function(m){ if(m && m.messageId && m.clientMsgId) ids[m.clientMsgId]=true; });
+  return (local||[]).filter(function(m){
+    if(!_klLocalOnly(m) || !m.clientMsgId || !ids[m.clientMsgId]) return true;
+    _klUnsentDrop(m.clientMsgId); return false;
+  });
+}
+// The whole conversation from the server, with what is still only on this device after it.
+function _klKeepLocal(cur, server, teacherId){
+  var keep=_klDropDelivered((cur||[]).filter(_klLocalOnly), server);
+  return _klWithUnsent((server||[]).concat(keep), teacherId);
+}
+// One send. The message is already on screen; the answer gives it its id, or marks it Not Delivered.
+function _klSendGo(t, m, req){
+  var teacherId=t.teacherId;
+  t._sendInFlight=true;
+  _shouldScrollMsgList=true;
+  // [1.439] — AC's finding, verbatim: "No indication a message is sending on
+  // the family side. I'm sitting there unsure what's happening." The bubble
+  // appears optimistically, which is right, but a bubble that is on screen
+  // says nothing about whether it LEFT — and on a phone on studio wifi that
+  // is the whole of the parent's question.
+  actStart('send', KL_STATE_COPY.sendWorking);
+  render();
+  fapiTracked('sendMessage', Object.assign({clientMsgId:m.clientMsgId}, req), function(e,r){
+    // The send itself is unaffected by the thread being closed — the request
+    // is already on its way and the server writes it regardless. The message
+    // is settled either way; only the drawing is skipped when the parent has
+    // moved on.
+    var here=(HOME_EXPANDED===t);
+    t._sendInFlight=false;
+    m._pending=false;
+    if(e||!r||!r.ok){
+      m._failed=true; m._err=String((r&&r.error)||'');
+      _klUnsentKeep(teacherId, m, req);
+      // The message says it now, on itself, with what to do; a second red line beside Send would say it twice.
+      actClear('send');
+      render();
+      return;
+    }
+    m._failed=false; m._err='';
+    _klUnsentDrop(m.clientMsgId);
+    // Reconcile in place, from the server's own copy of the row.
+    if(r.message){
+      m.messageId=r.message.messageId||'';
+      m.sentAt=r.message.sentAt||m.sentAt;
+      m.senderName=r.message.senderName||m.senderName;
+    }
+    if(!here){ actClear('send'); return; }
+    // [1.439] — confirmed on the SERVER'S answer, not on the button press. A
+    // confirmation shown before the round trip is a promise rather than a
+    // fact, which is [1.404]'s rule and the reason it is here and not above.
+    // It clears itself after four seconds; the message stays.
+    actDone('send', KL_STATE_COPY.sendDone);
+    // Keeps the poll's "anything newer than this" from re-delivering our own
+    // message under its real timestamp.
+    t.lastSentAt=_maxSentAt(t.messages);
+  });
+}
+// Try Again: the same message, the same send id, at the end of the conversation as a new press would put it.
+function klUnsentRetry(cid){
+  var t=HOME_EXPANDED; if(!t) return;
+  var u=_klUnsentGet(t.teacherId, cid);
+  var m=(t.messages||[]).filter(function(x){ return x.clientMsgId===cid && x._failed; })[0];
+  if(!u||!m) return;
+  t.messages=t.messages.filter(function(x){ return x!==m; }).concat([m]);
+  m._failed=false; m._err=''; m._pending=true; m.sentAt=Date.now();
+  _klSendGo(t, m, u.req||{});
+}
+// Edit: its words and files back in the box, above anything written since, and it leaves the conversation.
+function klUnsentEdit(cid){
+  var t=HOME_EXPANDED; if(!t) return;
+  var m=(t.messages||[]).filter(function(x){ return x.clientMsgId===cid && x._failed; })[0]; if(!m) return;
+  t.messages=t.messages.filter(function(x){ return x!==m; });
+  _klUnsentDrop(cid);
+  var box=document.getElementById('home-composer');
+  var now=String(box?box.value:(t.draft||''));
+  t.draft=now.trim()?(m.messageText||'')+'\n'+now:(m.messageText||'');
+  // [1.332] — back in storage as well as the box, or a reload loses them for good.
+  _famDraftSet(t.teacherId, t.draft);
+  var att=m.attachments||[];
+  if(att.length){
+    // [1.384] — the files come back with the words. Still uploaded and unbound, so the ids are good.
+    KL_ATT_PENDING=KL_ATT_PENDING.filter(function(x){ return !att.some(function(a){ return a.attachmentId===x.attachmentId; }); })
+      .concat(att.map(function(a){ return {tempId:'k'+a.attachmentId, fileName:a.fileName, mimeType:a.mimeType,
+        sizeBytes:a.sizeBytes, uploading:false, attachmentId:a.attachmentId}; }));
+    KL_ATT_BUSY=0;
+  }
+  if(box) box.value=t.draft;
+  render();
+  var b2=document.getElementById('home-composer'); if(b2){ try{ b2.focus(); }catch(e){} }
+}
+// Under a message that did not go, in red: Not Delivered, the server's reason, Try Again and Edit.
+function _klUnsentLine(m){
+  if(!m || !m._failed) return '';
+  return '<div class="msg-unsent"><b>'+esc(KL_STATE_COPY.notDelivered)+'</b>'+(m._err?'<span>'+esc(m._err)+'</span>':'')+
+    '<div class="unsent-acts"><button type="button" class="btn btn-s" onclick="klUnsentRetry('+jsq(m.clientMsgId)+')">'+esc(KL_STATE_COPY.tryAgain)+'</button>'+
+    '<button type="button" class="btn btn-s" onclick="klUnsentEdit('+jsq(m.clientMsgId)+')">'+esc(KL_STATE_COPY.unsentEdit)+'</button></div></div>';
+}
+
 function sendHomeMessage(){
   var t=HOME_EXPANDED;
   var text=(document.getElementById('home-composer')||{}).value||t.draft;
@@ -3841,7 +4016,7 @@ function sendHomeMessage(){
 
   var clientMsgId=_klNewClientMsgId();
   var pending={
-    messageId:'', senderId:FAMILY_ID, senderName:'',
+    messageId:'', clientMsgId:clientMsgId, senderId:FAMILY_ID, senderName:'',
     messageText:text, sentAt:Date.now(), _pending:true,
     // Drawn from the chips so the parent sees what they sent immediately,
     // then replaced by the server's own copy on the way back.
@@ -3853,72 +4028,19 @@ function sendHomeMessage(){
   t.messages=t.messages.concat([pending]);
   t.draft='';
   _famDraftSet(t.teacherId,'');   // [1.332] — sent is not a draft any more
-  // Blocks the 5s poll from touching this thread until the server has
-  // confirmed. Without it a tick landing mid-flight would fetch the very
+  // The 5s poll waits while a send is on its way (_sendInFlight, set in
+  // _klSendGo). Without it a tick landing mid-flight would fetch the very
   // message sitting here unconfirmed and append it a second time.
-  t._sendInFlight=true;
-  _shouldScrollMsgList=true;
-  // [1.439] — AC's finding, verbatim: "No indication a message is sending on
-  // the family side. I'm sitting there unsure what's happening." The bubble
-  // appears optimistically, which is right, but a bubble that is on screen
-  // says nothing about whether it LEFT — and on a phone on studio wifi that
-  // is the whole of the parent's question.
-  actStart('send', KL_STATE_COPY.sendWorking);
-  render();
-
+  //
   // studentId: which child this is about (1.161 #4). senderParentSlot: which
   // PARENT is writing (1.24) — together they are AC's "it always needs to
   // connect to the parent, including specific parent in 2 parent accounts."
   var _kidsNow=((HOME_CONVOS.list||[]).filter(function(x){return x.teacherId===t.teacherId;})[0]||{}).students||[];
   var _stuId=_homeStudentId(t,_kidsNow);
   pending.studentId=_stuId;
-  fapiTracked('sendMessage', {conversationType:'family_teacher', familyId:FAMILY_ID, teacherId:t.teacherId, messageText:text, studentId:_stuId, senderParentSlot:MY_PARENT_SLOT, clientMsgId:clientMsgId, attachmentIds:_att}, function(e,r){
-    // The send itself is unaffected by the thread being closed — the request
-    // is already on its way and the server writes it regardless. Only the
-    // local reconciliation is skipped, since there's no longer a thread on
-    // screen holding the optimistic copy.
-    if(!HOME_EXPANDED||HOME_EXPANDED!==t) return;
-    t._sendInFlight=false;
-    if(e||!r||!r.ok){
-      t.messages=t.messages.filter(function(m){ return m!==pending; });
-      t.draft=text;
-      // [1.332] — a send that failed puts the words back in the box AND back
-      // in storage, or a reload after a failed send loses them for good.
-      _famDraftSet(t.teacherId,text);
-      // [1.384] — and the FILES come back with the words, which is what the
-      // teacher portal has always done. They are still uploaded and still
-      // unbound, so the ids are good and a retry sends them; without this a
-      // parent who hit a failed send got their sentence back and silently lost
-      // the photo, with no way to reach it again.
-      KL_ATT_PENDING=(pending.attachments||[]).map(function(a){
-        return {tempId:'k'+a.attachmentId, fileName:a.fileName, mimeType:a.mimeType,
-                sizeBytes:a.sizeBytes, uploading:false, attachmentId:a.attachmentId};
-      });
-      KL_ATT_BUSY=0;
-      // [1.439] — and it does NOT clear itself, because this is the one state
-      // a parent has to do something about. Their words are back in the box.
-      actFail('send', (r&&r.error)||KL_STATE_COPY.sendFailed);
-      render();
-      return;
-    }
-    // Reconcile in place, from the server's own copy of the row. Deliberately
-    // no render() on success: the message is already on screen exactly as it
-    // will stay, and re-rendering it is the flicker this item exists to remove.
-    pending._pending=false;
-    if(r.message){
-      pending.messageId=r.message.messageId||'';
-      pending.sentAt=r.message.sentAt||pending.sentAt;
-      pending.senderName=r.message.senderName||pending.senderName;
-    }
-    // [1.439] — confirmed on the SERVER'S answer, not on the button press. A
-    // confirmation shown before the round trip is a promise rather than a
-    // fact, which is [1.404]'s rule and the reason it is here and not above.
-    // It clears itself after four seconds; the message stays.
-    actDone('send', KL_STATE_COPY.sendDone);
-    // Keeps the poll's "anything newer than this" from re-delivering our own
-    // message under its real timestamp.
-    t.lastSentAt=_maxSentAt(t.messages);
-  });
+  // [1.1082] — a failed send no longer takes the message out and puts its words back in the box: it stays, Not
+  // Delivered, with Try Again and Edit (_klSendGo, above).
+  _klSendGo(t, pending, {conversationType:'family_teacher', familyId:FAMILY_ID, teacherId:t.teacherId, messageText:text, studentId:_stuId, senderParentSlot:MY_PARENT_SLOT, attachmentIds:_att});
 }
 
 // ── [1.444] — cancelling a message a parent has started ──────────────────
@@ -4571,6 +4693,7 @@ function _applyPoll(list, r){
   var gone={};
   ((r&&r.retracted)||[]).forEach(function(id){ if(id) gone[id]=true; });
   var out=[], at={}, added=0, changed=false;
+  var _kept=_klDropDelivered(list, r&&r.messages); if(_kept.length!==(list||[]).length){ list=_kept; changed=true; }   // [1.1082] — the server's copy of a message held here is the message
   (list||[]).forEach(function(m){
     if(m.messageId && gone[m.messageId]){ changed=true; return; }
     if(m.messageId) at[m.messageId]=out.length;
@@ -4730,6 +4853,7 @@ function rMsgBubble(m, prev, next){
     // turns, which was the readable half — and admin's sides ([1.413]'s other
     // half, which AC asked for by name) are untouched.
     '<div class="bubble-time">'+_klBubbleMeta(m)+'</div>'+
+    _klUnsentLine(m)+   // [1.1082]
     (mine?'':_klAckBtn(m))+   // [1.945]
     '</div></div>';
 }
@@ -6847,6 +6971,9 @@ function rHome(){
 // Now needed because sessions persist across visits ("Remember me") —
 // previously closing the tab was the only way to end a session.
 function doSignOut(){
+  // [1.1082] — messages that did not go are this family's, on this device: a shared computer does not keep them.
+  try{ localStorage.removeItem(_klUnsentKey()); }catch(e){}
+  KL_UNSENT={}; _klUnsentWho=null;
   _klClearSession();
   TOKEN=''; FAMILY_ID=''; MY_PARENT_SLOT='';
   students=[];

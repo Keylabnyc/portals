@@ -1453,6 +1453,10 @@ input[type=checkbox]{width:13px;height:13px;padding:0;margin:0;border:0;border-r
    own light-red surface rather than inheriting — the same fault [1.230] was
    raised about, and not one to rebuild here. */
 .bubble.mine .msg-notify-warn{background:var(--rbg);color:var(--rt);border-left-color:var(--red)}
+/* [1.1082] — Try Again and Edit under a message that did not go */
+.msg-unsent .unsent-acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+/* the two buttons their own size, white on the red ground, in all three pages */
+.msg-unsent .unsent-acts .btn{width:auto;padding:6px 12px;font-size:12px;line-height:1.2;background:#fff;color:var(--rt);border-color:rgba(150,32,32,.35)}.msg-unsent .unsent-acts .btn:hover{background:#fff;border-color:var(--red);color:var(--rt)}
 /* [1.861] — the light-blue line under a message a test family was not emailed, its emails being off. Its own
    surface on your own bubble, as the red one keeps (the bubble is solid accent blue). */
 .msg-notify-info{display:block;margin-top:8px;padding:6px 10px;border-radius:5px;background:var(--bbg);
@@ -2434,7 +2438,17 @@ select.cmp-lsel{font:inherit;font-size:13.5px;font-weight:700;padding:6px 8px;bo
 .sp-lvlbar{height:8px;border-radius:4px;background:var(--border2);overflow:hidden;margin:.75rem 0}
 .sp-lvlbar>span{display:block;height:100%;width:0;background:#1a4fc4;transition:width .08s linear}
 .sp-stop{width:100%}
-@media(max-width:560px){.sp-other,.sp-note{font-size:16px}}
+/* [1.1084] the card's Title and Date, Saved as, a picked student's ×, and Sent one line a submission */
+.sp-td{display:flex;gap:10px;flex-wrap:wrap}.sp-fld{flex:1 1 200px;min-width:0;display:block}.sp-fld-d{flex:0 1 170px}
+.sp-in{display:block;width:100%;box-sizing:border-box;margin-top:.35rem;font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--border2);border-radius:var(--r);background:#fff;color:var(--text)}
+.sp-saved{font-size:12.5px;color:var(--text3);margin-top:.45rem;overflow-wrap:anywhere}.sp-saved:empty{display:none}.sp-saved-l{color:var(--text4)}
+.sp-x{margin-left:6px;font-weight:400}
+.sp-st{color:var(--text4);white-space:nowrap}
+.sp-line{padding:10px 0;border-top:1px solid var(--border2)}.sp-line:first-child{border-top:0;padding-top:0}.sp-line:last-child{padding-bottom:0}
+.sp-line-hd{display:flex;align-items:flex-start;gap:8px;font-size:13.5px}.sp-line-t{flex:1 1 auto;min-width:0;padding-top:4px}
+.sp-acts{display:flex;gap:6px;flex:0 0 auto}.sp-acts .btn{width:auto;padding:6px 10px;font-size:12px}
+.sp-line .sp-subnote{margin:.2rem 0 0}.sp-line .sp-ask{margin-top:.4rem}
+@media(max-width:560px){.sp-other,.sp-note,.sp-in{font-size:16px}}
 </style>
 </head>
 <body>
@@ -2862,6 +2876,7 @@ function _ktFirstLoads(){
   // becomes true once you visit the tab is not a badge (1.161 #1).
   loadStaffThreads(true);
   _startMessagePolling();
+  _loadThreadBundle();   // [1.1082] — every conversation beside the list, not after it: about four seconds sooner on a first sign-in
   loadTeacherSettings();
   loadScheduled();   // [1.373] — the count, before they look for it
   _bootTeacher();   // [1.736] — everything else, in one call
@@ -3278,7 +3293,7 @@ function _ktNewClientMsgId(){
 }
 function _maxSentAt(msgs){
   var max=0;
-  (msgs||[]).forEach(function(m){ var n=Number(m.sentAt)||0; if(n>max) max=n; });
+  (msgs||[]).forEach(function(m){ if(_localOnly(m)) return; var n=Number(m.sentAt)||0; if(n>max) max=n; });   // [1.1082]
   return max;
 }
 
@@ -3798,6 +3813,8 @@ function _renderBody(){
   // every poll re-render dropped the reader back to the top of the list.
   var _prevList=el.querySelector('.msg-list');
   var _prevListTop=_prevList?_prevList.scrollTop:null;
+  // [1.1082] — a reader at the end of the conversation stays at the end through a redraw: a message that grows when its answer comes (its time, Edit and Unsend, or Not Delivered) no longer pushes the newest line below the edge.
+  var _prevListEnd=!!_prevList && _prevList.scrollHeight-_prevList.scrollTop-_prevList.clientHeight<4;
   // ── [1.521] — the thread came back at the OLDEST message ───────────────
   //
   // AC, 10 September 2026: *"After adding a link, the messages scroll back to
@@ -3961,7 +3978,7 @@ function _renderBody(){
   } else if(_prevListTop!==null){
     // Put the reader back exactly where they were (1.192).
     var ml2=el.querySelector('.msg-list');
-    if(ml2) ml2.scrollTop=_prevListTop;
+    if(ml2) ml2.scrollTop=_prevListEnd?ml2.scrollHeight:_prevListTop;
   }
   _libCentreRun();   // [1.590]
   // [1.484] — the library's own lists, put back before the page is.
@@ -4795,24 +4812,30 @@ var GUIDE_COPY={
     // it top to bottom, each row named as its button or label shows, every {{label}} one the tab draws (a check holds it).
     {id:'social', h:'Social media', topics:[
       {n:'Take photo or video', k:'camera picture photo video film social media instagram upload',
-       q:'Click {{Take photo or video}} to open your camera. Each photo or video starts sending to the studio as soon as you take it.'},
+       q:'Click {{Take photo or video}} to open your camera. The photo or video is added to a {{New submission}}. Nothing is sent until you click {{Send}}.'},   // [1.1084]
       {n:'Record audio', k:'record recording audio sound microphone mic voice social media',
-       q:'Click {{Record audio}} and allow microphone access. Click {{Stop}} when you are done, then {{Play}} to listen, {{Send}} to send it, or {{Discard}} to delete it.', m:[
+       q:'Click {{Record audio}} and allow microphone access. Click {{Stop}} when you are done, then {{Play}} to listen, {{Add}} to add it to your submission, or {{Discard}} to delete it.', m:[
         'Recording stops after 30 minutes, or if the screen locks or you leave the page. What was recorded is kept.'
       ]},
-      {n:'Choose files', k:'upload choose pick gallery camera roll existing photo video audio size limit social media',
-       q:'Click {{Choose files}} to send photos, videos or audio already on your device. You can select several at once. Files can be up to 2 GB.'},
-      {n:'Students / From / Category', k:'details student who where what event lesson category note context group no student required',
-       q:'While your files send, select the students in them under {{Students}}, a lesson or event under {{From}}, and a {{Category}}, add a note for admin, then click {{Done}}.', m:[
-        'The student whose lesson is on now is already selected and marked {{Lesson now}}. Your other students today follow in lesson order. Choose {{Another student\u2026}} to select anyone else.',
-        'Select {{No student}} when no particular student is in it.',   // [1.1045]
+      {n:'Choose files', k:'upload choose pick gallery camera roll existing photo video audio size limit social media document pdf',
+       q:'Click {{Choose files}} to add photos, videos or audio already on your device. You can select several at once. Files can be up to 2 GB.', m:[
+        'Documents are not sent here. To send a document, or any file to a family or admin, use {{Messages}}.'   // [1.1084] AC
+      ]},
+      // [1.1084] — AC, 4 December 2026: a student, a category and a title required; each file named for the child, the title and
+      // the date; No child for files of no one child; nothing sent until the teacher confirms.
+      {n:'New submission', k:'details student who where what event lesson category note context group no child title song exercise date name rename file name saved as send cancel confirm required',
+       q:'Under {{New submission}}, select the students in it under {{Students}}, add a {{Title}}, check the {{Date}}, select a lesson or event under {{From}} and a {{Category}}, add a note for admin, then click {{Send}}.', m:[
+        'Your files start uploading while you fill this in, but nothing is sent until you click {{Send}}. Click {{Cancel}} to send nothing.',
+        'Choose {{Add a student}} to select a student. Students with a lesson on the date shown are listed first, then all your students. The student whose lesson is on now is already selected and marked {{Lesson now}}.',
+        'Select {{No child}} for files that are not of one particular child, like a band performance or a tutorial.',
+        'Each file is saved under the students’ names, the title and the date, as shown under {{Saved as:}}. The title is filled in when the file already has a name of its own.',
+        'The date is filled in from the file when your phone gives one, or from the event. Check it before you click {{Send}}.',
         'The note is required. Tell admin what the files show and anything they should know.',
-        'If you leave before clicking {{Done}}, the details are asked for again the next time you come back.',
         'An event is listed under {{From}} from a week before its date until a month after.',
         'Your last choices are kept for the rest of the day.'
       ]},
       {n:'Sent', k:'sent sending history list edit change delete remove details try again failed not sent keep open',
-       q:'Files you sent in the last 30 days are listed under {{Sent}} with their details. Click {{Edit}} to change the details, or {{Delete}} to remove a file.', m:[
+       q:'Files you sent in the last 30 days are listed under {{Sent}}, one line for each submission. Click {{Edit}} to change the details or remove a file, or {{Delete}} to delete the whole submission.', m:[
         'Keep this page open until every file is sent. If a file says {{Not sent}}, click {{Try again}}.'
       ]}
     ]}
@@ -5113,38 +5136,49 @@ var TT={showArch:false,asked:false,loading:false,data:null,guideOpen:false,ans:{
 // Students, From and Category (they were Who, Where and What, the build's words, not AC's); "You sent" is "Sent", beside
 // "Sending". The tab's name and Record audio are AC's own words. {{Label}} in a step is drawn as the Guide draws it, and
 // each one must be a label on this tab (a check holds that). The four Category choices are the server's (SOCIAL_TAGS_).
-var SP_COPY={   // teacher-facing — [1.1029], written for AC's read
+var SP_COPY={   // teacher-facing — [1.1029], written for AC's read; [1.1084] the confirm step, the title, the date and No child
   tab:'Social media',   // AC, 16 November 2026
-  intro:'Send photos, videos and audio from lessons and studio events for Keylab\u2019s social media. Files are saved to the studio\u2019s Google Drive, not your own, and only you and admin can see them.',
-  steps:['Click {{Take photo or video}}, {{Record audio}} or {{Choose files}}. Each file starts sending right away.',
-    'Under {{Students}}, {{From}} and {{Category}}, select what applies, add a note for admin, then click {{Done}}.',   // [1.1045]
-    'Keep this page open until each file is listed under {{Sent}}.'],
-  other:'To send a file to a family or admin, use {{Messages}}.',
+  intro:'Send photos, videos and audio from lessons and studio events for Keylab’s social media. Files are saved to the studio’s Google Drive, not your own, and only you and admin can see them.',
+  // [1.1084] — AC, 4 December 2026: nothing is sent until the teacher confirms ("There is also no confirm step to upload").
+  steps:['Click {{Take photo or video}}, {{Record audio}} or {{Choose files}}.',
+    'Under {{New submission}}, select the students in it or {{No child}}, add a {{Title}}, check the {{Date}}, select {{From}} and a {{Category}}, and add a note for admin.',
+    'Click {{Send}}, then keep this page open until each file is listed under {{Sent}}.'],
+  // [1.1084] — AC, 4 December 2026: the tab "notes that they don't send documents here".
+  other:'Photos, videos and audio only. To send a document, or any file to a family or admin, use {{Messages}}.',
   loadFailed:'Social media could not be loaded.',retryLoad:'Try again',
   take:'Take photo or video',record:'Record audio',choose:'Choose files',
-  who:'Students',group:'No student',lessonNow:'Lesson now',another:'Another student…',   // [1.1045] AC: "optionally select no student"
+  newSub:'New submission',
+  // [1.1084] AC, 4 December 2026: "Allow teachers to select "no child" for submissions that are not of a specific child, like a
+  // band performance or a tutorial" (it read No student, his word of 25 November).
+  who:'Students',group:'No child',lessonNow:'Lesson now',addWho:'Add a student',unpick:'Remove',
+  onDay:function(day){return 'Lessons on '+day;},allMine:'All your students',
+  title:'Title',titlePh:'Song or exercise',date:'Date',savedAs:'Saved as:',   // [1.1084] AC: "[song or exercise title] [lesson date]"
   where:'From',lesson:'Lesson',what:'Category',
   // [1.1045] — AC, 25 November 2026: *"It needs to tell the teacher that the note is required. Placeholder text can say add notes for
   // admin here about this submission."*
   note:'Note for admin (required)',notePh:'Add notes for admin here about this submission',noNote:'Add a note for admin.',
-  unfinished:'Details not added yet. Select what applies, add a note for admin, then click {{Done}}.',
-  done:'Done',saving:'Saving…',edit:'Edit',save:'Save',editCancel:'Cancel',noDetails:'Details not added',
-  sendingNow:'Sending',noWho:'Select at least one student, or No student.',noWhat:'Select a category.',
-  waiting:'Waiting to send',sending:function(p){return 'Sending · '+p+'%';},
+  unfinished:'Details not added yet. Fill them in, then click {{Save}}.',
+  send:'Send',sendBusy:'Sending…',saving:'Saving…',edit:'Edit',save:'Save',editCancel:'Cancel',discard:'Cancel',noDetails:'Details not added',
+  noWho:'Select a student, or No child.',noWhat:'Select a category.',noTitle:'Add a title.',noDate:'Add a date.',   // the server's own words (a check holds them)
+  waiting:'Waiting',uploading:function(p){return 'Uploading · '+p+'%';},ready:'Ready',
+  sending:function(p){return 'Sending · '+p+'%';},
   failed:'Not sent',retry:'Try again',remove:'Remove',cancel:'Cancel',
   keepOpen:'Keep this page open until every file is sent.',
-  yours:'Sent',del:'Delete',delAsk:'Delete this file?',delYes:'Delete',delNo:'Cancel',deleting:'Deleting…',
-  delFailed:'The file could not be deleted. Try again.',
+  yours:'Sent',del:'Delete',delAsk:function(what){return 'Delete '+what+'?';},delYes:'Delete',delNo:'Cancel',deleting:'Deleting…',
+  delFailed:'Not deleted. Try again.',
   tooBig:'This file is too large. Files can be up to 2 GB.',empty:'This file is empty.',   // 2 GB: SOCIAL_MAX_BYTES_ (a check holds it)
   offline:'Not sent. Check your connection and try again.',readFailed:'This file could not be read from your device.',
   kind:{photo:'Photo',video:'Video',audio:'Audio'},
+  kinds:{photo:'photos',video:'videos',audio:'audio files'},files:'files',   // [1.1084] "3 photos", "Video, 2 photos"
+  one:{photo:'this photo',video:'this video',audio:'this audio file'},these:function(n,what){return 'these '+n+' '+what;},
   rec:{asking:'Allow microphone access to start recording.',on:'Recording',stop:'Stop',play:'Play',stopPlay:'Stop playing',
-    send:'Send',discard:'Discard',keepOn:'Recording stops after 30 minutes, or if the screen locks or you leave this page. What was recorded is kept.',
+    send:'Add',discard:'Discard',keepOn:'Recording stops after 30 minutes, or if the screen locks or you leave this page. What was recorded is kept.',   // [1.1084] Add: Send is the card's
     denied:'Microphone access is blocked. Allow it in your browser settings, then click Record audio again.',
     none:'This browser cannot record audio. Record in another app, then click Choose files to add the recording.',name:'Recording'}
 };
 var SP={data:null,loading:false,err:'',queue:[],seq:0,busy:false,delAsk:'',delBusy:'',delErr:{},
-  open:null,edit:null};   // [1.1026] — open: the new submission whose card is showing; edit: one from You sent being changed
+  open:null,edit:null,   // [1.1026] — open: the new submission whose card is showing; edit: one from Sent being changed
+  go:{},sent:{},gone:{}};   // [1.1084] — go: submissions sent, whose files may finish; sent: what each card said, until its files land; gone: deleted
 // The two accept lists (photos and videos for the camera; with audio for Choose files) spell the star as \x2a: a slash and
 // a star together in this file read as a comment opening to the check suite's scanners, which then lose every function
 // after it — and this comment says so without writing the pair.
@@ -5166,20 +5200,29 @@ function _spEventName(id){
   var m=_spMine().filter(function(x){return x.eventId===id&&x.eventName;})[0];
   return m?m.eventName:'';
 }
-function _spStuName(id){var s=((SP.data&&SP.data.students)||[]).filter(function(x){return x.studentId===id;})[0];return s?s.name:'';}
+function _spStuName(id){var s=((SP.data&&SP.data.students)||[]).filter(function(x){return x.studentId===id;})[0];return s?s.name:String(((SP.data&&SP.data.others)||{})[id]||'');}   // [1.1084] others: added by admin
 
 // ── The card's starting choices ──────────────────────────────────────────────────────────────────────────────────────
 // The phone's own day and clock (teachers are in New York). A lesson is "on" from 10 minutes before it starts to 15
 // minutes after it ends; a trial lesson the same, on its date.
 function _spYmd(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
 function _spMin(t){var m=String(t||'').match(/(\d{1,2}):(\d{2})\s*([AaPp][Mm])?/);if(!m)return null;var h=+m[1]%12;if(m[3]&&/p/i.test(m[3]))h+=12;else if(!m[3])h=+m[1];return h*60+(+m[2]);}
-function _spToday(now){
-  var d=now||new Date(),day=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][d.getDay()],ymd=_spYmd(d);
+// [1.1084] — the students with a lesson on a given day (the card's date, not the phone's today: a video from 25 November
+// sent on 4 December offers 25 November's students), in lesson order.
+var SP_DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+function _spDate(ymd){
+  var p=String(ymd||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);if(!p)return null;
+  var d=new Date(+p[1],+p[2]-1,+p[3]);return d.getMonth()===+p[2]-1&&d.getDate()===+p[3]?d:null;
+}
+function _spOnDay(ymd){
+  var d=_spDate(ymd);if(!d)return [];
+  var day=SP_DAYS[d.getDay()];
   return ((SP.data&&SP.data.students)||[]).map(function(s){
     var t=s.trialDate?(s.trialDate===ymd?_spMin(s.trialTime):null):(s.day===day?_spMin(s.time):null);
     return t==null?null:{s:s,start:t,end:t+(Number(s.minutes)||30)};
   }).filter(Boolean).sort(function(a,b){return a.start-b.start;});
 }
+function _spToday(now){return _spOnDay(_spYmd(now||new Date()));}
 function _spNowStudent(now){
   var d=now||new Date(),m=d.getHours()*60+d.getMinutes(),on=_spToday(d).filter(function(x){return m>=x.start-10&&m<=x.end+15;});
   return on.length?on[on.length-1].s.studentId:'';   // two overlapping: the one that started last
@@ -5191,7 +5234,8 @@ function _spBatchId(){var a='abcdefghijklmnopqrstuvwxyz0123456789',s='b';for(var
 function _spNewBatch(){
   var last=_spLast(),now=_spNowStudent(),ev=(SP.data&&SP.data.events)||[],today=_spYmd(new Date());
   var mine={};((SP.data&&SP.data.students)||[]).forEach(function(s){mine[s.studentId]=1;});
-  var b={batchId:_spBatchId(),who:[],group:false,place:'lesson',eventId:'',tag:'',note:'',busy:false,err:''};
+  var b={batchId:_spBatchId(),who:[],group:false,place:'lesson',eventId:'',tag:'',note:'',busy:false,err:'',
+    title:'',titleAuto:true,day:today,dayAuto:true};   // [1.1084] filled in from the files until the teacher changes them
   // Who: the lesson on now; else the day's last choice, while those are still the teacher's students.
   if(now)b.who=[now];
   else if(last){b.who=(last.who||[]).filter(function(id){return mine[id];});b.group=!!last.group&&!b.who.length;}
@@ -5201,12 +5245,91 @@ function _spNewBatch(){
   else if(last&&last.place==='lesson'){b.place='lesson';}
   else{var t=ev.filter(function(e){return e.date===today;})[0];if(t){b.place='event';b.eventId=t.eventId;}}
   if(last&&(SP.data&&SP.data.tags||[]).indexOf(last.tag)>-1)b.tag=last.tag;
+  _spAuto(b);
   return b;
+}
+// ── [1.1084] The title, the date and the name each file is saved under ───────────────────────────────────────────────
+// AC, 4 December 2026: *"rename the file if it only has a string of numbers/letters like typical generic file names. This
+// could be something like "[song or exercise title] [lesson date]"*, then *"the file name should have the child's name
+// also"*. A phone's own name is a camera's when, apart from its date, its time, its counter and a code of letters and digits,
+// it holds only the words cameras, messaging apps and recorders put there (IMG, VID, PXL, WhatsApp, Recording…): the title
+// starts empty and the teacher types it. A name with any other word in it (Ethan Für Elise) is the teacher's own, and starts
+// the title, changeable.
+var SP_CAMERA_WORDS=' img imgp vid pxl dsc dscn dscf mvi mov gopr dji image images video videos photo photos picture pic pics trim whatsapp wa recording recordings new voice memo memos screen screenshot audio aud ptt fb received snapchat signal pano burst copy of untitled movie clip edited at on am pm file export camera cam mms ';
+function _spExt(name){var m=String(name||'').match(/\.[A-Za-z0-9]{1,8}$/);return m?m[0]:'';}
+function _spGeneric(name){
+  var b=String(name||'').replace(/\.[A-Za-z0-9]{1,8}$/,'').replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/ig,' ');
+  return !b.split(/[^0-9A-Za-zÀ-ɏ]+/).some(function(w){return w.length>1&&!/\d/.test(w)&&SP_CAMERA_WORDS.indexOf(' '+w.toLowerCase()+' ')<0;});
+}
+function _spNameTitle(name){
+  if(_spGeneric(name))return '';
+  return String(name).replace(/\.[A-Za-z0-9]{1,8}$/,'').replace(/(19|20)\d{2}[-_.]?\d{2}[-_.]?\d{2}/g,' ').replace(/_+/g,' ')
+    .replace(/\s+/g,' ').replace(/^[\s\-–·,.]+|[\s\-–·,.]+$/g,'').slice(0,120);
+}
+// The day a file was recorded, where the phone says so: a date in its name (20261125_153845.mp4, PXL_20261125…,
+// Recording 2026-11-16 8.36 PM.m4a), else the file's own date; never a day still to come.
+function _spNameDay(name){
+  var m=String(name||'').match(/(?:^|[^0-9])(20\d{2})[-_.]?(\d{2})[-_.]?(\d{2})/);if(!m)return '';
+  var ymd=m[1]+'-'+m[2]+'-'+m[3];
+  return _spDate(ymd)&&ymd<=_spYmd(new Date())?ymd:'';
+}
+function _spFileDay(f){
+  var t=Number(f&&f.lastModified)||0;if(!t)return '';
+  var ymd=_spYmd(new Date(t));return ymd<=_spYmd(new Date())?ymd:'';
+}
+function _spKindOf(f){
+  var t=String((f&&f.type)||'');
+  if(t.indexOf('video/')===0)return 'video';if(t.indexOf('audio/')===0)return 'audio';if(t.indexOf('image/')===0)return 'photo';
+  var x=_spExt(f&&f.name).toLowerCase();
+  return /^\.(mp4|mov|m4v|3gp|avi|mkv)$/.test(x)?'video':/^\.(m4a|mp3|wav|aac|ogg|opus|flac|amr|caf|webm)$/.test(x)?'audio':'photo';
+}
+// The server's own rule (_socFileName_ in Code.js): "[children] - [title] - [day]", four or more children as the first three
+// "and 2 more", none for No child; " (1)", " (2)" when the submission has more than one file; the file's own extension.
+function _spWhoName(names){names=(names||[]).filter(Boolean);return names.length>3?names.slice(0,3).join(', ')+' and '+(names.length-3)+' more':names.join(', ');}
+function _spFileName(names,title,ymd,ext,k){
+  var base=[_spWhoName(names),String(title||'').replace(/^'/,'').trim(),ymd].filter(Boolean).join(' - ')+(k?' ('+k+')':'');
+  base=base.replace(/[\x00-\x1f\x7f]/g,' ').replace(/[\/\\:*?"<>|]/g,' ').replace(/\s+/g,' ').trim().slice(0,180);
+  return base+(ext||'');
+}
+// The card's files in the order they land (those already in first), and the name each will have.
+function _spSavedNames(b){
+  var t=String(b.title||'').replace(/\s+/g,' ').trim();if(!t)return [];
+  var names=b.group?[]:b.who.map(_spStuName),day=_spDate(b.day)?b.day:'';
+  var list=_spMine().filter(function(m){return m.batchId===b.batchId;}).sort(function(x,y){return x.uploadedAt-y.uploadedAt;}).map(function(m){return m.fileName;})
+    .concat(SP.queue.filter(function(j){return j.batchId===b.batchId&&!j.dead;}).map(function(j){return j.name;}));
+  return list.map(function(nm,i){return _spFileName(names,t,day,_spExt(nm),list.length>1?i+1:0);});
+}
+function _spSavedHtml(b){
+  var n=_spSavedNames(b);
+  return n.length?'<span class="sp-saved-l">'+esc(SP_COPY.savedAs)+'</span>'+(n.length>1?'<br>':' ')+n.map(esc).join('<br>'):'';   // several: one a line, under the label
+}
+// The title and the date fill themselves in from the files until the teacher changes them; an event's files start at its date.
+function _spAuto(b){
+  var jobs=SP.queue.filter(function(j){return j.batchId===b.batchId&&!j.dead;}),mine=_spMine().filter(function(m){return m.batchId===b.batchId;});
+  if(b.titleAuto){var t='';jobs.map(function(j){return j.name;}).concat(mine.map(function(m){return m.fileName;})).some(function(nm){t=_spNameTitle(nm);return !!t;});b.title=t;}
+  if(b.dayAuto){
+    var ev=b.place==='event'?((SP.data&&SP.data.events)||[]).filter(function(e){return e.eventId===b.eventId;})[0]:null,d=(ev&&ev.date)||'';
+    if(!d)jobs.some(function(j){d=j.day;return !!d;});
+    if(!d)mine.some(function(m){d=m.takenOn||_spNameDay(m.fileName)||(m.uploadedAt?_spYmd(new Date(m.uploadedAt)):'');return !!d;});
+    b.day=d||_spYmd(new Date());
+  }
+}
+function _spDayShow(ymd){return _spDate(ymd)?fmtDay(ymd):'';}   // [1.1009] the page's one way of writing a day: "Tue Nov 25"
+// "Video", "3 photos", "Video, 2 photos": what a submission holds, videos first.
+function _spKinds(kinds){
+  var C=SP_COPY,n={video:0,photo:0,audio:0};kinds.forEach(function(k){n[k]=(n[k]||0)+1;});
+  return ['video','photo','audio'].filter(function(k){return n[k];}).map(function(k){return n[k]===1?C.kind[k]:n[k]+' '+C.kinds[k];}).join(', ');
+}
+function _spDelWhat(kinds){
+  var C=SP_COPY;if(kinds.length===1)return C.one[kinds[0]]||C.one.photo;
+  var same=kinds.every(function(k){return k===kinds[0];});
+  return C.these(kinds.length,same?C.kinds[kinds[0]]:C.files);
 }
 
 // ── Adding files ───────────────────────────────────────────────────────────────────────────────────────────────────
 // Take photo or video opens the camera; Choose files opens the phone's own picker, which takes audio as well. Files added
-// while a card is open join that submission.
+// while a card is open join that submission. [1.1084] — each starts going up at once, all but its last piece, so Send has
+// little left to do; Drive makes the file only when that last piece goes, after Send.
 function spOpen(how){var el=document.getElementById(how==='cam'?'sp-cam':'sp-lib');if(el)el.click();}
 function spPicked(input){var files=[].slice.call(input.files||[]);input.value='';spAdd(files);}
 function spAdd(files){
@@ -5214,12 +5337,13 @@ function spAdd(files){
   if(!SP.open)SP.open=_spNewBatch();
   var b=SP.open,max=SP.data.maxBytes||0;
   files.forEach(function(f){
-    var j={id:++SP.seq,batchId:b.batchId,file:f,name:f.name||'File',size:f.size,sent:0,state:'wait',err:'',uploadId:''};
+    var j={id:++SP.seq,batchId:b.batchId,file:f,name:f.name||'File',size:f.size,sent:0,state:'wait',err:'',uploadId:'',
+      kind:_spKindOf(f),day:_spNameDay(f.name)||_spFileDay(f)};   // [1.1084]
     if(!f.size){j.state='fail';j.err=SP_COPY.empty;j.dead=true;}
     else if(max&&f.size>max){j.state='fail';j.err=SP_COPY.tooBig;j.dead=true;}
     SP.queue.push(j);
   });
-  render();spRun();
+  _spAuto(b);render();spRun();
 }
 function _spBatch(id){return SP.open&&SP.open.batchId===id?SP.open:null;}
 function spRun(){
@@ -5227,11 +5351,12 @@ function spRun(){
   var j=SP.queue.filter(function(x){return x.state==='wait';})[0];
   if(!j)return;
   SP.busy=true;j.state='send';j.err='';render();
+  if(j.uploadId&&j.resume){j.resume=false;_spGo(j);return;}   // [1.1084] its last piece, held for Send: where it is is known
   if(j.uploadId){if(j.drive&&SP.direct!==false)_spAsk(j,0);else _spPiece(j,j.sent,0);return;}   // [1.1047] straight to Drive: ask where it got to first
   // Where the file starts: the card's choice at this moment; a later change moves it when the card is saved.
   var b=_spBatch(j.batchId)||j.at||{place:'lesson',eventId:''};j.at={place:b.place,eventId:b.eventId};
   api({action:'teacherSocialStart',data:{teacherToken:TOKEN,batchId:j.batchId,place:b.place,eventId:b.place==='event'?b.eventId:'',
-      fileName:j.name,mimeType:j.file.type||'',sizeBytes:j.size}},function(e,r){
+      fileName:j.name,mimeType:j.file.type||'',sizeBytes:j.size,hold:!SP.go[j.batchId]}},function(e,r){
     if(e||!r){_spFail(j,SP_COPY.offline);return;}
     if(!r.ok){j.dead=!_spSignedOut(r);_spFail(j,r.error);return;}
     j.uploadId=r.uploadId;j.piece=r.pieceBytes;j.sent=r.next||0;j.drive=r.driveUrl||'';j.dpiece=r.directBytes||0;j.dfrom=null;j.dwhy='';
@@ -5255,6 +5380,8 @@ function _spGo(j){if(j.drive&&j.dpiece&&SP.direct!==false)_spDirect(j,j.sent);el
 function _spDirect(j,off){
   if(j.state!=='send')return;
   var end=Math.min(j.size,off+j.dpiece),rd=new FileReader();
+  // [1.1084] The last piece waits for Send. Drive takes a piece in 256 KB steps, so all but the file's last 256 KB go now.
+  if(end===j.size&&!SP.go[j.batchId]){var hold=Math.floor((j.size-1)/262144)*262144;if(off>=hold){_spHeld(j,off);return;}end=hold;}
   rd.onerror=function(){if(j.state!=='send')return;j.dead=true;_spFail(j,SP_COPY.readFailed);};
   rd.onload=function(){if(j.state==='send')_spPut(j,off,end,rd.result);};
   rd.readAsArrayBuffer(j.file.slice(off,end));
@@ -5322,16 +5449,17 @@ function _spAsk(j,tries){
 // How far a file has got, between pieces, without drawing the page again (a note being typed keeps its place).
 function _spBar(j){
   var el=document.getElementById('sp-j-'+j.id);if(!el)return;
-  var pct=j.size?Math.floor(j.sent*100/j.size):0,t=el.querySelector('.sp-meta'),bar=el.querySelector('.sp-bar span');
-  if(t)t.textContent=SP_COPY.sending(pct);if(bar)bar.style.width=pct+'%';
+  var pct=j.size?Math.floor(j.sent*100/j.size):0,t=el.querySelector('.sp-st'),bar=el.querySelector('.sp-bar span');
+  if(t)t.textContent=SP.go[j.batchId]?SP_COPY.sending(pct):SP_COPY.uploading(pct);if(bar)bar.style.width=pct+'%';
 }
 // A failure that is the connection or a busy Drive is tried again; one the server explains is said, and waits.
 function _spSignedOut(r){return /Session|authenticated/i.test(String((r&&r.error)||''));}
 function _spTransient(e,r){return !!e||!r||(!r.ok&&!r.ended&&!_spSignedOut(r));}
-function _spLanded(m){if(SP.data&&m){SP.data.mine=_spMine().filter(function(x){return x.mediaId!==m.mediaId;}).concat([m]);}}
+function _spLanded(m){if(SP.data&&m&&!(m.batchId&&SP.gone[m.batchId])){SP.data.mine=_spMine().filter(function(x){return x.mediaId!==m.mediaId;}).concat([m]);}}
 function _spPiece(j,off,tries){
   if(j.state!=='send')return;
-  var rd=new FileReader();
+  var end=Math.min(j.size,off+(j.piece||4194304)),rd=new FileReader();
+  if(end===j.size&&!SP.go[j.batchId]){_spHeld(j,off);return;}   // [1.1084] the server takes whole pieces: the last one waits for Send
   rd.onerror=function(){j.dead=true;_spFail(j,SP_COPY.readFailed);};
   rd.onload=function(){
     var b=String(rd.result||'');b=b.slice(b.indexOf(',')+1);
@@ -5355,15 +5483,22 @@ function _spPiece(j,off,tries){
       _spPiece(j,j.sent,0);
     });
   };
-  rd.readAsDataURL(j.file.slice(off,Math.min(j.size,off+(j.piece||4194304))));
+  rd.readAsDataURL(j.file.slice(off,end));
 }
 function _spFail(j,msg){j.state='fail';j.err=String(msg||SP_COPY.offline).replace(/^Error:\s*/,'');SP.busy=false;render();spRun();}
+// [1.1084] — a file with only its last piece to go waits there for Send; the next file starts meanwhile.
+function _spHeld(j,off){j.state='held';j.sent=off;SP.busy=false;render();spRun();}
+function _spRelease(batchId){
+  SP.go[batchId]=true;
+  SP.queue.forEach(function(j){if(j.batchId===batchId&&j.state==='held'){j.state='wait';j.resume=true;}});
+  spRun();
+}
 function spRetry(id){SP.queue.forEach(function(j){if(j.id===id&&j.state==='fail'&&!j.dead){j.state='wait';j.err='';}});render();spRun();}
 function spRemove(id){SP.queue=SP.queue.filter(function(j){return !(j.id===id&&j.state==='fail');});_spCloseEmpty();render();}
 // A file waiting or on its way is dropped from the list; Drive makes no file from an upload that never finishes.
 function spCancel(id){
   var j=SP.queue.filter(function(x){return x.id===id;})[0];
-  if(!j||(j.state!=='wait'&&j.state!=='send'))return;
+  if(!j||(j.state!=='wait'&&j.state!=='send'&&j.state!=='held'))return;
   var was=j.state;j.state='cancel';
   if(j.xhr){try{j.xhr.abort();}catch(e){}j.xhr=null;}   // [1.1047] a piece on its way to Drive stops at once
   SP.queue=SP.queue.filter(function(x){return x!==j;});
@@ -5387,61 +5522,125 @@ function spDelete(id){
     render();
   });
 }
+// [1.1084] Delete on a Sent line: the whole submission. Its files still on their way stop; those in Drive go to its trash.
+// Once sent, the server is told even before any file has landed: a last piece already at Drive would land otherwise.
+function spDeleteBatch(id){
+  if(SP.delBusy)return;
+  var k='b:'+id;
+  SP.queue.forEach(function(j){
+    if(j.batchId!==id)return;
+    if(j.state==='send')SP.busy=false;
+    j.state='cancel';if(j.xhr){try{j.xhr.abort();}catch(e){}j.xhr=null;}
+  });
+  SP.queue=SP.queue.filter(function(j){return j.batchId!==id;});
+  if(!SP.go[id]&&!_spMine().some(function(m){return m.batchId===id;})){SP.delAsk='';delete SP.sent[id];render();spRun();return;}
+  SP.gone[id]=1;   // a file whose answer comes back after this is not listed again
+  SP.delBusy=k;SP.delErr[k]='';render();spRun();
+  api({action:'teacherSocialDelete',data:{teacherToken:TOKEN,batchId:id}},function(e,r){
+    SP.delBusy='';
+    if(e||!r||!r.ok){delete SP.gone[id];SP.delErr[k]=(r&&r.error)||SP_COPY.delFailed;render();return;}
+    SP.delAsk='';delete SP.sent[id];
+    if(SP.data)SP.data.mine=_spMine().filter(function(m){return m.batchId!==id;});
+    render();
+  });
+}
 
-// ── The card: Who, Where, What ─────────────────────────────────────────────────────────────────────────────────────
+// ── The card: Students, Title, Date, From, Category, the note ─────────────────────────────────────────────────────────
 function _spCard(){return SP.edit||SP.open;}
 function spWho(id){var b=_spCard();if(!b)return;b.err='';
   if(id==='group'){b.group=!b.group;if(b.group)b.who=[];}
   else{b.group=false;var i=b.who.indexOf(id);if(i>-1)b.who.splice(i,1);else b.who.push(id);}
   render();}
-function spWhere(place,id){var b=_spCard();if(!b)return;b.err='';b.place=place;b.eventId=place==='event'?id:'';render();}
+function spWhere(place,id){var b=_spCard();if(!b)return;b.err='';b.place=place;b.eventId=place==='event'?id:'';_spAuto(b);render();}
 function spWhat(tag){var b=_spCard();if(!b)return;b.err='';b.tag=b.tag===tag?'':tag;render();}
 function spNote(v){var b=_spCard();if(b)b.note=String(v||'');}
+// [1.1084] Typed into: kept, and the Saved as line follows without drawing the page again (the caret stays put).
+function spTitle(v){var b=_spCard();if(!b)return;b.title=String(v||'');b.titleAuto=false;var el=document.getElementById('sp-saved');if(el)el.innerHTML=_spSavedHtml(b);}
+function spDay(v){var b=_spCard();if(!b)return;b.day=String(v||'');b.dayAuto=false;b.err='';render();}
+// [1.1084] — Send saves the card first, then lets each file's last piece go, so every file lands already named and
+// described; until then Drive has made nothing. Save, on a submission already sent, renames its files in Drive.
 function spSave(){
-  var b=_spCard();if(!b||b.busy)return;
-  if(!b.who.length&&!b.group){b.err=SP_COPY.noWho;render();return;}
-  if(!b.tag){b.err=SP_COPY.noWhat;render();return;}
-  if(!String(b.note||'').trim()){b.err=SP_COPY.noNote;render();return;}   // [1.1045]
-  b.busy=true;b.err='';render();
+  var C=SP_COPY,b=_spCard();if(!b||b.busy)return;
+  var title=String(b.title||'').replace(/\s+/g,' ').trim();
+  var err=!b.who.length&&!b.group?C.noWho:!b.tag?C.noWhat:!title?C.noTitle:!_spDate(b.day)?C.noDate:!String(b.note||'').trim()?C.noNote:'';   // [1.1045] the note
+  if(err){b.err=err;render();return;}
+  if(SP.open===b)SP.queue=SP.queue.filter(function(j){return !(j.batchId===b.batchId&&j.dead);});   // refused on the phone: never on its way
+  var jobs=SP.queue.filter(function(j){return j.batchId===b.batchId;}),mineB=_spMine().filter(function(m){return m.batchId===b.batchId;});
+  if(!jobs.length&&!mineB.length){if(SP.open===b)SP.open=null;render();return;}
+  b.busy=true;b.err='';b.title=title;render();
   // [1.1045] files: how many the submission has, those still on their way too, so the office's email waits for the last
-  var files=SP.queue.filter(function(j){return j.batchId===b.batchId&&!j.dead;}).length+_spMine().filter(function(m){return m.batchId===b.batchId;}).length;
   api({action:'teacherSocialDetails',data:{teacherToken:TOKEN,batchId:b.batchId,studentIds:b.who.slice(),group:b.group,
-      place:b.place,eventId:b.eventId,tag:b.tag,note:b.note,files:files}},function(e,r){
+      place:b.place,eventId:b.eventId,tag:b.tag,note:b.note,title:title,takenOn:b.day,files:jobs.length+mineB.length}},function(e,r){
     b.busy=false;
-    if(e||!r||!r.ok){b.err=String((r&&r.error)||SP_COPY.offline).replace(/^Error:\s*/,'');render();return;}
+    if(e||!r||!r.ok){b.err=String((r&&r.error)||C.offline).replace(/^Error:\s*/,'');render();return;}
     SP.data=r;_spKeepLast(b);
-    // Files of it still waiting start where the card now says.
+    // Files of it not yet started start where the card now says.
     SP.queue.forEach(function(j){if(j.batchId===b.batchId&&!j.uploadId)j.at={place:b.place,eventId:b.eventId};});
+    if(SP.queue.some(function(j){return j.batchId===b.batchId;}))
+      SP.sent[b.batchId]={who:b.who.slice(),group:b.group,place:b.place,eventId:b.eventId,tag:b.tag,note:b.note,title:title,day:b.day};
     if(SP.edit===b)SP.edit=null;else SP.open=null;
+    _spRelease(b.batchId);
     _spReopen();render();
   });
 }
-// [1.1045] — files sent without the card's Done (the page left, or closed): the card opens again at the top, the newest first,
-// until the details and the note are in. Files added while it is open join it, as they join any open card.
+// [1.1084] Cancel on a new submission: nothing of it was sent, and Drive makes no file from an upload that never finishes.
+function spDiscard(){
+  var b=SP.open;if(!b||b.busy||b.unfin)return;
+  SP.queue.forEach(function(j){
+    if(j.batchId!==b.batchId)return;
+    if(j.state==='send')SP.busy=false;
+    j.state='cancel';if(j.xhr){try{j.xhr.abort();}catch(e){}j.xhr=null;}
+  });
+  SP.queue=SP.queue.filter(function(j){return j.batchId!==b.batchId;});
+  SP.open=null;render();spRun();
+}
+// [1.1045] — files sent without their details (by the build before [1.1084], which sent each file the moment it was picked):
+// the card opens again at the top, the newest first, until the details and the note are in. Files added while it is open
+// join it, as they join any open card.
 function _spReopen(){
   if(SP.open||!SP.data)return;
   var busy={};SP.queue.forEach(function(j){busy[j.batchId]=1;});
   var m=_spMine().filter(function(x){return !x.detailsAt&&!busy[x.batchId];}).sort(function(a,b){return b.uploadedAt-a.uploadedAt;})[0];
-  if(m)SP.open={batchId:m.batchId,who:[],group:false,place:m.place,eventId:m.place==='event'?m.eventId:'',tag:'',note:'',busy:false,err:'',unfin:true};
+  if(m){
+    SP.open={batchId:m.batchId,who:[],group:false,place:m.place,eventId:m.place==='event'?m.eventId:'',tag:'',note:'',
+      title:'',titleAuto:true,day:'',dayAuto:true,busy:false,err:'',unfin:true};
+    _spAuto(SP.open);
+  }
 }
 function spEdit(batchId){
-  var m=_spMine().filter(function(x){return x.batchId===batchId;})[0];if(!m)return;
-  SP.edit={batchId:batchId,who:m.studentIds.slice(),group:!!m.detailsAt&&!m.studentIds.length,place:m.place,eventId:m.eventId,
-    tag:m.tag,note:String(m.note||''),busy:false,err:''};
+  var mine=_spMine().filter(function(x){return x.batchId===batchId;}),m=mine.filter(function(x){return x.detailsAt;})[0]||mine[0],s=SP.sent[batchId];
+  if(!m&&!s)return;
+  SP.delAsk='';
+  if(m&&(m.detailsAt||!s))SP.edit={batchId:batchId,who:m.studentIds.slice(),group:!!m.detailsAt&&!m.studentIds.length,place:m.place,eventId:m.eventId,
+    tag:m.tag,note:String(m.note||''),title:m.title||_spNameTitle(m.fileName),titleAuto:false,
+    day:m.takenOn||_spNameDay(m.fileName)||(m.uploadedAt?_spYmd(new Date(m.uploadedAt)):''),dayAuto:false,busy:false,err:''};
+  else SP.edit={batchId:batchId,who:s.who.slice(),group:s.group,place:s.place,eventId:s.eventId,tag:s.tag,note:s.note,
+    title:s.title,titleAuto:false,day:s.day,dayAuto:false,busy:false,err:''};
   render();
 }
 function _spCardHtml(b){
-  var C=SP_COPY,S=(SP.data&&SP.data.students)||[],today=_spToday(),now=_spNowStudent(),shown={},h='';
+  var C=SP_COPY,S=(SP.data&&SP.data.students)||[],today=_spYmd(new Date()),now=b.day===today?_spNowStudent():'',h='';
   var chip=function(on,click,label,sub){return '<button type="button" class="day-chip'+(on?' on':'')+'" onclick="'+click+'">'+esc(label)+(sub?' <b>'+esc(sub)+'</b>':'')+'</button>';};
-  // Who: the day's students in lesson order, then any chosen from the rest; the rest in Another student.
-  var whoChips='';
-  today.forEach(function(x){shown[x.s.studentId]=1;whoChips+=chip(b.who.indexOf(x.s.studentId)>-1,'spWho('+jsq(x.s.studentId)+')',x.s.name,x.s.studentId===now?C.lessonNow:'');});
-  b.who.forEach(function(id){if(!shown[id]){shown[id]=1;whoChips+=chip(true,'spWho('+jsq(id)+')',_spStuName(id)||id);}});
+  // [1.1084] Students: each one picked is a chip with ×; Add a student lists the students with a lesson on the card's date
+  // first, with their times, then all the teacher's students A to Z. No child for a band performance or a tutorial.
+  var picked={},whoChips=b.who.map(function(id){picked[id]=1;
+    return '<button type="button" class="day-chip on" aria-label="'+esc(C.unpick+' '+(_spStuName(id)||''))+'" onclick="spWho('+jsq(id)+')">'+esc(_spStuName(id)||id)+
+      (id===now?' <b>'+esc(C.lessonNow)+'</b>':'')+'<span class="sp-x">×</span></button>';}).join('');
   whoChips+=chip(b.group,"spWho('group')",C.group);
-  var rest=S.filter(function(s){return !shown[s.studentId];});
-  if(rest.length)whoChips+='<select class="sp-other" onchange="if(this.value)spWho(this.value)"><option value="">'+esc(C.another)+'</option>'+
-    rest.map(function(s){return '<option value="'+esc(s.studentId)+'">'+esc(s.name)+'</option>';}).join('')+'</select>';
+  var onDay=_spOnDay(b.day).filter(function(x){return !picked[x.s.studentId];}),rest=S.filter(function(s){return !picked[s.studentId];});
+  if(onDay.length||rest.length){
+    var opt=function(s,t){return '<option value="'+esc(s.studentId)+'">'+esc(s.name+(t?' · '+t:''))+'</option>';};
+    whoChips+='<select class="sp-other" id="sp-add" onchange="if(this.value)spWho(this.value)"><option value="">'+esc(C.addWho)+'</option>'+
+      (onDay.length?'<optgroup label="'+esc(C.onDay(SP_DAYS[_spDate(b.day).getDay()]))+'">'+onDay.map(function(x){return opt(x.s,x.s.trialDate?x.s.trialTime:x.s.time);}).join('')+'</optgroup>':'')+
+      (rest.length?'<optgroup label="'+esc(C.allMine)+'">'+rest.map(function(s){return opt(s,'');}).join('')+'</optgroup>':'')+'</select>';
+  }
   h+='<div class="day-sec"><div class="day-lbl">'+esc(C.who)+'</div><div class="day-chips">'+whoChips+'</div></div>';
+  // [1.1084] Title and Date, and the name each file is saved under.
+  h+='<div class="day-sec sp-td"><label class="sp-fld"><span class="day-lbl">'+esc(C.title)+'</span>'+
+      '<input type="text" id="sp-title" class="sp-in" maxlength="120" autocomplete="off" placeholder="'+esc(C.titlePh)+'" value="'+esc(b.title)+'" oninput="spTitle(this.value)"></label>'+
+    '<label class="sp-fld sp-fld-d"><span class="day-lbl">'+esc(C.date)+'</span>'+
+      '<input type="date" id="sp-day" class="sp-in" value="'+esc(_spDate(b.day)?b.day:'')+'" onchange="spDay(this.value)"></label></div>'+
+    '<div class="sp-saved" id="sp-saved">'+_spSavedHtml(b)+'</div>';
   // Where: a lesson, or an event open to teachers now (and the one the files are already in, when that has closed).
   var evs=((SP.data&&SP.data.events)||[]).slice();
   if(b.place==='event'&&b.eventId&&!evs.some(function(e){return e.eventId===b.eventId;}))evs.push({eventId:b.eventId,name:_spEventName(b.eventId)});
@@ -5451,9 +5650,12 @@ function _spCardHtml(b){
     ((SP.data&&SP.data.tags)||[]).map(function(t){return chip(b.tag===t,'spWhat('+jsq(t)+')',t);}).join('')+'</div></div>';
   // [1.1045] the note, required: its own label, as Students, From and Category have
   h+='<div class="day-sec"><div class="day-lbl">'+esc(C.note)+'</div>'+
-    '<textarea class="sp-note" rows="2" maxlength="500" placeholder="'+esc(C.notePh)+'" oninput="spNote(this.value)">'+esc(b.note)+'</textarea></div>';
-  h+='<div class="sp-save"><button type="button" class="btn btn-p" onclick="spSave()"'+(b.busy?' disabled':'')+'>'+esc(b.busy?C.saving:(SP.edit===b?C.save:C.done))+'</button>'+
-    (SP.edit===b?'<button type="button" class="btn btn-s" onclick="SP.edit=null;render()">'+esc(C.editCancel)+'</button>':'')+
+    '<textarea class="sp-note" id="sp-note" rows="2" maxlength="500" placeholder="'+esc(C.notePh)+'" oninput="spNote(this.value)">'+esc(b.note)+'</textarea></div>';
+  var isEdit=SP.edit===b,isNew=!isEdit&&!b.unfin;
+  h+='<div class="sp-save"><button type="button" class="btn btn-p" onclick="spSave()"'+(b.busy?' disabled':'')+'>'+
+      esc(b.busy?(isNew?C.sendBusy:C.saving):(isNew?C.send:C.save))+'</button>'+
+    (isEdit?'<button type="button" class="btn btn-s" onclick="SP.edit=null;render()">'+esc(C.editCancel)+'</button>':
+      isNew?'<button type="button" class="btn btn-s" onclick="spDiscard()"'+(b.busy?' disabled':'')+'>'+esc(C.discard)+'</button>':'')+
     (b.err?'<span class="sp-err">'+esc(b.err)+'</span>':'')+'</div>';
   return h;
 }
@@ -5555,41 +5757,60 @@ function _spRecHtml(){
 }
 
 // ── The tab ────────────────────────────────────────────────────────────────────────────────────────────────────────
-function _spRows(list){
+// A file on its way: on the card, its phone name, what it is and how far it has got (Ready once all but its last piece is
+// up); under Sent, what it is and how far it has got.
+function _spRows(list,inCard){
   var C=SP_COPY;
   return list.map(function(j){
-    var pct=j.size?Math.floor(j.sent*100/j.size):0;
-    var said=j.state==='send'?esc(C.sending(pct)):j.state==='wait'?esc(C.waiting):'<span class="sp-err">'+esc(j.err||C.failed)+'</span>';
-    return '<div class="sp-row" id="sp-j-'+j.id+'"><span class="sp-name">'+esc(j.name)+'</span><span class="sp-meta">'+said+'</span>'+
+    var pct=j.size?Math.floor(j.sent*100/j.size):0,go=!!SP.go[j.batchId],what=(C.kind[j.kind]||C.kind.photo)+' · '+_spSize(j.size);
+    var st=j.state==='send'?(go?C.sending(pct):C.uploading(pct)):j.state==='held'?C.ready:j.state==='wait'?C.waiting:'';
+    return '<div class="sp-row" id="sp-j-'+j.id+'">'+(inCard?'<span class="sp-name">'+esc(j.name)+'</span><span class="sp-meta">'+esc(what)+'</span>':'<span class="sp-name sp-meta">'+esc(what)+'</span>')+
+      '<span class="sp-st">'+(j.state==='fail'?'<span class="sp-err">'+esc(j.err||C.failed)+'</span>':esc(st))+'</span>'+
       (j.state==='fail'?(j.dead?'':'<button type="button" class="btn btn-p" onclick="spRetry('+j.id+')">'+esc(C.retry)+'</button>')+
         '<button type="button" class="btn btn-s" onclick="spRemove('+j.id+')">'+esc(C.remove)+'</button>'
-        :'<button type="button" class="btn btn-s" onclick="spCancel('+j.id+')">'+esc(C.cancel)+'</button>')+
+        :'<button type="button" class="btn btn-s" onclick="spCancel('+j.id+')">'+esc(inCard?C.remove:C.cancel)+'</button>')+
       (j.state==='send'?'<div class="sp-bar"><span style="width:'+pct+'%"></span></div>':'')+'</div>';
   }).join('');
 }
+// [1.1084] — AC, 4 December 2026: *"displaying sent files in the teacher portal separates the edit and delete functions and
+// generally takes up way more space than it needs to. That can be consolidated and made clearer as to what was sent"*. One
+// line a submission: what it is, then its title, students, event, category and date; the note under it; Edit and Delete side
+// by side. Delete deletes the whole submission; Edit opens the card in place, where one file of several can be removed.
 function _spSentHtml(){
-  var C=SP_COPY,order=[],by={},mine=_spMine().filter(function(m){return !(SP.open&&m.batchId===SP.open.batchId);});
-  mine.forEach(function(m){if(!by[m.batchId]){by[m.batchId]=[];order.push(m.batchId);}by[m.batchId].push(m);});
+  var C=SP_COPY,by={},jobs={},last={},skip=function(id){return !!(SP.open&&SP.open.batchId===id);};
+  _spMine().forEach(function(m){if(skip(m.batchId))return;(by[m.batchId]=by[m.batchId]||[]).push(m);last[m.batchId]=Math.max(last[m.batchId]||0,m.uploadedAt||0);});
+  SP.queue.forEach(function(j){if(skip(j.batchId)||!SP.go[j.batchId])return;(jobs[j.batchId]=jobs[j.batchId]||[]).push(j);by[j.batchId]=by[j.batchId]||[];last[j.batchId]=9e15;});
+  var order=Object.keys(by).sort(function(a,b){return last[b]-last[a];});
   if(!order.length)return '';
-  var h='<div class="sp-lab">'+esc(C.yours)+' · '+mine.length+'</div>';
-  order.reverse().forEach(function(id){
-    var list=by[id],m=list[0];
-    if(SP.edit&&SP.edit.batchId===id){h+='<div class="card sp-sub">'+_spRowsMine(list)+_spCardHtml(SP.edit)+'</div>';return;}
-    var who=m.detailsAt?(m.studentIds.length?m.studentIds.map(function(x){return _spStuName(x)||'';}).filter(Boolean).join(', '):C.group):C.noDetails;
-    var where=m.place==='lesson'?C.lesson:(m.eventName||_spEventName(m.eventId)||'');
-    h+='<div class="card sp-sub"><div class="sp-sub-hd"><span>'+esc([who,where,m.tag].filter(Boolean).join(' · '))+'</span>'+
-      (SP.open&&SP.open.batchId===id?'':'<button type="button" class="btn btn-s" onclick="spEdit('+jsq(id)+')">'+esc(C.edit)+'</button>')+'</div>'+
-      (m.note?'<div class="sp-subnote">'+esc(m.note)+'</div>':'')+_spRowsMine(list)+'</div>';
+  var h='<div class="sp-lab">'+esc(C.yours)+'</div><div class="card sp-sent">';
+  order.forEach(function(id){
+    var list=by[id],js=jobs[id]||[];
+    if(SP.edit&&SP.edit.batchId===id){h+='<div class="sp-line sp-editing">'+_spRows(js,false)+_spRowsMine(list)+_spCardHtml(SP.edit)+'</div>';return;}
+    var m=list.filter(function(x){return x.detailsAt;})[0],s=SP.sent[id],d=null;
+    if(m)d={title:m.title,ids:m.studentIds,tag:m.tag,place:m.place,ev:m.eventName||_spEventName(m.eventId),note:m.note,day:m.takenOn};
+    else if(s)d={title:s.title,ids:s.group?[]:s.who,tag:s.tag,place:s.place,ev:_spEventName(s.eventId),note:s.note,day:s.day};
+    var kinds=list.map(function(x){return x.kind;}).concat(js.map(function(j){return j.kind;}));
+    var parts=d?[d.title,d.ids.length?d.ids.map(_spStuName).filter(Boolean).join(', '):C.group,d.place==='event'?d.ev:'',d.tag,_spDayShow(d.day)]
+      :[C.noDetails,list[0]?_spDayShow(_spYmd(new Date(list[0].uploadedAt))):''];
+    var k='b:'+id,ask=SP.delAsk===k,busy=SP.delBusy===k,err=SP.delErr[k];
+    h+='<div class="sp-line"><div class="sp-line-hd"><span class="sp-line-t"><b>'+esc(_spKinds(kinds))+'</b> · '+esc(parts.filter(Boolean).join(' · '))+'</span>'+
+      (ask?'':'<span class="sp-acts"><button type="button" class="btn btn-s" onclick="spEdit('+jsq(id)+')">'+esc(C.edit)+'</button>'+
+        '<button type="button" class="btn btn-s" onclick="SP.delAsk='+jsq(k)+';render()">'+esc(C.del)+'</button></span>')+'</div>'+
+      (d&&d.note?'<div class="sp-subnote">'+esc(d.note)+'</div>':'')+
+      (ask?'<div class="sp-ask">'+esc(C.delAsk(_spDelWhat(kinds)))+' <button type="button" class="btn btn-danger" onclick="spDeleteBatch('+jsq(id)+')"'+(busy?' disabled':'')+'>'+esc(busy?C.deleting:C.delYes)+'</button>'+
+        '<button type="button" class="btn btn-s" onclick="SP.delAsk=\'\';render()">'+esc(C.delNo)+'</button>'+(err?'<span class="sp-err">'+esc(err)+'</span>':'')+'</div>':'')+
+      _spRows(js,false)+'</div>';
   });
-  return h;
+  return h+'</div>';
 }
+// A file already in Drive, on a card being changed: its phone name, what it is, and Remove, which asks first.
 function _spRowsMine(list){
   var C=SP_COPY;
   return list.map(function(m){
     var ask=SP.delAsk===m.mediaId,busy=SP.delBusy===m.mediaId,err=SP.delErr[m.mediaId];
     return '<div class="sp-row"><span class="sp-name">'+esc(m.fileName)+'</span><span class="sp-meta">'+esc((C.kind[m.kind]||'')+' · '+_spSize(m.sizeBytes))+'</span>'+
-      (ask?'':'<button type="button" class="btn btn-s" onclick="SP.delAsk='+jsq(m.mediaId)+';render()">'+esc(C.del)+'</button>')+
-      (ask?'<div class="sp-ask">'+esc(C.delAsk)+' <button type="button" class="btn btn-danger" onclick="spDelete('+jsq(m.mediaId)+')"'+(busy?' disabled':'')+'>'+esc(busy?C.deleting:C.delYes)+'</button>'+
+      (ask?'':'<button type="button" class="btn btn-s" onclick="SP.delAsk='+jsq(m.mediaId)+';render()">'+esc(C.remove)+'</button>')+
+      (ask?'<div class="sp-ask">'+esc(C.delAsk(C.one[m.kind]||C.one.photo))+' <button type="button" class="btn btn-danger" onclick="spDelete('+jsq(m.mediaId)+')"'+(busy?' disabled':'')+'>'+esc(busy?C.deleting:C.delYes)+'</button>'+
         '<button type="button" class="btn btn-s" onclick="SP.delAsk=\'\';render()">'+esc(C.delNo)+'</button>'+(err?'<span class="sp-err">'+esc(err)+'</span>':'')+'</div>':'')+
       '</div>';
   }).join('');
@@ -5609,17 +5830,14 @@ function rSocialPhotos(){
     '<button type="button" class="btn btn-s" onclick="spOpen(\'lib\')"'+(recOn?' disabled':'')+'>'+esc(C.choose)+'</button></div>'+
     '<p class="sp-muted">'+_guideText(C.other)+'</p></div>';   // [1.1029] {{Messages}} drawn as the Guide draws it
   h+=_spRecHtml();
-  // The open card: its files, then Who, Where and What.
+  // The open card: its files, then the details. [1.1084] Nothing of it is sent until Send.
   if(SP.open){
     var b=SP.open,mineB=_spMine().filter(function(m){return m.batchId===b.batchId;});
-    h+='<div class="card sp-sub sp-new">'+(b.unfin?'<p class="sp-unfin">'+_guideText(C.unfinished)+'</p>':'')+   // [1.1045]
-      _spRows(SP.queue.filter(function(j){return j.batchId===b.batchId;}))+_spRowsMine(mineB)+_spCardHtml(b)+'</div>';
+    h+='<div class="card sp-sub sp-new">'+(b.unfin?'<p class="sp-unfin">'+_guideText(C.unfinished)+'</p>':'<div class="sp-sub-hd"><span>'+esc(C.newSub)+'</span></div>')+   // [1.1045]
+      _spRows(SP.queue.filter(function(j){return j.batchId===b.batchId;}),true)+_spRowsMine(mineB)+_spCardHtml(b)+'</div>';
   }
-  // Files of a saved card still on their way.
-  var going=SP.queue.filter(function(j){return !(SP.open&&j.batchId===SP.open.batchId);});
-  if(going.length)h+='<div class="sp-lab">'+esc(C.sendingNow)+'</div><div class="card">'+_spRows(going)+'</div>';
   h+=_spSentHtml();
-  if(SP.queue.some(function(j){return j.state==='wait'||j.state==='send';}))h+='<p class="sp-keep">'+esc(C.keepOpen)+'</p>';
+  if(SP.queue.some(function(j){return SP.go[j.batchId]&&(j.state==='wait'||j.state==='send');}))h+='<p class="sp-keep">'+esc(C.keepOpen)+'</p>';
   return h;
 }
 function loadTrials(quiet){
@@ -10614,7 +10832,7 @@ function _cachedMessages(d){
 // So (a) a conversation opened on a copy older than the list's last message says so where the message will appear
 // (_newerThanCopy, the line in rFamilyThread), and (b) whenever the list shows a conversation has a newer message than
 // its copy — or has one unread and no copy — that one is fetched quietly, one at a time (_refreshChanged, after each list).
-function _newestAt(msgs){ return (msgs||[]).reduce(function(m,x){ return Math.max(m, Number(x.sentAt)||0); }, 0); }
+function _newestAt(msgs){ return (msgs||[]).reduce(function(m,x){ return _localOnly(x) ? m : Math.max(m, Number(x.sentAt)||0); }, 0); }   // [1.1082] — this device's clock is no watermark
 function _newerThanCopy(had, row){
   if(!had||!had.length||!row) return null;
   if(!(Number(row.lastMessageAt)>_newestAt(had)+1000)) return null;
@@ -10774,12 +10992,18 @@ function _loadThreadBundle(){
 // for — and nothing worth making them wait for either.
 function _markThreadRead(reqData){
   // [1.947] — this row's unread goes now, so the Messages tab count does not wait a poll; local only, receipts unchanged
+  var _was=_rowUnreadClear(reqData);
+  api({action:'markConversationRead', data:reqData}, function(){});
+  if(_was) render();
+}
+// The row's unread count, cleared on this page only; how many there were. [1.1082] — at the open, when the
+// conversation is on screen from its copy, so the badge goes then rather than when the server answers.
+function _rowUnreadClear(reqData){
   var _k=reqData.conversationType==='family_teacher' ? ['family', reqData.familyId]
         : reqData.conversationType==='teacher_admin' ? ['admin', 'admin'] : ['staff', reqData.staffId2];
   var _was=0;
   (THREADS.list||[]).forEach(function(row){ if(row.kind===_k[0] && (_k[0]==='admin' || row.id===_k[1])){ _was+=Number(row.unread)||0; row.unread=0; } });
-  api({action:'markConversationRead', data:reqData}, function(){});
-  if(_was) render();
+  return _was;
 }
 
 function openFamilyThread(familyId, p1, p2, focusReview){
@@ -10818,16 +11042,21 @@ function openFamilyThread(familyId, p1, p2, focusReview){
   // [1.336] — the draft comes back with the conversation. This line is the
   // whole fix for the data loss: it used to read draft:''.
   var _coming=_newerThanCopy(_had,_row);   // [1.915]
-  ACTIVE_THREAD = {familyId:familyId, parent1Name:p1, parent2Name:p2, messages:_had||[], coming:_coming,
+  // [1.1082] — opened from the copy without a wheel: the server is asked quietly, as the five-second check asks, and
+  // the screen changes only if its answer differs. A wheel only where a newer message is known to be coming ([1.915]).
+  ACTIVE_THREAD = {familyId:familyId, parent1Name:p1, parent2Name:p2, messages:_withUnsent(_had||[], 'family:'+familyId), coming:_coming,
                    draft:_draftGet('family', familyId), sending:false,
-                   loading:!_had && !_knownEmpty, refreshing:!!_had || _knownEmpty, notifyP1:true, notifyP2:true,
+                   loading:!_had && !_knownEmpty, refreshing:_coming!=null, notifyP1:true, notifyP2:true,
                    students:_row.students||[]};
+  if(_had||_knownEmpty) _rowUnreadClear(_req);   // [1.1082] — read now it is on screen, not when the answer comes
   _sendRestore('family:'+familyId);   // [1.753] stage 4 — a failed send's files and note come back with it
   _openPane('family');   // [1.336] — one pane, one open thing
   _shouldScrollMsgList=true;
   render();
   api({action:'getConversation', data:_req}, function(e,r){
     if(!ACTIVE_THREAD || ACTIVE_THREAD.familyId!==familyId) return; // navigated away before this resolved
+    var _was=_thrSig(ACTIVE_THREAD), _drawn=ACTIVE_THREAD.loading||ACTIVE_THREAD.refreshing;   // [1.1082]
+    var _ids={}; (ACTIVE_THREAD.messages||[]).forEach(function(m){ if(m.messageId) _ids[m.messageId]=true; });
     ACTIVE_THREAD.loading=false; ACTIVE_THREAD.refreshing=false; ACTIVE_THREAD.coming=null;   // [1.915]
     if(e||!r||!r.ok){ showMsg((r&&r.error)||'Could not load conversation.','e'); render(); return; }
     ACTIVE_THREAD.messages=_mergeLoaded(r.messages||[], ACTIVE_THREAD.messages);   // [1.493]
@@ -10838,7 +11067,12 @@ function openFamilyThread(familyId, p1, p2, focusReview){
     THREAD_CACHE[_threadCacheKey(_req)]=ACTIVE_THREAD.messages;
     _applyPendingReviews(ACTIVE_THREAD);   // [1.231]
     actClear('thread');   // [1.562] — a success clears the last failure rather than leaving it standing
-    _shouldScrollMsgList=true; render();
+    // [1.1082] — drawn only if the answer differs from what is on screen, and moved to the newest message only when a
+    // message arrived in it: an open used to redraw the page and jump to the bottom whether or not anything had changed.
+    if(_drawn || _thrSig(ACTIVE_THREAD)!==_was){
+      if(_drawn || (ACTIVE_THREAD.messages||[]).some(function(m){ return m.messageId && !_ids[m.messageId]; })) _shouldScrollMsgList=true;
+      render();
+    }
     _markThreadRead(_req);   // [1.263] — after the thread is drawn, never before
   });
 }
@@ -10855,7 +11089,7 @@ function refreshFamilyThread(){
     if(!ACTIVE_THREAD||ACTIVE_THREAD.familyId!==t.familyId) return;
     ACTIVE_THREAD.refreshing=false;
     if(e||!r||!r.ok){ actFail('thread',(r&&r.error)||TCH_COPY.refreshFailed); render(); return; }
-    ACTIVE_THREAD.messages=r.messages||[];
+    ACTIVE_THREAD.messages=(r.messages||[]).concat(_dropDelivered(ACTIVE_THREAD.messages, r.messages).filter(_localOnly));   // [1.1082] — on its way, or Not Delivered
     // [1.371] — the sender's own scheduled messages for this thread, in their
     // own array. Never merged into messages: their sentAt is when they were
     // WRITTEN, and adopting it would move the poll's watermark backwards.
@@ -11529,12 +11763,12 @@ function _rnBox(t, busy){
     ' onclick="if(ACTIVE_THREAD)ACTIVE_THREAD.replyNeeded=this.checked"> '+esc(MST_COPY.replyNeeded)+'</label>';
 }
 // The server ended it: the row goes under Archived at once, and stays there against a list fetched before it was written.
-function _convEndedOnSend(familyId, r){
+function _convEndedOnSend(familyId, r, noDraw){
   var row=(THREADS.list||[]).filter(function(x){ return x.kind==='family'&&x.id===familyId; })[0];
   if(!row) return;
   row.closed=true; row.closedAt=(r.message&&Number(r.message.sentAt))||Date.now(); row.closedByName=TEACHER_NAME||''; row.closedUnanswered=false;
   var k=_convEndKey(row); if(k) CONV_ENDING[k]={at:Date.now(),answeredAt:Date.now()};
-  render();
+  if(!noDraw) render();   // [1.1082] — a send's answer draws once, itself
 }
 
 // The four fields every one of these endpoints identifies a conversation by,
@@ -11692,6 +11926,222 @@ function _sendRestore(key){
   if(r.err){ actFail('send', r.err); r.err=''; }
 }
 
+// ── [1.1082] — a message is in its conversation the moment Send is pressed, and one that does not go says so on itself ──
+// AC, 4 December 2026: *"The message should show instantly (optimistically) in the thread and shouldn't reload anything
+// if not necessary. All messages sent should show instantly, and if a message can't send or there is an error, the
+// message can use an error message to let the sender know."* Then: *"it's the same in the teacher portal for sending to
+// families: messages take a while to show up and rerender the page"*. Measured before this: the message WAS on screen
+// at the press ([1.124]); when the answer came (about 6 seconds live) the page was rebuilt three times over and four
+// things changed at once: Edit and Unsend on the message, *✓ Message sent* under the box, the conversation filed under
+// Archived, and End Conversation become Archived. So:
+//   - everything a send changes on screen changes at the press: the row stops owing a reply ([1.325]), and a send that
+//     will end the conversation ([1.907]; the server's rule, _endsOnSend_: unticked and nothing saved for review) files
+//     it under Archived now, held against a list fetched before the send was written (_convEndNow);
+//   - the message reads *Sending…* where its time goes; the answer gives it its time, then Edit and Unsend, drawn once.
+//     *✓ Message sent* is gone: the message says it ([1.523]'s "Sending…", on the message rather than beside Send);
+//   - a message that does not go stays where it is, red: *Not Delivered* (iMessage's words), the server's reason when it
+//     gave one, and *Try Again* and *Edit*. It is kept on this device (UNSENT) until it goes or is edited, so leaving the
+//     conversation or reloading does not lose it ([1.753]'s rule, kept for the message rather than for its words).
+//     *Try Again* sends it with the same send id, so one that reached the server but whose answer was lost is never sent
+//     twice; and when the server's copy arrives first (a poll, an open: _dropDelivered), the red one goes.
+// Scheduling keeps its own way ([1.371]): its working line, and a failure puts the words back in the box.
+var UNSENT={}, _unsentWho=null;
+function _unsentStore(){ return 'kl_teacher_unsent_'+String(TEACHER_ID||''); }
+function _unsentLoad(){
+  if(_unsentWho===String(TEACHER_ID||'')) return;
+  _unsentWho=String(TEACHER_ID||''); UNSENT={};
+  try{ UNSENT=JSON.parse(localStorage.getItem(_unsentStore())||'{}')||{}; }catch(e){ UNSENT={}; }
+}
+function _unsentSave(){
+  try{
+    if(Object.keys(UNSENT).length) localStorage.setItem(_unsentStore(), JSON.stringify(UNSENT));
+    else localStorage.removeItem(_unsentStore());
+  }catch(e){}
+}
+function _unsentKeep(key, m, req){
+  _unsentLoad();
+  var l=(UNSENT[key]||[]).filter(function(x){ return x.cid!==m.clientMsgId; });
+  l.push({cid:m.clientMsgId, text:m.messageText||'', html:m.messageHtml||'', at:Number(m.sentAt)||Date.now(),
+          studentId:m.studentId||'', att:m.attachments||[], err:m._err||'', req:req});
+  UNSENT[key]=l; _unsentSave();
+}
+function _unsentGet(cid){
+  _unsentLoad();
+  var hit=null;
+  Object.keys(UNSENT).some(function(k){
+    return (UNSENT[k]||[]).some(function(x){ if(x.cid===cid){ hit={key:k, u:x}; return true; } return false; });
+  });
+  return hit;
+}
+function _unsentDrop(cid){
+  if(!cid) return;
+  _unsentLoad();
+  var ch=false;
+  Object.keys(UNSENT).forEach(function(k){
+    var l=(UNSENT[k]||[]).filter(function(x){ return x.cid!==cid; });
+    if(l.length===(UNSENT[k]||[]).length) return;
+    ch=true; if(l.length) UNSENT[k]=l; else delete UNSENT[k];
+  });
+  if(ch) _unsentSave();
+}
+// A conversation's messages with its kept ones after them, drawn as they were when they did not go.
+function _withUnsent(list, key){
+  _unsentLoad();
+  // A red one comes only from the store, so one edited away does not come back from an older copy of the conversation.
+  list=(list||[]).filter(function(m){ return !(m && !m.messageId && m._failed); });
+  var have={}; (list||[]).forEach(function(m){ if(m.clientMsgId) have[m.clientMsgId]=true; });
+  var add=(UNSENT[key]||[]).filter(function(u){ return !have[u.cid]; }).map(function(u){
+    return {messageId:'', clientMsgId:u.cid, senderId:TEACHER_ID, senderName:TEACHER_NAME||'', messageText:u.text,
+            messageHtml:u.html, sentAt:u.at, studentId:u.studentId, attachments:u.att||[], _failed:true, _err:u.err||''};
+  });
+  return add.length ? (list||[]).concat(add) : (list||[]);
+}
+// Not yet the server's: on its way, or Not Delivered. Never a watermark (its time is this device's clock), and never in
+// the device's copy ([1.1031] keeps only what has an id).
+function _localOnly(m){ return !!(m && !m.messageId && (m._pending || m._failed)); }
+// The server's copy of a message this page holds unconfirmed (the same send id) is the message: the local one goes.
+function _dropDelivered(local, server){
+  var ids={}; (server||[]).forEach(function(m){ if(m && m.messageId && m.clientMsgId) ids[m.clientMsgId]=true; });
+  return (local||[]).filter(function(m){
+    if(!_localOnly(m) || !m.clientMsgId || !ids[m.clientMsgId]) return true;
+    _unsentDrop(m.clientMsgId); return false;
+  });
+}
+// One send to the server, one at a time per conversation in the order pressed ([1.915]). The message is already on
+// screen; the answer changes only it (o.ok for anything else the answer says), or marks it Not Delivered and puts back
+// what the press changed (o.undo).
+function _sendQueued(o){
+  var t=o.t, m=o.pending;
+  t._sendInFlight=(Number(t._sendInFlight)||0)+1;   // the poll waits while any is on its way
+  _seqRun('send:'+o.key, function(_done){
+    api({action:'sendMessage', data:Object.assign({teacherId:TEACHER_ID, teacherToken:TOKEN, clientMsgId:m.clientMsgId}, o.req)}, function(e,r){ try{
+      t._sendInFlight=Math.max(0,(Number(t._sendInFlight)||0)-1);
+      m._pending=false;
+      if(e||!r||!r.ok){
+        m._failed=true; m._err=String((r&&r.error)||'');
+        _unsentKeep(o.key, m, o.req);
+        if(o.undo) o.undo();
+        // Moved on to another conversation: it is there, red, when this one is opened again; said meanwhile.
+        if(!o.here()) showMsg((r&&r.error)||'Could not send message.','e');
+        render(); return;
+      }
+      m._failed=false; m._err='';
+      _unsentDrop(m.clientMsgId);
+      if(r.message){
+        m.messageId=r.message.messageId||'';
+        m.sentAt=r.message.sentAt||m.sentAt;
+        m.senderName=r.message.senderName||m.senderName;
+        m.amendUntil=r.message.amendUntil||0;
+        if(r.message.attachments) m.attachments=r.message.attachments;   // [1.277]
+      }
+      // [1.782] — a send whose first answer was lost and was pressed again the other way is answered with the first
+      // one, and filed by what the server says it is.
+      if(r.message && r.message.sendAt){ if(o.undo) o.undo(); m.sendAt=r.message.sendAt; if(_schedReconcile(t, m, '', r, null)) return; }
+      if(o.ok) o.ok(r);
+      render();   // once: the message's time, then Edit and Unsend ([1.276])
+    } finally { _done(); } });
+  });
+}
+// The row's last line is this message from the press: its words, its time, written by the teacher. Put back if it does
+// not go; given the server's time when it does. (It waited for the next list, about ten seconds.)
+function _rowShowsSent(t, m){
+  var kind = t.familyId ? 'family' : (t.contactType==='admin' ? 'admin' : 'staff');
+  var id = t.familyId || (kind==='admin' ? 'admin' : t.otherId);
+  var rows=(THREADS.list||[]).filter(function(row){ return row.kind===kind && (kind==='admin' || row.id===id); });
+  var was=rows.map(function(row){ return {lastMessageAt:row.lastMessageAt, lastMessageText:row.lastMessageText,
+    lastSenderName:row.lastSenderName, lastSenderIsTeacher:row.lastSenderIsTeacher, hasMessages:row.hasMessages}; });
+  var at=Number(m.sentAt)||Date.now();
+  rows.forEach(function(row){ row.lastMessageAt=at; row.lastMessageText=m.messageText||''; row.lastSenderName=TEACHER_NAME||'';
+    row.lastSenderIsTeacher=true; row.hasMessages=true; });
+  return {undo:function(){ rows.forEach(function(row,i){ Object.assign(row, was[i]); }); },
+          at:function(s){ if(s) rows.forEach(function(row){ row.lastMessageAt=Number(s)||row.lastMessageAt; }); }};
+}
+// To a family, now: what the press changes on the row, then the queue.
+function _famSendGo(t, m, req){
+  var rowUndo=_setRowAnswered(t);   // [1.325] — the row stops owing a reply now
+  var shown=_rowShowsSent(t, m);
+  var endUndo=null;
+  if(req.endOnSend && !_openReviewMarks(t)) endUndo=_convEndNow(t.familyId);   // [1.907] — as the server will
+  else _setRowReopened(t, rowUndo);   // [1.947] — what keeps it open on the server (_endsOnSend_)
+  render();
+  var fid=t.familyId;
+  _sendQueued({key:'family:'+fid, t:t, pending:m, req:req,
+    here:function(){ return !!(ACTIVE_THREAD && ACTIVE_THREAD.familyId===fid); },
+    undo:function(){ if(endUndo) endUndo(); endUndo=null; _undoRowAnswered(rowUndo); rowUndo=null; shown.undo(); },
+    ok:function(r){
+      shown.at(m.sentAt);
+      if(r.ended) _convEndedOnSend(fid, r, true);   // filed already; the hold now counts from the answer
+      else _setRowReopened(t, null);   // [1.947] — the server kept it open, so it is out of Archived
+    }});
+}
+// To the office or another teacher, now. A staff message never ends its conversation ([1.907]), so it reopens one.
+function _staffSendGo(t, m, req){
+  var rowUndo=_setRowAnswered(t);   // [1.325]
+  _setRowReopened(t, rowUndo);   // [1.947]
+  var shown=_rowShowsSent(t, m);
+  render();
+  var oid=t.otherId;
+  _sendQueued({key:(t.contactType==='admin'?'admin:admin':'staff:'+oid), t:t, pending:m, req:req,
+    here:function(){ return !!(ACTIVE_STAFF_THREAD && ACTIVE_STAFF_THREAD.otherId===oid); },
+    undo:function(){ _undoRowAnswered(rowUndo); rowUndo=null; shown.undo(); },
+    ok:function(){ shown.at(m.sentAt); }});
+}
+// Filed under Archived at the press, and held against a list asked before the send is written ([1.908]'s hold,
+// unanswered until the answer comes). Returns what puts it back.
+function _convEndNow(familyId){
+  var row=(THREADS.list||[]).filter(function(x){ return x.kind==='family'&&x.id===familyId; })[0];
+  if(!row) return null;
+  var was={closed:row.closed, closedAt:row.closedAt, closedByName:row.closedByName, closedUnanswered:row.closedUnanswered};
+  row.closed=true; row.closedAt=Date.now(); row.closedByName=TEACHER_NAME||''; row.closedUnanswered=false;
+  var k=_convEndKey(row); if(k) CONV_ENDING[k]={at:Date.now(), answeredAt:0};
+  return function(){ Object.assign(row, was); if(k) delete CONV_ENDING[k]; };
+}
+function _openThreadObj(){ return _openKind()==='family' ? ACTIVE_THREAD : ACTIVE_STAFF_THREAD; }
+// Try Again: the same message and the same send id, going now, so it moves to the end of the conversation.
+function unsentRetry(cid){
+  var t=_openThreadObj(), hit=_unsentGet(cid); if(!t||!hit) return;
+  var m=(t.messages||[]).filter(function(x){ return x.clientMsgId===cid && x._failed; })[0]; if(!m) return;
+  t.messages=t.messages.filter(function(x){ return x!==m; }).concat([m]);
+  m._failed=false; m._err=''; m._pending=true; m.sentAt=Date.now();
+  _shouldScrollMsgList=true;
+  var req=hit.u.req||{};
+  if(req.conversationType==='family_teacher') _famSendGo(t, m, req); else _staffSendGo(t, m, req);
+}
+// Edit: its words and files back in the box, above anything written since, and it leaves the conversation.
+function unsentEdit(cid){
+  var t=_openThreadObj(); if(!t) return;
+  var m=(t.messages||[]).filter(function(x){ return x.clientMsgId===cid && x._failed; })[0]; if(!m) return;
+  t.messages=t.messages.filter(function(x){ return x!==m; });
+  // Reply needed comes back as it was at the press ([1.907]), or the next Send would end what was meant to stay open.
+  var req=((_unsentGet(cid)||{}).u||{}).req||{};
+  if(req.conversationType==='family_teacher' && req.endOnSend!==undefined) t.replyNeeded=!req.endOnSend;
+  _unsentDrop(cid);
+  var id=(t===ACTIVE_THREAD)?'family-composer':'staff-composer';
+  var box=document.getElementById(id), now=box?box.innerHTML:(t.draft||'');
+  var words=m.messageHtml||esc(m.messageText||'').replace(/\n/g,'<br>');
+  t.draft=String(_composerPlain(now)||'').trim()?words+'<br>'+now:words;
+  if(box) box.innerHTML=t.draft;
+  _draftKeep(t, t.draft);
+  var att=m.attachments||[];
+  if(att.length){
+    ATT_PENDING=ATT_PENDING.filter(function(x){ return !att.some(function(a){ return a.attachmentId===x.attachmentId; }); })
+      .concat(att.map(function(a){ return {tempId:'t'+a.attachmentId, fileName:a.fileName, mimeType:a.mimeType,
+        sizeBytes:a.sizeBytes, uploading:false, attachmentId:a.attachmentId, at:Date.now()}; }));
+    ATT_BUSY=0; _attKeep(ATT_OWNER);   // [1.904]
+  }
+  render();
+  var b2=document.getElementById(id); if(b2){ try{ b2.focus(); }catch(e){} }
+}
+// Under a message that did not go, in red: Not Delivered, the server's reason, Try Again and Edit.
+function _unsentLine(m){
+  if(!m || !m._failed) return '';
+  return '<div class="msg-notify-warn msg-unsent"><b>'+esc(TCH_COPY.notDelivered)+'</b>'+(m._err?'<span>'+esc(m._err)+'</span>':'')+
+    '<div class="unsent-acts"><button type="button" class="btn btn-s" onclick="unsentRetry('+jsq(m.clientMsgId)+')">'+esc(TCH_COPY.tryAgain)+'</button>'+
+    '<button type="button" class="btn btn-s" onclick="unsentEdit('+jsq(m.clientMsgId)+')">'+esc(TCH_COPY.unsentEdit)+'</button></div></div>';
+}
+// What a conversation shows, as one string: an answer that matches it changes nothing on screen, so it draws nothing.
+function _thrSig(t){ try{ return JSON.stringify([t&&t.messages||[], t&&t.scheduled||[]]); }catch(e){ return String(Math.random()); } }
+
 function sendFamilyMessage(sendAt){
   var t=ACTIVE_THREAD;
   var _el=document.getElementById('family-composer');
@@ -11753,7 +12203,7 @@ function sendFamilyMessage(sendAt){
     .map(function(x){ return {attachmentId:x.attachmentId, fileName:x.fileName,
                               mimeType:x.mimeType, sizeBytes:x.sizeBytes}; });
   var pending={
-    messageId:'', senderId:TEACHER_ID, senderName:TEACHER_NAME||'',
+    messageId:'', clientMsgId:clientMsgId, senderId:TEACHER_ID, senderName:TEACHER_NAME||'',
     messageText:text, messageHtml:html, sentAt:Date.now(), studentId:_stuId,
     attachments:_attRows, _pending:true
   };
@@ -11768,88 +12218,54 @@ function sendFamilyMessage(sendAt){
   _attKeep(ATT_OWNER);   // [1.904] — sent: nothing kept for this conversation any more
   TPL_USED=null; TPL_NAMING=false;   // [1.127] — sent, so there is nothing left to offer to save — sent, so the chips go with the draft
   _draftKeep(t, '');   // [1.336] — sent is not a draft any more
-  // Stops the 5s poll delivering this same message back before the server has
-  // confirmed it, which would show it twice.
-  // [1.523] — the ordinary send never set a busy state at all. `actStart('send')`
-  // existed only on the SCHEDULING path, so `actBusy('send')` was false the whole
-  // time an ordinary message was in flight: nothing said "Sending…", and Send was
-  // never disabled, which is why AC could press it twice. The server deduped, so
-  // no message was doubled — but the press was allowed, and he is right that it
-  // should not be.
-  // [1.536] — SCHEDULING is not sending, and this line said it was.
-  //
-  // AC, 10 September 2026: *"when I set a time for schedule send, the progress
-  // bar correctly shows up but incorrectly says 'Sending...' it should say the
-  // correct string we already decided on."*
-  //
-  // **My regression, from [1.523]/[1.533].** Scheduling goes through the same
-  // function with `sendAt` set, so the busy line added for an ordinary send
-  // claimed every scheduled one was going out now. **The right words already
-  // existed** — AC settled `Scheduling message…` and `Message scheduled to be
-  // sent` when [1.371] was built — so this is his copy being used where it
-  // belongs, not new copy.
-  // [1.915] — an ordinary send no longer holds Send: the message is on screen at once, and the next one can be written and
-  // sent straight away; they go to the server one after another, in the order sent (_seqRun below). AC, 23 October
-  // 2026: "Message loading and sending seem to take a little bit too long." Scheduling keeps its working line.
-  if(sendAt) actStart('send', TCH_COPY.schedulingMsg); else actClear('send');
-  t._sendInFlight=(Number(t._sendInFlight)||0)+1;   // a count now: the poll waits while any is on its way
+  var _endAsk=!t.replyNeeded; t.replyNeeded=false;   // [1.907] — unticked ends the conversation as it goes; the box starts unticked again
+  var _req={conversationType:'family_teacher', familyId:t.familyId, messageText:text, messageHtml:html, studentId:_stuId,
+            notifyParents:notifyParents, attachmentIds:_att, endOnSend:_endAsk};
   _shouldScrollMsgList=true;
+  // [1.1082] — sending now is _famSendGo: on screen at the press, everything it changes changed at the press, and the
+  // answer changes only the message, or marks it Not Delivered. What follows is scheduling, which keeps its working line.
+  if(!sendAt){ _famSendGo(t, pending, _req); return; }
+  // [1.523]/[1.536] — the working line, in AC's words for scheduling ([1.371]): *"Scheduling message…"*. Send is
+  // disabled while it shows, and every path out of the answer clears it ([1.539]).
+  actStart('send', TCH_COPY.schedulingMsg);
+  t._sendInFlight=(Number(t._sendInFlight)||0)+1;   // a count: the poll waits while any is on its way
   // [1.371] — and it does NOT stop the clock. A scheduled reply is not a
   // reply; the family is still waiting, and the row must go on saying so.
-  var _rowUndo=sendAt ? null : _setRowAnswered(t);   // [1.325] — the row stops owing a reply now
-  if(!sendAt && (t.replyNeeded || _openReviewMarks(t))) _setRowReopened(t, _rowUndo);   // [1.947] — what keeps it open on the server (_endsOnSend_)
+  var _rowUndo=null;
   render();
 
-  var _endAsk=!t.replyNeeded; t.replyNeeded=false;   // [1.907] — unticked ends the conversation as it goes; the box starts unticked again
   _seqRun('send:'+_sk, function(_done){   // [1.915] — one at a time per conversation, in the order sent
-  api({action:'sendMessage', data:{conversationType:'family_teacher', familyId:t.familyId, teacherId:TEACHER_ID, teacherToken:TOKEN, messageText:text, messageHtml:html, studentId:_stuId, notifyParents:notifyParents, clientMsgId:clientMsgId, attachmentIds:_att, sendAt:sendAt||'', endOnSend:_endAsk}}, function(e,r){ try{
+  api({action:'sendMessage', data:Object.assign({teacherId:TEACHER_ID, teacherToken:TOKEN, clientMsgId:clientMsgId, sendAt:sendAt}, _req)}, function(e,r){ try{
     // ── [1.539] — the busy state is RESOLVED FIRST, always ─────────────────
     //
     // AC, 10 September 2026: *"I can't send a message. I can schedule one, but
-    // clicking send doesn't do anything."*
-    //
-    // **My regression, from [1.523].** That item gave the send a busy state so
-    // Send could not be pressed twice, and `actBusy('send')` renders the button
-    // DISABLED. But the state was only ever cleared on SUCCESS:
-    //
-    //   • a FAILED send called no `actFail`, so it stayed 'working' for ever;
-    //   • and this guard returned early when the teacher had navigated away
-    //     mid-flight — which is AC's other report, switching tabs — leaving it
-    //     'working' with nobody to clear it.
-    //
-    // **Either one killed Send for the rest of the session**, silently, because
-    // a disabled button does nothing when pressed. Scheduling appeared to work
-    // because AC had not yet had a scheduled send fail.
-    //
-    // **So it resolves before anything else can return.** The rule this teaches:
-    // a state that disables a control must be cleared on EVERY path out,
-    // including the ones that give up.
+    // clicking send doesn't do anything."* `actBusy('send')` renders Send
+    // DISABLED, and it was only ever cleared on success, so a failed request or
+    // a teacher who had moved to another conversation killed Send for the rest
+    // of the session. **A state that disables a control must be cleared on
+    // EVERY path out, including the ones that give up.**
     var _failed=(e||!r||!r.ok), _here=!!(ACTIVE_THREAD && ACTIVE_THREAD.familyId===t.familyId);
     // [1.753] stage 4 — settled for THIS conversation before anything asks
-    // where the teacher is now: the words back in its saved draft, its row
-    // owing a reply again, and the id kept with the words.
+    // where the teacher is now: the words back in its saved draft, and the id
+    // kept with the words.
     if(_failed){
       var _keepBox=document.getElementById('family-composer'), _keepNow=_keepBox?_keepBox.innerHTML:'';   // [1.915]
       _draftKeep(t, String(_composerPlain(_keepNow)||'').trim()?html+'<br>'+_keepNow:html);
       t.replyNeeded=!_endAsk;   // [1.907] — the tick comes back with the words
-      _undoRowAnswered(_rowUndo);
       _sendFailed(_sk, clientMsgId, text, _attRows, (r&&r.error)||TCH_COPY.notSent);
-    } else { _sendSucceeded(_sk); if(r.ended) _convEndedOnSend(t.familyId, r);   // [1.907]
-      else if(!sendAt && !(r.message&&r.message.sendAt)) _setRowReopened(t, null); }   // [1.947] — the server kept it open, so it is out of Archived
+    } else _sendSucceeded(_sk);
     if(!_here){   // navigated away mid-flight
       actClear('send');   // [1.539] — Send is never left disabled; the note waits for this thread to reopen
       if(_failed) showMsg((r&&r.error)||'Could not send message.','e');
       return;
     }
     if(_failed){ SEND_RETRY[_sk].err=''; actFail('send', (r&&r.error)||TCH_COPY.notSent); }
-    else actDone('send', sendAt ? TCH_COPY.scheduledConfirm : TCH_COPY.sentOk);   // [1.536]
     t._sendInFlight=Math.max(0,(Number(t._sendInFlight)||0)-1);   // [1.915]
-    if(e||!r||!r.ok){
+    if(_failed){
       // Put it back where the teacher can see and retry it, rather than losing
-      // words they watched "send".
-      if(sendAt) t.scheduled=(t.scheduled||[]).filter(function(m){ return m!==pending; });
-      else t.messages=t.messages.filter(function(m){ return m!==pending; });
-      // [1.915] — Send no longer waits, so the box may already hold the next message: the failed words go back ABOVE it,
+      // words they watched "schedule".
+      t.scheduled=(t.scheduled||[]).filter(function(m){ return m!==pending; });
+      // [1.915] — the box may already hold the next message: the failed words go back ABOVE it,
       // and its files beside the new ones, never in place of them.
       var _boxEl=document.getElementById('family-composer'), _boxNow=_boxEl?_boxEl.innerHTML:(t.draft||'');
       var _boxHas=!!String(_composerPlain(_boxNow)||'').trim();
@@ -11860,15 +12276,10 @@ function sendFamilyMessage(sendAt){
       ATT_PENDING=ATT_PENDING.filter(function(x){ return !_attRows.some(function(a){ return a.attachmentId===x.attachmentId; }); }).concat(_attRows.map(function(a){ return {tempId:'t'+a.attachmentId, fileName:a.fileName,
         mimeType:a.mimeType, sizeBytes:a.sizeBytes, uploading:false, attachmentId:a.attachmentId, at:Date.now()}; }));
       ATT_BUSY=0; _attKeep(ATT_OWNER);   // [1.904]
-      // [1.753] — the saved draft and the answered mark were put back above,
-      // before the where-is-the-teacher check, so they hold either way.
       showMsg((r&&r.error)||'Could not send message.','e');
       render();
       return;
     }
-    // Reconciled in place from the server's own row, and deliberately NO
-    // render() on success: the message is already on screen exactly as it will
-    // stay, and re-rendering it is the flicker this exists to remove.
     pending._pending=false;
     if(r.message){
       pending.messageId=r.message.messageId||'';
@@ -11879,35 +12290,12 @@ function sendFamilyMessage(sendAt){
       if(r.message.attachments) pending.attachments=r.message.attachments;   // [1.277]
     }
     if(_schedReconcile(t, pending, sendAt, r, _rowUndo)) return;   // [1.782]
-    // [1.371] — the Scheduled count changed, and it is on the screen behind
-    // this thread. Refreshed here rather than on a poll, because the teacher
-    // has just this moment created the thing it counts.
-    if(sendAt){
-      // [1.404] — the act is confirmed here, on the server's answer, not when
-      // the button was pressed. A confirmation shown before the round trip is
-      // a promise rather than a fact.
-      // [1.462] — NO DUPLICATE BANNER. AC, 9 September 2026, one line: *"no
-      // duplicate banner."*
-      //
-      // The scheduled bubble already reads "Message scheduled. It will be sent on
-      // …" — his own wording from [1.415] — so a banner saying it again is two
-      // things saying one thing, which is [1.455] in a different place. He timed the
-      // gap between them at 5-8 seconds and it was confusing at any gap.
-      //
-      // **The WORKING state stays**: it explains the wait, and nothing else does.
-      // **The FAILED state stays**: it is the one a person must act on. Only the
-      // second confirmation goes.
-      actClear('send');
-      _schedInvalidate(); render(); return;
-    }
-    // [1.276] — ONE exception to the no-render rule above, and it is the whole
-    // reason the window is usable. Unsend cannot be drawn until the message has
-    // an id, and the id arrives here; without this the two words would not
-    // appear until the next poll, spending up to five seconds of a ten-second
-    // window. This is not [1.43]'s flicker — the thread is redrawn with exactly
-    // the same content plus two words, and the composer's caret survives a
-    // render ([1.332]).
-    if(_canAmendMsg(pending)) render();
+    // [1.404] — confirmed on the server's answer, not when the button was pressed.
+    // [1.462] — NO DUPLICATE BANNER (AC, 9 September 2026: *"no duplicate banner."*): the scheduled bubble already
+    // reads "Message scheduled. It will be sent on …", his wording from [1.415]. The WORKING state explains the wait
+    // and the FAILED state is the one a person must act on; only a second confirmation would be noise.
+    actClear('send');
+    _schedInvalidate(); render();
   } finally { _done(); } });
   });
 }
@@ -12467,15 +12855,20 @@ function openStaffThread(contactType, otherId, otherName, focusReview){
     return contactType==='admin' ? x.contactType==='admin' : x.teacherId===otherId; })[0]||{};
   var _knownEmpty=(_srow.hasMessages===false);
   // [1.336] — same rule on the staff side; it used to read draft:''.
-  ACTIVE_STAFF_THREAD = {contactType:contactType, otherId:otherId, otherName:otherName, messages:_had||[],
+  // [1.1082] — see openFamilyThread: from the copy without a wheel, asked quietly, drawn again only if it differs.
+  ACTIVE_STAFF_THREAD = {contactType:contactType, otherId:otherId, otherName:otherName,
+                         messages:_withUnsent(_had||[], contactType==='admin'?'admin:admin':'staff:'+otherId),
                          draft:_draftGet(contactType==='admin'?'admin':'staff', contactType==='admin'?'admin':otherId), sending:false,
-                         loading:!_had && !_knownEmpty, refreshing:!!_had || _knownEmpty};
+                         loading:!_had && !_knownEmpty, refreshing:false};
+  if(_had||_knownEmpty) _rowUnreadClear(reqData);   // [1.1082]
   _sendRestore(contactType==='admin'?'admin:admin':'staff:'+otherId);   // [1.753] stage 4
   _openPane('staff');    // [1.336] — one pane, one open thing
   _shouldScrollMsgList=true;
   render();
   api({action:'getConversation', data:reqData}, function(e,r){
     if(!ACTIVE_STAFF_THREAD || ACTIVE_STAFF_THREAD.otherId!==otherId) return; // navigated away before this resolved
+    var _was=_thrSig(ACTIVE_STAFF_THREAD), _drawn=ACTIVE_STAFF_THREAD.loading;   // [1.1082]
+    var _ids={}; (ACTIVE_STAFF_THREAD.messages||[]).forEach(function(m){ if(m.messageId) _ids[m.messageId]=true; });
     ACTIVE_STAFF_THREAD.loading=false; ACTIVE_STAFF_THREAD.refreshing=false;
     // [1.562] — in the thread's own header, where Refresh reports, rather than
     // in the corner. Loading and refreshing are the same area and the same
@@ -12486,7 +12879,10 @@ function openStaffThread(contactType, otherId, otherName, focusReview){
     THREAD_CACHE[_threadCacheKey(reqData)]=ACTIVE_STAFF_THREAD.messages;
     _applyPendingReviews(ACTIVE_STAFF_THREAD);   // [1.231]
     actClear('thread');   // [1.562] — a success clears the last failure rather than leaving it standing
-    _shouldScrollMsgList=true; render();
+    if(_drawn || _thrSig(ACTIVE_STAFF_THREAD)!==_was){   // [1.1082] — see openFamilyThread
+      if(_drawn || (ACTIVE_STAFF_THREAD.messages||[]).some(function(m){ return m.messageId && !_ids[m.messageId]; })) _shouldScrollMsgList=true;
+      render();
+    }
     _markThreadRead(reqData);   // [1.263] — after the thread is drawn, never before
   });
 }
@@ -12495,6 +12891,7 @@ function openStaffThread(contactType, otherId, otherName, focusReview){
 // The server's list wins for everything it knows; anything local it does not
 // know is kept, so a send cannot be wiped by the history landing after it.
 function _mergeLoaded(server, local){
+  local=_dropDelivered(local, server);   // [1.1082]
   var have={};
   (server||[]).forEach(function(m){ if(m.messageId) have[m.messageId]=true; });
   var keep=(local||[]).filter(function(m){ return !m._kc && (!m.messageId || !have[m.messageId]); });   // [1.1031] — the device's copy is replaced, not merged: a message unsent since must not stay
@@ -12513,7 +12910,7 @@ function refreshStaffThread(){
     if(!ACTIVE_STAFF_THREAD||ACTIVE_STAFF_THREAD.otherId!==t.otherId) return;
     ACTIVE_STAFF_THREAD.refreshing=false;
     if(e||!r||!r.ok){ actFail('thread',(r&&r.error)||TCH_COPY.refreshFailed); render(); return; }
-    ACTIVE_STAFF_THREAD.messages=r.messages||[];
+    ACTIVE_STAFF_THREAD.messages=(r.messages||[]).concat(_dropDelivered(ACTIVE_STAFF_THREAD.messages, r.messages).filter(_localOnly));   // [1.1082]
     ACTIVE_STAFF_THREAD.scheduled=_schedLive(r.scheduled); setTimeout(_schedClaimMissed,0);   /* [1.782] */   // [1.371] — see openFamilyThread
     THREAD_CACHE[_threadCacheKey(reqData)]=ACTIVE_STAFF_THREAD.messages;
     _applyPendingReviews(ACTIVE_STAFF_THREAD);   // [1.231]
@@ -18472,7 +18869,9 @@ var TCH_COPY={
   // added to CMP_COPY, because both objects are read by live code and a moved
   // string is a second silent hole waiting for the other caller.
   sending:'Sending\u2026',
-  sentOk:'Message sent',
+  // [1.1082] — *✓ Message sent* is gone: the message itself reads Sending… and then its time. Under one that did not
+  // go, iMessage's words.
+  notDelivered:'Not Delivered', tryAgain:'Try Again', unsentEdit:'Edit',
   sendLater:'Schedule Send',
   schedulePick:'Choose a date and time',
   // [1.415] — AC, 8 September 2026, final. "Save" was wrong twice over: it did
@@ -19898,6 +20297,7 @@ function _applyPoll(list, r){
   var gone={};
   ((r&&r.retracted)||[]).forEach(function(id){ if(id) gone[id]=true; });
   var out=[], at={}, added=0, changed=false;
+  var _kept=_dropDelivered(list, r&&r.messages); if(_kept.length!==(list||[]).length){ list=_kept; changed=true; }   // [1.1082]
   (list||[]).forEach(function(m){
     if(m.messageId && gone[m.messageId]){ changed=true; return; }
     if(m.messageId) at[m.messageId]=out.length;
@@ -20888,6 +21288,7 @@ function rMessageBubble(m, prev, next){
     '<div class="bubble-foot"><div class="bubble-time">'+_bubbleMeta(m)+_readMark(m, mine)+'</div>'+rMsgTools(m,mine)+'</div>'+   // [1.811]
     _ackLine(m, mine)+   // [1.934]
     rNotifyWarn(m)+
+    _unsentLine(m)+   // [1.1082]
     '</div></div>';
 }
 // [1.811] — an assignment's bubble opens Students at its lesson, the way the Scheduled list's Open in Students does.
@@ -20963,7 +21364,7 @@ function _readWho(){
 }
 function _bubbleMeta(m){
   var who=String(m.senderName||'').trim();
-  var when=fmtMsgTime(m.sentAt);
+  var when=(m._pending&&!m.sendAt)?TCH_COPY.sending:fmtMsgTime(m.sentAt);   // [1.1082] — on its way, where its time will be
   // ── [1.344] — one press wrote this, and seven others ──────────────────
   //
   // **Without it, a cancelled day reads as eight unexplained identical
@@ -21265,22 +21666,18 @@ function sendStaffMessage(sendAt){
   if(_attAnyUploading()){ actFail('send', TCH_COPY.sendBlockedUploading); render(); return; }
   actClear('send');
   var reqData = t.contactType==='admin'
-    ? {conversationType:'teacher_admin', teacherId:TEACHER_ID, teacherToken:TOKEN, messageText:text, messageHtml:html}
-    : {conversationType:'staff_staff', teacherId:TEACHER_ID, staffId2:t.otherId, teacherToken:TOKEN, messageText:text, messageHtml:html};
+    ? {conversationType:'teacher_admin', messageText:text, messageHtml:html}
+    : {conversationType:'staff_staff', staffId2:t.otherId, messageText:text, messageHtml:html};
   reqData.attachmentIds=_att;   // [1.277]
-  if(sendAt) reqData.sendAt=sendAt;   // [1.371]
-  // BACKLOG 1.158 — the sender's own per-message email override, read here
-  // and cleared below so the next message starts unchecked again.
-  // [1.531] — a teacher no longer sends this flag at all.
+  // BACKLOG 1.158 / [1.531] — a teacher no longer sends an email override at all.
   // Same optimistic path as sendFamilyMessage() above (BACKLOG 1.124 #2).
   var _sk=(t.contactType==='admin'?'admin:admin':'staff:'+t.otherId);   // [1.753] stage 4
   var clientMsgId=_sendIdFor(_sk, text);
-  reqData.clientMsgId=clientMsgId;
   var _attRows=ATT_PENDING.filter(function(x){ return x.attachmentId; })
     .map(function(x){ return {attachmentId:x.attachmentId, fileName:x.fileName,
                               mimeType:x.mimeType, sizeBytes:x.sizeBytes}; });
   var pending={
-    messageId:'', senderId:TEACHER_ID, senderName:TEACHER_NAME||'',
+    messageId:'', clientMsgId:clientMsgId, senderId:TEACHER_ID, senderName:TEACHER_NAME||'',
     messageText:text, messageHtml:html, sentAt:Date.now(),
     attachments:_attRows, _pending:true   // [1.277]
   };
@@ -21292,40 +21689,24 @@ function sendStaffMessage(sendAt){
   _attKeep(ATT_OWNER);   // [1.904] — sent: nothing kept for this conversation any more
   TPL_USED=null; TPL_NAMING=false;   // [1.127] — sent, so there is nothing left to offer to save
   _draftKeep(t, '');   // [1.336]
-  // [1.531] — nothing to reset; the flag is gone from this portal.
-  // [1.533] — the same busy state [1.523] gave the FAMILY send. This is the
-  // day's pattern in miniature: one mechanism, built for one of two twins.
-  // Nothing said "Sending…" here either, and Send was never disabled.
-  // [1.536] — SCHEDULING is not sending, and this line said it was.
-  //
-  // AC, 10 September 2026: *"when I set a time for schedule send, the progress
-  // bar correctly shows up but incorrectly says 'Sending...' it should say the
-  // correct string we already decided on."*
-  //
-  // **My regression, from [1.523]/[1.533].** Scheduling goes through the same
-  // function with `sendAt` set, so the busy line added for an ordinary send
-  // claimed every scheduled one was going out now. **The right words already
-  // existed** — AC settled `Scheduling message…` and `Message scheduled to be
-  // sent` when [1.371] was built — so this is his copy being used where it
-  // belongs, not new copy.
-  actStart('send', sendAt ? TCH_COPY.schedulingMsg : TCH_COPY.sending);
-  t._sendInFlight=true;
   _shouldScrollMsgList=true;
+  // [1.1082] — sending now: as sendFamilyMessage. It held Send with *Sending…* until the answer ([1.533]), which
+  // [1.915] had already taken off the family send; the message says it instead, and the next can be written at once.
+  if(!sendAt){ _staffSendGo(t, pending, reqData); return; }
+  // [1.536] — SCHEDULING says so, in AC's words ([1.371]): *"Scheduling message…"*.
+  actStart('send', TCH_COPY.schedulingMsg);
+  t._sendInFlight=(Number(t._sendInFlight)||0)+1;
   // [1.371] — a scheduled reply does not answer anybody yet.
-  var _rowUndo=sendAt ? null : _setRowAnswered(t);   // [1.325] — same rule on a staff row
-  if(!sendAt) _setRowReopened(t, _rowUndo);   // [1.947] — a staff message never ends its conversation, so it reopens one that was
+  var _rowUndo=null;
   render();
 
-  api({action:'sendMessage', data:reqData}, function(e,r){
-    // [1.539] — resolved FIRST, before the navigated-away guard can return.
-    // Same regression, same fix, same reason as the family send above: a state
-    // that disables a control must be cleared on every path out, including the
-    // ones that give up.
+  api({action:'sendMessage', data:Object.assign({teacherId:TEACHER_ID, teacherToken:TOKEN, clientMsgId:clientMsgId, sendAt:sendAt}, reqData)}, function(e,r){
+    // [1.539] — resolved FIRST, before the navigated-away guard can return: a state that disables a control must be
+    // cleared on every path out, including the ones that give up.
     var _failed=(e||!r||!r.ok), _here=!!(ACTIVE_STAFF_THREAD && ACTIVE_STAFF_THREAD.otherId===t.otherId);
     // [1.753] stage 4 — see sendFamilyMessage.
     if(_failed){
       _draftKeep(t, html);
-      _undoRowAnswered(_rowUndo);
       _sendFailed(_sk, clientMsgId, text, _attRows, (r&&r.error)||TCH_COPY.notSent);
     } else _sendSucceeded(_sk);
     if(!_here){
@@ -21334,16 +21715,13 @@ function sendStaffMessage(sendAt){
       return;
     }
     if(_failed){ SEND_RETRY[_sk].err=''; actFail('send', (r&&r.error)||TCH_COPY.notSent); }
-    else actDone('send', sendAt ? TCH_COPY.scheduledConfirm : TCH_COPY.sentOk);   // [1.536]/[1.533]
-    t._sendInFlight=false;
-    if(e||!r||!r.ok){
-      if(sendAt) t.scheduled=(t.scheduled||[]).filter(function(m){ return m!==pending; });
-      else t.messages=t.messages.filter(function(m){ return m!==pending; });
+    t._sendInFlight=Math.max(0,(Number(t._sendInFlight)||0)-1);
+    if(_failed){
+      t.scheduled=(t.scheduled||[]).filter(function(m){ return m!==pending; });
       t.draft=html;
       ATT_PENDING=_attRows.map(function(a){ return {tempId:'t'+a.attachmentId, fileName:a.fileName,   // [1.277]
         mimeType:a.mimeType, sizeBytes:a.sizeBytes, uploading:false, attachmentId:a.attachmentId, at:Date.now()}; });
       ATT_BUSY=0; _attKeep(ATT_OWNER);   // [1.904]
-      // [1.753] — draft and answered mark already put back above.
       showMsg((r&&r.error)||'Could not send message.','e');
       render();
       return;
@@ -21358,25 +21736,9 @@ function sendStaffMessage(sendAt){
       if(r.message.attachments) pending.attachments=r.message.attachments;   // [1.277]
     }
     if(_schedReconcile(t, pending, sendAt, r, _rowUndo)) return;   // [1.782]
-    if(sendAt){
-      // [1.404] — the act is confirmed here, on the server's answer, not when
-      // the button was pressed. A confirmation shown before the round trip is
-      // a promise rather than a fact.
-      // [1.462] — NO DUPLICATE BANNER. AC, 9 September 2026, one line: *"no
-      // duplicate banner."*
-      //
-      // The scheduled bubble already reads "Message scheduled. It will be sent on
-      // …" — his own wording from [1.415] — so a banner saying it again is two
-      // things saying one thing, which is [1.455] in a different place. He timed the
-      // gap between them at 5-8 seconds and it was confusing at any gap.
-      //
-      // **The WORKING state stays**: it explains the wait, and nothing else does.
-      // **The FAILED state stays**: it is the one a person must act on. Only the
-      // second confirmation goes.
-      actClear('send');
-      _schedInvalidate(); render(); return;
-    }   // [1.371]
-    if(_canAmendMsg(pending)) render();   // [1.276] — see sendFamilyMessage
+    // [1.404] — confirmed on the server's answer. [1.462] — no duplicate banner: the scheduled bubble says it.
+    actClear('send');
+    _schedInvalidate(); render();
   });
 }
 
@@ -21519,6 +21881,7 @@ function doSignOut(){
   _ktClearSession();
   // [1.336] — drafts are this teacher's unsent words on a shared machine.
   DRAFTS={}; try{ localStorage.removeItem('kl_teacher_drafts'); localStorage.removeItem('kl_teacher_draft_files'); }catch(e){}   // [1.904] — and the files kept with them
+  try{ localStorage.removeItem(_unsentStore()); }catch(e){} UNSENT={}; _unsentWho=null;   // [1.1082] — and the messages that did not go, like the drafts
   _msEditsForget();   // [1.1059] — and the lesson notes kept while being written
   // [1.465] — this teacher's shelves go with them off a shared machine, and so
   // does the panel's open state. The remembered FILTER stays: it is a tag

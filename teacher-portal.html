@@ -2970,13 +2970,27 @@ function _apiFetch(payload, cb){
   // the words it had taken out of the box were lost and Send stayed "Sending…" after
   // signing back in (found by the pre-launch audit, 7 October 2026).
   cb=function(e,r){ if(!e && _ktSessionGone(r)){ try{ _cb(e,r); }catch(x){} _ktToSignIn(); return; } _cb(e,r); };
-  fetch(GAS_URL, {
-    method:'POST',
-    headers:{'Content-Type':'text/plain;charset=utf-8'},
-    body: JSON.stringify(payload)
-  })
-  .then(function(res){ return res.json(); })
-  .then(function(r){ _apiAnswerOnce(cb, null, r); }, function(e){ _apiAnswerOnce(cb, e); });
+  var t0=Date.now();   // [1.1088] 3 — see _busyAgain
+  (function go(){
+    fetch(GAS_URL, {
+      method:'POST',
+      headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body: JSON.stringify(payload)
+    })
+    .then(function(res){ return res.json(); })
+    .then(function(r){ var w=_busyAgain(payload, r, t0); if(w){ setTimeout(go, w); return; } _apiAnswerOnce(cb, null, r); }, function(e){ _apiAnswerOnce(cb, e); });
+  })();
+}
+// [1.1088] 3 — a message, or a conversation marked read, that the server turned away as busy is sent again by itself.
+// AC, 7 December 2026: a send came back Not Delivered with "The tool is busy…", and Try Again and a reload failed the same
+// way for six minutes. A busy answer is given before anything is written (doPost and callApi refuse at the save lock),
+// so sending again cannot write twice. Again every two seconds until about 100 seconds have passed since the press; the
+// message reads Sending… the whole time, and only an answer that is still busy after that is shown as Not Delivered.
+// How long to wait before sending again: two seconds, or 0 to hand the answer over as it is.
+function _busyAgain(payload, r, t0){
+  var again={sendMessage:1,sendMessageMulti:1,markConversationRead:1};
+  if(!(payload && again[payload.action] && r && r.ok===false && r.busy)) return 0;
+  return Date.now()-t0<100000 ? 2000 : 0;
 }
 // ── [1.823] — a request is answered ONCE ────────────────────────────────
 // `.then(cb).catch(cb)` sent any error thrown INSIDE a reply's handler back into the same handler as a network

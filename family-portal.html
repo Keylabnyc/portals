@@ -1498,15 +1498,29 @@ function blankSlot(){ return {day:'',start:'',end:'',pref:'',source:''}; }
 // ============================================================
 // GAS_URL is set in the first script on the page, ahead of everything ([1.945]): the ✅ banner sends with it before
 // the rest of the page has arrived.
+// [1.1088] 3 — a message, or a conversation marked read, that the server turned away as busy is sent again by itself.
+// AC, 7 December 2026: a send came back Not Delivered with "The tool is busy…", and Try Again and a reload failed the same
+// way for six minutes. A busy answer is given before anything is written (doPost and callApi refuse at the save lock),
+// so sending again cannot write twice. Again every two seconds until about 100 seconds have passed since the press; the
+// message reads Sending… the whole time, and only an answer that is still busy after that is shown as Not Delivered.
+// How long to wait before sending again: two seconds, or 0 to hand the answer over as it is.
+function _busyAgain(payload, r, t0){
+  var again={sendMessage:1,sendMessageMulti:1,markConversationRead:1};
+  if(!(payload && again[payload.action] && r && r.ok===false && r.busy)) return 0;
+  return Date.now()-t0<100000 ? 2000 : 0;
+}
 function api(payload, cb){
-  fetch(GAS_URL, {
-    method:'POST',
-    headers:{'Content-Type':'text/plain;charset=utf-8'},
-    body: JSON.stringify(payload)
-  })
-  .then(function(res){ return res.json(); })
-  .then(function(r){ cb(null, r); })
-  .catch(function(e){ cb(e); });
+  var t0=Date.now();
+  (function go(){
+    fetch(GAS_URL, {
+      method:'POST',
+      headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body: JSON.stringify(payload)
+    })
+    .then(function(res){ return res.json(); })
+    .then(function(r){ var w=_busyAgain(payload, r, t0); if(w){ setTimeout(go, w); return; } cb(null, r); })
+    .catch(function(e){ cb(e); });
+  })();
 }
 function fapi(action, data, cb){
   api({action:action, data:Object.assign({familyToken:TOKEN}, data)}, cb);

@@ -6392,6 +6392,7 @@ function _msReport(a,qs){
 // ([1.802]). Drafts live on the server (ASSIGNMENT_DRAFTS).
 var MST_COPY={
   stAvail:'Status: Available',stAway:'Status: Away',                         // AC, 7 October
+  selfRelease:'Self-release',selfReleaseTip:'Self-release permission granted',   // [1.1094] PLACEHOLDER pill; the tip is admin's words
   stTitle:'Click to change',                                                 // PLACEHOLDER
   tabs:{students:'Students',messages:'Messages',library:'Library',trials:'Trials',guide:'Guide'},   // AC, 7 October
   drafts:'Drafts',sched:'Scheduled',                                         // AC, 7 October (Opus Schedule is OPUS_COPY.view)
@@ -6985,13 +6986,21 @@ function mstPill(st){
   if(!st)return '';
   return '<span class="mst-pill '+st+'">'+esc(st==='dr'?MST_COPY.pillDraft:st==='sc'?MST_COPY.pillSched:st==='sn'?MST_COPY.pillSending:MST_COPY.pillSent)+'</span>';
 }
+// ── [1.1094] — self-release on the list's cards ─────────────────────────────────────────────────────────────────────────
+// AC, 10 December 2026: *"in the teacher portal student list on the left, teachers should be able to see when a child is approved
+// for self release right on the small student summary list cards"*. The server decides it by admin's rule for its SR badge
+// (granted by the family, and the child 10 or over by the birthdate) and sends a yes or no with the list; this only draws it, green,
+// the shape of Trial beside it.
+function _srPill(s){
+  return s&&s.selfRelease===true?' <span class="tt-pill ok" title="'+esc(MST_COPY.selfReleaseTip)+'">'+esc(MST_COPY.selfRelease)+'</span>':'';
+}
 function mstRow(s){
   var id=s.studentId,trial=!s.day,date=mstLessonOf(s);
   var on=MST.view==='student'&&MS.cardStu===id;
   // [1.911] the birthday countdown beside the name; [1.912] the follow-up star beside the row, and its note on it while on
   return '<div class="mst-rowx"><button type="button" class="mst-row'+(on?' on':'')+'" onclick="mstOpen('+jsq(id)+')">'+
     '<span class="mst-t">'+esc(mstTime(mstTimeOf(s)))+'</span>'+
-    '<span class="mst-rm"><b>'+esc(_nameAge(s.studentName,s.age))+(trial?' <span class="tt-pill bad">'+esc(MS_COPY.trial)+'</span>':'')+_bdayPill(s)+'</b>'+
+    '<span class="mst-rm"><b>'+esc(_nameAge(s.studentName,s.age))+(trial?' <span class="tt-pill bad">'+esc(MS_COPY.trial)+'</span>':'')+_srPill(s)+_bdayPill(s)+'</b>'+
     '<span class="mst-sub">'+esc([s.instrument,s.duration?s.duration+' min':''].filter(Boolean).join(' · '))+'</span>'+
     (s._mv?'<span class="mst-sub mst-rowmv">'+esc(MST_COPY.movedFrom(mstLessonLine(s._mv.lessonDate,s._mvFrom)))+'</span>':'')+   // [1.1058]
     (s._mvTo?'<span class="mst-sub mst-rowmv">'+esc(MST_COPY.movedTo(mstLessonLine(s._mvTo.movedDate,s._mvTo.movedTime||s.time)))+'</span>':'')+

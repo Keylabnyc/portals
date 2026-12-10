@@ -2081,9 +2081,17 @@ mark.guide-hit{background:var(--bbg);color:inherit;border-radius:2px;padding:0 1
 .mst-row.on{background:#fff;border-color:#1a4fc4;box-shadow:inset 3px 0 0 #1a4fc4}
 .mst-t{flex:0 0 44px;font-weight:700;font-size:12.5px;font-variant-numeric:tabular-nums;color:var(--text2)}
 .mst-rm{flex:1;min-width:0}
-/* [1.915] — the newest message on its way; [1.916] — the box to tick before ending without replying */
+/* [1.915] — the newest message on its way */
 .msg-coming{font-size:12px;color:var(--text3);padding:6px 4px;text-align:right}
-.end-nr{display:flex;align-items:center;gap:6px;font-size:13px;margin-bottom:.55rem;cursor:pointer;text-transform:none;letter-spacing:0}
+/* [1.1095] — End Conversation's question, in a window in the middle of the screen over the dimmed page (rEndAsk). The
+   dim is the library window's; above it and its editor, so nothing can sit on top of the question. */
+.ask-scrim{position:fixed;inset:0;background:rgba(0,0,0,.42);z-index:80}
+.ask-modal{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:min(420px,92vw);box-sizing:border-box;
+  background:var(--bg2);border:1px solid var(--border3);border-radius:var(--rl);padding:18px 18px 16px;
+  box-shadow:0 18px 40px rgba(0,0,0,.35);z-index:81}
+.ask-q{font-size:15px;font-weight:600;line-height:1.4;color:var(--text);margin-bottom:16px}
+.ask-btns{display:flex;gap:8px;justify-content:flex-end}
+.ask-btns .btn{width:auto}   /* each its own width, on the right, as a confirm window's buttons are (.btn fills its row) */
 /* [1.912] — the follow-up star beside each row, admin's .fu (amber when on); its note on the row while it is on */
 .mst-rowx{display:flex;align-items:stretch;gap:4px;margin-bottom:6px}.mst-rowx .mst-row{margin-bottom:0;flex:1 1 auto;min-width:0}
 .fu{font-size:11px;cursor:pointer;background:none;border:1px solid transparent;padding:2px 5px;border-radius:4px;color:var(--text4);font-family:"Inter",sans-serif}
@@ -3588,6 +3596,8 @@ function render(){
 // End Conversation's two questions were never given one. So it is done here, once, for every box marked data-under: the
 // first redraw that shows one not shown by the redraw before scrolls it into view, by the least needed (nothing moves
 // when it is already in view). A redraw that keeps it open (the poll) moves nothing. A box added later needs only the mark.
+// [1.1095] — End Conversation's two questions are no longer boxes under the row: they open in a window in the middle of
+// the screen (rEndAsk), which needs no scrolling. Schedule Send's panel is the box marked now.
 var _underSeen={};
 function _underIntoView(){
   var els=document.querySelectorAll('[data-under]'), now={}, fresh=null;
@@ -3762,13 +3772,14 @@ function _libOverlaySync(){
   var m=ov.querySelector('.lib-modal');
   var top=m?m.scrollTop:0;
   var want=(PAGE==='boot'||PAGE==='login'||PAGE==='forgotpw'||PAGE==='setpw')
-    ? '' : rLibraryOverlay()+rLibEditOverlay();
+    ? '' : rLibraryOverlay()+rLibEditOverlay()+rEndAsk();   // [1.1095] — End Conversation's question, over the page
   // [1.822] — compared with what was last DRAWN. The browser's own copy never matches a fresh one (it writes
   // &#215; back as ×), so this rebuilt the Edit box on every render, under the teacher's typing.
   if(ov._klDrawn===want) return;
   var _typ=_typingNote(ov, true);
   ov.innerHTML=want; ov._klDrawn=want;
   _typingPutBack(ov, _typ);
+  _endAskFocus(ov);   // [1.1095]
   if(top){
     var m2=ov.querySelector('.lib-modal');
     if(m2) m2.scrollTop=top;
@@ -4693,8 +4704,8 @@ var GUIDE_COPY={
       ]},
       {n:'End Conversation', k:'archive archived close resolve resolved done finish no reply needed',
        q:'Click {{End Conversation}} to close a resolved conversation. It moves to {{Archived Conversations}}.', m:[   // [1.1069]
-        // [1.916] — PLACEHOLDER sentence for AC to read.
-        'Use it when a conversation is resolved or a message needs no reply. Ending it stops the reply clock and the reminders. If the family is waiting for a reply, tick {{End without replying}} first, for a conversation settled another way, such as in person. Admin can see it ended without a reply.',
+        // [1.916] — PLACEHOLDER sentence for AC to read. [1.1095] — the tick became a confirm window; its sentence with it.
+        'Use it when a conversation is resolved or a message needs no reply. Ending it stops the reply clock and the reminders. If the family is waiting for a reply, you are asked to confirm. Click {{End Conversation}} to end it without a reply, for example when it was settled in person. Admin can see it ended without a reply.',
         'If you have messages saved for review, you will be asked to clear them first. Click {{Proceed}} to clear them and end it.',
         // [1.960] — only the conversation with Admin ([1.947]). PLACEHOLDER sentences for AC to read.
         // [1.1069] — "In your conversation with Admin, End Conversation is beside Send" came off: it is beside Send everywhere now.
@@ -11348,36 +11359,8 @@ function rFamilyThread(){
   // not handing over: the conversation still ages against this teacher until
   // one of them answers, and a note saying what is needed is required, so a
   // forward is a question rather than a task passed along.
-  // [1.233] — AC's dialog, in the same inline shape the Ask Admin panel uses,
-  // so a decision is made where the button is rather than in a browser popup
-  // that says nothing about this thread.
-  if(t.closeReviewOpen){
-    h+='<div class="fwd-box" data-under="close-review">'+   // [1.1068] — brought into view as it opens (_underIntoView)
-       '<div style="margin-bottom:.55rem">'+esc(TCH_COPY.closeNeedsReview)+'</div>'+
-       '<div style="display:flex;gap:8px;justify-content:flex-end">'+
-         '<button class="btn btn-s" onclick="cancelCloseReview()">'+esc(TCH_COPY.cancel)+'</button>'+
-         (t.closing
-           ? '<button class="btn btn-p" disabled><span class="spin">↻</span></button>'
-           : '<button class="btn btn-p" onclick="clearAndClose()">'+esc(TCH_COPY.clearAndClose)+'</button>')+
-       '</div>'+rAct('close')+'</div>';   // [1.947] — why clearing failed, under Proceed
-  }
-  // [1.438] — the same inline shape, for the case AC named: ending a
-  // conversation a family is still waiting on. In the thread, where the
-  // messages that are unanswered are on screen behind it.
-  // [1.916] — AC, 23 October 2026: "the teacher should have to select a checkbox to end without replying. This would be
-  // useful for a situation where a teacher talk to a parent at the studio and resolved everything". So the question is a
-  // box to tick: End it does nothing until End without replying is ticked.
-  if(t.closeUnansweredAsk){
-    h+='<div class="fwd-box" data-under="close-ask">'+   // [1.1068] — brought into view as it opens (_underIntoView)
-       '<label class="end-nr"><input type="checkbox"'+(t.closeNoReplyTick?' checked':'')+(t.closing?' disabled':'')+
-         ' onclick="if(ACTIVE_THREAD){ACTIVE_THREAD.closeNoReplyTick=this.checked;render();}"> '+esc(TCH_COPY.endNoReply)+'</label>'+
-       '<div style="display:flex;gap:8px;justify-content:flex-end">'+
-         '<button class="btn btn-s" onclick="cancelCloseUnanswered()">'+esc(TCH_COPY.closeUnansweredBack)+'</button>'+
-         (t.closing
-           ? '<button class="btn btn-p" disabled><span class="spin">↻</span></button>'
-           : '<button class="btn btn-p"'+(t.closeNoReplyTick?'':' disabled')+' onclick="confirmCloseUnanswered()">'+esc(TCH_COPY.closeUnansweredGo)+'</button>')+
-       '</div></div>';
-  }
+  // [1.233]/[1.438] — End Conversation's two questions used to open here, under the button row. [1.1095] — they open in
+  // a window of their own now (rEndAsk), in the middle of the screen, so nothing is drawn for them in the thread.
   // [1.359] — the forward panel is gone. Ask Admin opens the teacher's own
   // thread with the office; there is nothing to fill in here first.
   return h;
@@ -11672,15 +11655,60 @@ function closeConversation(){
 function cancelCloseUnanswered(){
   var t=ACTIVE_THREAD||ACTIVE_STAFF_THREAD;
   if(!t) return;
-  t.closeUnansweredAsk=false; t.closeNoReplyTick=false; render();
+  t.closeUnansweredAsk=false; render();
 }
+// [1.1095] — the window's End Conversation is the confirm step: one click. ~~[1.916]: only once End without replying
+// is ticked~~ — the tick came out with the box it was in, on AC's "offer the option as a confirm step".
 function confirmCloseUnanswered(){
   var t=ACTIVE_THREAD||ACTIVE_STAFF_THREAD;
-  if(!t) return;
-  if(!t.closeNoReplyTick) return;   // [1.916] — only once End without replying is ticked
-  t.closeUnansweredAsk=false; t.closeNoReplyTick=false; t.closeUnansweredOk=true;
+  if(!t||t.closing) return;
+  t.closeUnansweredAsk=false; t.closeUnansweredOk=true;
   _doCloseConversation(t);
 }
+// ── [1.1095] — End Conversation asks in a window of its own, as other programs do ────────────────────────────────────
+// AC, 10 December 2026, ending a conversation whose parent had written a last "Thank you": the question End Conversation
+// opened ([1.438], with [1.916]'s tick) sat under the button row at the bottom edge of the pane, where he took it for
+// nothing having happened. *"it should be located in a different more intuitive easy to see spot"*, then *"Why not just
+// behave like other programs and offer the option as a confirm step when clicking end conversation?"*, and *"Yes, build
+// it"*; of the buttons, *"just say 'cancel'"*. So both of End Conversation's questions, a reply still owed and messages
+// saved for review ([1.327]), open here: in the middle of the screen over the dimmed page, the question and two buttons,
+// Cancel and the one that does it. Cancel, a click on the dimmed page and Escape all go back. The button that does it
+// has the keyboard, so Return answers as it does in a Mac or Windows confirm.
+// Drawn in the overlay container beside the library's windows (_libOverlaySync), so it is on screen whatever the pane's
+// scroll, and redrawn by any redraw, the background ones included: Proceed's answer opens the second question from one.
+function rEndAsk(){
+  if(PAGE!=='home' || (HOME_TAB!=='family' && HOME_TAB!=='staff')) return '';
+  var t=ACTIVE_THREAD||ACTIVE_STAFF_THREAD;
+  if(!t) return '';
+  var review=!!t.closeReviewOpen;
+  if(!review && !(t===ACTIVE_THREAD && t.closeUnansweredAsk)) return '';
+  var back=review ? 'cancelCloseReview()' : 'cancelCloseUnanswered()';
+  return '<div class="ask-scrim" onclick="'+back+'"></div>'+
+    '<div class="ask-modal" role="alertdialog" aria-modal="true" aria-labelledby="end-ask-q" data-end-ask="'+(review?'review':'reply')+'">'+
+      '<div class="ask-q" id="end-ask-q">'+esc(review ? TCH_COPY.closeNeedsReview : TCH_COPY.closeUnansweredAsk)+'</div>'+
+      '<div class="ask-btns">'+
+        '<button type="button" class="btn btn-s" onclick="'+back+'">'+esc(TCH_COPY.cancel)+'</button>'+
+        (t.closing
+          ? '<button type="button" class="btn btn-p" disabled><span class="spin">↻</span></button>'
+          : '<button type="button" class="btn btn-p ask-go" onclick="'+(review?'clearAndClose()':'confirmCloseUnanswered()')+'">'+
+              esc(review ? TCH_COPY.clearAndClose : TCH_COPY.closeConversation)+'</button>')+
+      '</div>'+(review ? rAct('close') : '')+   // [1.947] — why clearing failed, under Proceed
+    '</div>';
+}
+// The question on screen last time the overlay was drawn, so its button takes the keyboard once, as it opens.
+var _endAskShown='';
+function _endAskFocus(ov){
+  var box=ov.querySelector('[data-end-ask]'), k=box ? box.getAttribute('data-end-ask') : '';
+  if(k && k!==_endAskShown){ var go=box.querySelector('.ask-go'); if(go) _focusNoScroll(go); }
+  _endAskShown=k;
+}
+function _endAskKey(ev){
+  if(ev.key!=='Escape') return;
+  var t=ACTIVE_THREAD||ACTIVE_STAFF_THREAD;
+  if(!t || !document.querySelector('[data-end-ask]')) return;
+  if(t.closeReviewOpen) cancelCloseReview(); else cancelCloseUnanswered();
+}
+document.addEventListener('keydown', _endAskKey);
 // Clear & close: one action, in that order. Closing first and clearing after
 // would leave a thread closed with marks still on it if the second call
 // failed, which is the state the whole item exists to prevent.
@@ -13023,19 +13051,8 @@ function rStaffThread(){
   // box, where the family portal draws it, in the same red.
   var _sRow=(THREADS.list||[]).filter(function(x){ return x.kind==='staff' && x.id===t.otherId; })[0];
   if(t.contactType!=='admin' && _sRow && _sRow.teacherAway && _sRow.teacherAwayMessage) h+='<div class="away-note">'+esc(_sRow.teacherAwayMessage)+'</div>';
-  // [1.233] — the same dialog as the family thread. A staff conversation can
-  // hold review marks too, and closing one with marks outstanding is the same
-  // mistake wherever it happens.
-  if(t.closeReviewOpen){
-    h+='<div class="fwd-box" data-under="close-review">'+   // [1.1068] — brought into view as it opens (_underIntoView)
-       '<div style="margin-bottom:.55rem">'+esc(TCH_COPY.closeNeedsReview)+'</div>'+
-       '<div style="display:flex;gap:8px;justify-content:flex-end">'+
-         '<button class="btn btn-s" onclick="cancelCloseReview()">'+esc(TCH_COPY.cancel)+'</button>'+
-         (t.closing
-           ? '<button class="btn btn-p" disabled><span class="spin">↻</span></button>'
-           : '<button class="btn btn-p" onclick="clearAndClose()">'+esc(TCH_COPY.clearAndClose)+'</button>')+
-       '</div>'+rAct('close')+'</div>';   // [1.947] — why clearing failed, under Proceed
-  }
+  // [1.233] — the same question as the family thread: a staff conversation can hold review marks too, and closing one
+  // with marks outstanding is the same mistake wherever it happens. [1.1095] — asked in the same window (rEndAsk).
   return h;
 }
 
@@ -18815,12 +18832,13 @@ var TCH_COPY={
   // [1.454] — PLACEHOLDER, flagged. Shown beside Send when a merge tag could
   // not be filled in, which in practice means no child has been picked.
   tagUnfilled:'Pick which child this is about \u2014 {tags} could not be filled in',
-  closeUnansweredAsk:'End conversation without a reply?',   // ~~the question~~ — [1.916] a box to tick now (endNoReply)
-  endNoReply:'End without replying',   // [1.916] — AC's words, 23 October 2026 ("a checkbox to end without replying")
+  // [1.438] AC's question, 8 September 2026. [1.1095] — asked again, in a window, with Cancel and End Conversation
+  // (closeConversation) under it: AC, 10 December, "Yes, build it", and of the buttons "just say 'cancel'". ~~[1.916]'s
+  // endNoReply ('End without replying'), closeUnansweredGo ('End it') and closeUnansweredBack ('Go back')~~ went with
+  // the box they were in.
+  closeUnansweredAsk:'End conversation without a reply?',
   comingFrom:function(n){return 'Loading '+n+'\u2019s new message\u2026';},   // [1.915] PLACEHOLDER
   comingNew:'Loading the newest messages\u2026',   // [1.915] PLACEHOLDER
-  closeUnansweredGo:'End it',
-  closeUnansweredBack:'Go back',
   // AC's own wording, 8 September 2026, for the gated Send.
   sendBlockedUploading:'Your file is uploading\u2026',
   awayOnDone:'You\u2019re set to away. Families will see the away message',

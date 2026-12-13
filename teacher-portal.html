@@ -2441,11 +2441,9 @@ select.cmp-lsel{font:inherit;font-size:13.5px;font-weight:700;padding:6px 8px;bo
 .sp-unfin{margin:0 0 .6rem;font-size:14px;color:var(--red)}
 .sp-note{resize:vertical;width:100%;margin-top:.5rem;font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--border2);border-radius:var(--r);box-sizing:border-box}
 .sp-save{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:.9rem}.sp-save .btn{width:auto}
-.sp-rec-hd{display:flex;align-items:center;gap:8px;font-size:15px}.sp-rt{margin-left:auto;font-variant-numeric:tabular-nums}
-.sp-dot{width:10px;height:10px;border-radius:50%;background:var(--red);display:inline-block}
-.sp-lvlbar{height:8px;border-radius:4px;background:var(--border2);overflow:hidden;margin:.75rem 0}
-.sp-lvlbar>span{display:block;height:100%;width:0;background:#1a4fc4;transition:width .08s linear}
-.sp-stop{width:100%}
+.sp-taken .btn{width:auto}.sp-rl-stu .sp-taken{padding:4px 0 0 26px}.sp-rl-stu .sp-taken .sp-err{display:inline;padding:0}   /* [1.1098] the same-title question */
+.sp-sf{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 .5rem}.sp-sf .sp-in{flex:1 1 140px;min-width:0;width:auto}.sp-sf #sp-sf-q{flex:1 1 100%}   /* [1.1098] Sent's search */
+.sp-none{font-size:13px;color:var(--text3);padding:.25rem 0}
 /* [1.1084] the card's Title and Date, Saved as, a picked student's ×, and Sent one line a submission */
 .sp-td{display:flex;gap:10px;flex-wrap:wrap}.sp-fld{flex:1 1 200px;min-width:0;display:block}.sp-fld-d{flex:0 1 170px}
 .sp-in{display:block;width:100%;box-sizing:border-box;margin-top:.35rem;font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--border2);border-radius:var(--r);background:#fff;color:var(--text)}
@@ -2456,6 +2454,24 @@ select.cmp-lsel{font:inherit;font-size:13.5px;font-weight:700;padding:6px 8px;bo
 .sp-line-hd{display:flex;align-items:flex-start;gap:8px;font-size:13.5px}.sp-line-t{flex:1 1 auto;min-width:0;padding-top:4px}
 .sp-acts{display:flex;gap:6px;flex:0 0 auto}.sp-acts .btn{width:auto;padding:6px 10px;font-size:12px}
 .sp-line .sp-subnote{margin:.2rem 0 0}.sp-line .sp-ask{margin-top:.4rem}
+/* [1.1097] the time a submission was sent, the formats taken, the recital's songs on the card, and the virtual recital's list */
+.sp-when{font-size:12.5px;color:var(--text4);margin-top:.2rem}
+.sp-songs{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:.5rem}.sp-songs-l{font-size:12.5px;color:var(--text4)}
+.sp-rl-hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:14px;font-weight:600}
+.sp-rl-n{font-size:12.5px;font-weight:400;color:var(--text3)}
+.sp-rl-stu{padding:10px 0;border-top:1px solid var(--border2)}
+.sp-rl-who{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer;text-transform:none;letter-spacing:normal;color:var(--text)}   /* not the page-wide label{} caption style */.sp-rl-who input{width:18px;height:18px;margin:0;flex:0 0 auto}
+.sp-rl-out .sp-rl-who b{color:var(--text4);font-weight:600}
+.sp-rl-song{font-size:13.5px;padding:6px 0 0 26px}
+.sp-rl-line{display:flex;align-items:center;gap:8px}
+.sp-rl-t{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}.sp-rl-c{color:var(--text3)}
+.sp-rl-ok{display:block;color:var(--green);font-size:12.5px}.sp-rl-no{display:block;color:var(--text4);font-size:12.5px}   /* [1.1098] Sent by …, under the song */
+.sp-rl-ed{width:auto;padding:4px 9px;font-size:12px;flex:0 0 auto}
+.sp-rl-x{border:0;background:none;color:var(--text4);font-size:17px;line-height:1;padding:2px 6px;cursor:pointer;width:auto}
+.sp-rl-none{font-size:13px;color:var(--text4);padding:4px 0 0 26px}
+.sp-rl-add{display:flex;gap:8px;padding:6px 0 0 26px;flex-wrap:wrap}.sp-rl-add .sp-in{margin-top:0;flex:1 1 130px;min-width:0}   /* [1.1098] title and composer */
+.sp-rl-add .btn{width:auto;padding:6px 10px;font-size:12px;flex:0 0 auto}
+.sp-rl-stu .sp-err{display:block;font-size:13px;padding:4px 0 0 26px}
 @media(max-width:560px){.sp-other,.sp-note,.sp-in{font-size:16px}}
 </style>
 </head>
@@ -3030,7 +3046,8 @@ var KL_CHANGES={
   saveTeacherTemplates:'tpl',
   teacherSubmitTrialReport:'trl', teacherSaveTrialReport:'trl', teacherArchiveTrial:'trl',
   teacherSocialPiece:'soc', teacherSocialDelete:'soc',   // [1.1013] — a file's last piece adds it to the list
-  teacherSocialDetails:'soc'   // [1.1026] — who, where and what, for a teacher's files
+  teacherSocialDetails:'soc',   // [1.1026] — who, where and what, for a teacher's files
+  teacherRecitalSave:'soc'   // [1.1097] — a student's songs on the virtual recital's list
 };
 var KL_LISTS={teacherMyStudents:'stu', teacherStudentCard:'stu', teacherDayMaterials:'stu', getTeacherThreads:'thr', getThreadBundle:'thr',
   getScheduledMessages:'sch', teacherGetSettings:'set', getLibrary:'lib', getTags:'lib', getTeacherLinks:'lib',
@@ -4836,31 +4853,43 @@ var GUIDE_COPY={
     // [1.1029] — AC, 17 November 2026: "rewrite the photos tab for teachers". The tab had no section here; this one follows
     // it top to bottom, each row named as its button or label shows, every {{label}} one the tab draws (a check holds it).
     {id:'social', h:'Social media', topics:[
-      {n:'Take photo or video', k:'camera picture photo video film social media instagram upload',
-       q:'Click {{Take photo or video}} to open your camera. The photo or video is added to a {{New submission}}. Nothing is sent until you click {{Send}}.'},   // [1.1084]
-      {n:'Record audio', k:'record recording audio sound microphone mic voice social media',
-       q:'Click {{Record audio}} and allow microphone access. Click {{Stop}} when you are done, then {{Play}} to listen, {{Add}} to add it to your submission, or {{Discard}} to delete it.', m:[
-        'Recording stops after 30 minutes, or if the screen locks or you leave the page. What was recorded is kept.'
-      ]},
-      {n:'Choose files', k:'upload choose pick gallery camera roll existing photo video audio size limit social media document pdf',
-       q:'Click {{Choose files}} to add photos, videos or audio already on your device. You can select several at once. Files can be up to 2 GB.', m:[
+      // [1.1097] — AC, 12 December 2026: the buttons *"take a photo or video, or upload with a list of the file formats accepted
+      // here"*; Record audio gone (*"Most teachers won't record audio with this app, and instead will record with their own app
+      // and upload"*); 1 GB. Every line here written for his read.
+      {n:'Take a photo or video', k:'camera picture photo video film social media instagram upload',
+       q:'Click {{Take a photo or video}} to open your camera. The photo or video is added to a {{New submission}}. Nothing is uploaded until you click {{Send}}.'},
+      {n:'Upload', k:'upload choose pick gallery camera roll existing photo video audio recording size limit formats social media document pdf',
+       q:'Click {{Upload}} to add photos, videos or audio already on your device. You can select several at once. The formats taken are listed under the buttons, and files can be up to 1 GB.', m:[
+        'To send audio, record it with your phone’s own recording app, then click {{Upload}}.',
         'Documents are not sent here. To send a document, or any file to a family or admin, use {{Messages}}.'   // [1.1084] AC
       ]},
       // [1.1084] — AC, 4 December 2026: a student, a category and a title required; each file named for the child, the title and
       // the date; No child for files of no one child; nothing sent until the teacher confirms.
-      {n:'New submission', k:'details student who where what event lesson category note context group no child title song exercise date name rename file name saved as send cancel confirm required',
-       q:'Under {{New submission}}, select the students in it under {{Students}}, add a {{Title}}, check the {{Date}}, select a lesson or event under {{From}} and a {{Category}}, add a note for admin, then click {{Send}}.', m:[
-        'Your files start uploading while you fill this in, but nothing is sent until you click {{Send}}. Click {{Cancel}} to send nothing.',
+      {n:'New submission', k:'details student who where what event lesson category note context group no child title song exercise date name rename file name saved as send cancel confirm required performance lesson video photo audio',
+       q:'Under {{New submission}}, select the students in it under {{Students}}, check the {{Date}}, add a note for admin, then click {{Send}}. For a video, also select a {{Category}} and add a {{Title}}; for audio, add a {{Title}}. For a performance or audio, add the {{Composer}}. Photos need only the student and the note.', m:[
+        'Nothing is uploaded until you click {{Send}}. Then keep this page open until each file is listed under {{Sent}}. Click {{Cancel}} to send nothing.',
+        'If a file says it was already sent, click {{Remove}} unless you mean to send it again.',
         'Choose {{Add a student}} to select a student. Students with a lesson on the date shown are listed first, then all your students. The student whose lesson is on now is already selected and marked {{Lesson now}}.',
         'Select {{No child}} for files that are not of one particular child, like a band performance or a tutorial.',
         'Each file is saved under the students’ names, the title and the date, as shown under {{Saved as:}}. The title is filled in when the file already has a name of its own.',
         'The date is filled in from the file when your phone gives one, or from the event. Check it before you click {{Send}}.',
         'The note is required. Tell admin what the files show and anything they should know.',
-        'An event is listed under {{From}} from a week before its date until a month after.',
+        'When admin has opened an event to teachers, choose it or {{Lesson}} under {{From}}.',   // [1.1098] PLACEHOLDER: admin's tick, not the date
         'Your last choices are kept for the rest of the day.'
       ]},
-      {n:'Sent', k:'sent sending history list edit change delete remove details try again failed not sent keep open',
-       q:'Files you sent in the last 30 days are listed under {{Sent}}, one line for each submission. Click {{Edit}} to change the details or remove a file, or {{Delete}} to delete the whole submission.', m:[
+      // [1.1097] — AC, 12 December 2026: the virtual recital's list, the song titles for each child before the videos
+      // [1.1098] — AC, 13 December 2026: the composer with each song, songs edited after adding, a video sent before its song is listed
+      // [1.1098] — and a title already on the list asked about: Overwrite, Save as new, Cancel (AC, 13 December 2026)
+      {n:'Add a song', k:'virtual recital list songs song titles composer edit correct opt out untick december march performance video checklist program same title already overwrite save as new duplicate',
+       q:'When admin opens a virtual recital, its list is on this tab under the recital’s name: every one of your students, with the date its videos are due. Untick a student who is not taking part. Add each student’s songs with their composers under {{Add a song}}, or send the video with its title and composer and the song is added for you.', m:[
+        'Send each song as its own video with the category {{Virtual Recital Performance}}. Choose its title from the student’s songs, or type a new title and composer.',
+        'Click {{Edit}} beside a song to correct its title or composer. Its video is corrected with it.',
+        'Each song says who sent its video and when, or {{No video yet}}.',
+        'If the student already has a song with that title, click {{Overwrite}} to replace it, {{Save as new}} to give this one another title, or {{Cancel}}. No video is deleted.'
+      ]},
+      // [1.1098] — everything sent, with a search and filters (AC: *"basic searching functions like student, event type, date"*)
+      {n:'Sent', k:'sent sending history list edit change delete remove details try again failed not sent keep open time search find filter student event type month',
+       q:'Everything you have sent is listed under {{Sent}}, one line for each submission, with the date and time it was sent. Search by title, composer or note, or narrow the list by student, event or lesson, type or month. Click {{Edit}} to change the details or remove a file, or {{Delete}} to delete the whole submission.', m:[
         'Keep this page open until every file is sent. If a file says {{Not sent}}, click {{Try again}}.'
       ]}
     ]}
@@ -5160,24 +5189,31 @@ var TT={showArch:false,asked:false,loading:false,data:null,guideOpen:false,ans:{
 // optional note), Slack ("Files can be up to 1 GB"), Google Forms ("no longer accepting responses"). The card's labels are
 // Students, From and Category (they were Who, Where and What, the build's words, not AC's); "You sent" is "Sent", beside
 // "Sending". The tab's name and Record audio are AC's own words. {{Label}} in a step is drawn as the Guide draws it, and
-// each one must be a label on this tab (a check holds that). The four Category choices are the server's (SOCIAL_TAGS_).
+// each one must be a label on this tab (a check holds that). The Category choices are the server's (SOCIAL_TAGS_).
+// [1.1097] — AC, 12 December 2026: nothing uploads until Send (*"Files should NOT upload immediately after selecting"*); a
+// category only for a video, a title for a video or audio, the student and a note for photos; *Take a photo or video* and
+// *Upload* with the formats listed; no Record audio; 1 GB; a file sent twice said so; the sent time; the recital's list.
 var SP_COPY={   // teacher-facing — [1.1029], written for AC's read; [1.1084] the confirm step, the title, the date and No child
   tab:'Social media',   // AC, 16 November 2026
   intro:'Send photos, videos and audio from lessons and studio events for Keylab’s social media. Files are saved to the studio’s Google Drive, not your own, and only you and admin can see them.',
-  // [1.1084] — AC, 4 December 2026: nothing is sent until the teacher confirms ("There is also no confirm step to upload").
-  steps:['Click {{Take photo or video}}, {{Record audio}} or {{Choose files}}.',
-    'Under {{New submission}}, select the students in it or {{No child}}, add a {{Title}}, check the {{Date}}, select {{From}} and a {{Category}}, and add a note for admin.',
-    'Click {{Send}}, then keep this page open until each file is listed under {{Sent}}.'],
+  steps:['Click {{Take a photo or video}} or {{Upload}}.',
+    'Under {{New submission}}, select the students in it or {{No child}}, check the {{Date}} and add a note for admin. For a video, also select a {{Category}} and add a {{Title}}; for audio, add a {{Title}}. For a performance or audio, add the {{Composer}}.',   // [1.1098] PLACEHOLDER
+    'Click {{Send}}. Files upload after you click it: keep this page open until each one is listed under {{Sent}}.'],
   // [1.1084] — AC, 4 December 2026: the tab "notes that they don't send documents here".
   other:'Photos, videos and audio only. To send a document, or any file to a family or admin, use {{Messages}}.',
   loadFailed:'Social media could not be loaded.',retryLoad:'Try again',
-  take:'Take photo or video',record:'Record audio',choose:'Choose files',
+  take:'Take a photo or video',choose:'Upload',   // AC's words
+  // [1.1097] the line under the buttons, from the server's own list of what it takes
+  formats:function(F,cap){
+    return ['photo','video','audio'].filter(function(k){return F&&F[k]&&F[k].length;}).map(function(k){return {photo:'Photos',video:'Videos',audio:'Audio'}[k]+': '+F[k].join(', ');}).concat(cap?['Up to '+cap+' each']:[]).join(' · ');},
   newSub:'New submission',
   // [1.1084] AC, 4 December 2026: "Allow teachers to select "no child" for submissions that are not of a specific child, like a
   // band performance or a tutorial" (it read No student, his word of 25 November).
   who:'Students',group:'No child',lessonNow:'Lesson now',addWho:'Add a student',unpick:'Remove',
   onDay:function(day){return 'Lessons on '+day;},allMine:'All your students',
   title:'Title',titlePh:'Song or exercise',date:'Date',savedAs:'Saved as:',   // [1.1084] AC: "[song or exercise title] [lesson date]"
+  composer:'Composer',composerPh:'Composer',noComposer:'Add the composer.',   // [1.1098] AC: "song title and composer" (noComposer: the server's words)
+  recitalPick:'Select the virtual recital.',   // [1.1098] the server's words, with more than one virtual recital open
   where:'From',lesson:'Lesson',what:'Category',
   // [1.1045] — AC, 25 November 2026: *"It needs to tell the teacher that the note is required. Placeholder text can say add notes for
   // admin here about this submission."*
@@ -5185,23 +5221,39 @@ var SP_COPY={   // teacher-facing — [1.1029], written for AC's read; [1.1084] 
   unfinished:'Details not added yet. Fill them in, then click {{Save}}.',
   send:'Send',sendBusy:'Sending…',saving:'Saving…',edit:'Edit',save:'Save',editCancel:'Cancel',discard:'Cancel',noDetails:'Details not added',
   noWho:'Select a student, or No child.',noWhat:'Select a category.',noTitle:'Add a title.',noDate:'Add a date.',   // the server's own words (a check holds them)
-  waiting:'Waiting',uploading:function(p){return 'Uploading · '+p+'%';},ready:'Ready',
+  waiting:'Waiting',
   sending:function(p){return 'Sending · '+p+'%';},
   failed:'Not sent',retry:'Try again',remove:'Remove',cancel:'Cancel',
   keepOpen:'Keep this page open until every file is sent.',
-  yours:'Sent',del:'Delete',delAsk:function(what){return 'Delete '+what+'?';},delYes:'Delete',delNo:'Cancel',deleting:'Deleting…',
+  yours:'Sent',sentAt:function(w){return 'Sent on '+w;},del:'Delete',   // [1.1098] sentAt: the messages area's time, "Sent on Friday, 12/4/26 3:44 PM"
+  delAsk:function(what){return 'Delete '+what+'?';},delYes:'Delete',delNo:'Cancel',deleting:'Deleting…',
   delFailed:'Not deleted. Try again.',
-  tooBig:'This file is too large. Files can be up to 2 GB.',empty:'This file is empty.',   // 2 GB: SOCIAL_MAX_BYTES_ (a check holds it)
+  tooBig:'This file is too large. Files can be up to 1 GB.',empty:'This file is empty.',   // 1 GB: SOCIAL_MAX_BYTES_ (a check holds it)
+  dupSent:function(w){return 'Already sent on '+w;},dupCard:'Already added.',   // [1.1097] his "Duplicate warning is good"; [1.1098] the messages area's time
+  // [1.1098] — AC: *"Just let the teacher know that another song with that title already exists. They can overwrite or save as
+  // new with a new title"*, and *"they also need a cancel button"*. songTaken is the server's words (a check holds both).
+  songTaken:function(t,name){return '"'+t+'" is already on '+(name?name+'\'s':'the')+' list.';},overwrite:'Overwrite',saveNew:'Save as new',askCancel:'Cancel',
+  // [1.1098] — AC: *"easy to sort through for the teacher if they have basic searching functions like student, event type, date"*
+  sf:{q:'Search title, composer or note',stu:'All students',where:'Events and lessons',lessons:'Lessons',type:'All types',month:'All months',
+    types:{photo:'Photos',audio:'Audio',video:'Video'},none:'No submissions match.'},
+  // [1.1097] — the virtual recital's list, and its songs on the card. recitalWho is the server's words.
+  // [1.1098] — each song with its composer, Edit beside it, and "Sent by [teacher] on [the messages area's time]" (AC: *"Recital video
+  // submissions in the list will say "Sent by [teacher] on [date and time]""*); a video can be sent before its song is listed.
+  recital:{due:function(d){return 'Videos due '+d;},count:function(a,b){return a+' of '+b+' songs sent';},
+    intro:'Untick a student who is not taking part. Add each student’s songs here, or send a video with its title and composer to add it.',
+    songPh:'Song title',composerPh:'Composer',add:'Add a song',del:function(t){return 'Remove '+t;},
+    edit:'Edit',save:'Save',cancel:'Cancel',noTitle:'Add a title.',
+    sent:function(by,w){return 'Sent by '+(by||'a teacher')+' on '+w;},none:'No video yet',noSongs:'No songs listed',
+    onList:'Songs on the recital list:',failed:'Not saved. Try again.'},
+  recitalWho:'Select the student in this video.',
   offline:'Not sent. Check your connection and try again.',readFailed:'This file could not be read from your device.',
   kind:{photo:'Photo',video:'Video',audio:'Audio'},
   kinds:{photo:'photos',video:'videos',audio:'audio files'},files:'files',   // [1.1084] "3 photos", "Video, 2 photos"
   one:{photo:'this photo',video:'this video',audio:'this audio file'},these:function(n,what){return 'these '+n+' '+what;},
-  rec:{asking:'Allow microphone access to start recording.',on:'Recording',stop:'Stop',play:'Play',stopPlay:'Stop playing',
-    send:'Add',discard:'Discard',keepOn:'Recording stops after 30 minutes, or if the screen locks or you leave this page. What was recorded is kept.',   // [1.1084] Add: Send is the card's
-    denied:'Microphone access is blocked. Allow it in your browser settings, then click Record audio again.',
-    none:'This browser cannot record audio. Record in another app, then click Choose files to add the recording.',name:'Recording'}
 };
 var SP={data:null,loading:false,err:'',queue:[],seq:0,busy:false,delAsk:'',delBusy:'',delErr:{},
+  rl:{add:{},err:{},seq:0,edit:null,ask:null},   // [1.1097] the recital list: a song being typed for each student, a refusal beside each; [1.1098] keyed by recital and student, the song being edited, and the same-title question
+  sf:{q:'',stu:'',where:'',type:'',month:''},   // [1.1098] Sent's search and filters
   open:null,edit:null,   // [1.1026] — open: the new submission whose card is showing; edit: one from Sent being changed
   go:{},sent:{},gone:{}};   // [1.1084] — go: submissions sent, whose files may finish; sent: what each card said, until its files land; gone: deleted
 // The two accept lists (photos and videos for the camera; with audio for Choose files) spell the star as \x2a: a slash and
@@ -5217,6 +5269,18 @@ function loadSocialPhotos(){
     SP.data=r;_spReopen();render();   // [1.1045]
   });
 }
+// [1.1097] — files go up only after Send, so leaving the page while one is on its way stops it: the browser asks first.
+function _spGoing(){return SP.queue.some(function(j){return SP.go[j.batchId]&&(j.state==='wait'||j.state==='send');});}
+if(typeof window!=='undefined'&&window.addEventListener)window.addEventListener('beforeunload',function(e){if(!_spGoing())return;e.preventDefault();e.returnValue='';return '';});
+// [1.1098] — every time on this tab is the messages area's, fmtMsgTime: AC, 13 December 2026, *"You can use the time format
+// from the messages area. Submissions are something the admin and teachers need to be able to see for clarity and to
+// eliminate misundertandings"* (his long form, built first, withdrawn). Admin's page writes the same.
+// A month alone, for Sent's month filter: the family page's own, word for word.
+function _klMonthName(m){
+  var n=parseInt(m,10);
+  return (n>=1&&n<=12)?['January','February','March','April','May','June','July','August','September','October','November','December'][n-1]:String(m||'');
+}
+function _spCap(n){n=Number(n)||0;return n>=1073741824?Math.round(n/107374182.4)/10+' GB':n>=1048576?Math.round(n/1048576)+' MB':'';}
 function _spSize(n){n=Number(n)||0;return n>=1048576?(n/1048576).toFixed(n>=10485760?0:1)+' MB':Math.max(1,Math.round(n/1024))+' KB';}
 function _spMine(){return (SP.data&&SP.data.mine)||[];}
 function _spEventName(id){
@@ -5260,7 +5324,7 @@ function _spNewBatch(){
   var last=_spLast(),now=_spNowStudent(),ev=(SP.data&&SP.data.events)||[],today=_spYmd(new Date());
   var mine={};((SP.data&&SP.data.students)||[]).forEach(function(s){mine[s.studentId]=1;});
   var b={batchId:_spBatchId(),who:[],group:false,place:'lesson',eventId:'',tag:'',note:'',busy:false,err:'',
-    title:'',titleAuto:true,day:today,dayAuto:true};   // [1.1084] filled in from the files until the teacher changes them
+    title:'',titleAuto:true,day:today,dayAuto:true,composer:'',composerAuto:true};   // [1.1084] filled in from the files until the teacher changes them; [1.1098] composer
   // Who: the lesson on now; else the day's last choice, while those are still the teacher's students.
   if(now)b.who=[now];
   else if(last){b.who=(last.who||[]).filter(function(id){return mine[id];});b.group=!!last.group&&!b.who.length;}
@@ -5270,6 +5334,8 @@ function _spNewBatch(){
   else if(last&&last.place==='lesson'){b.place='lesson';}
   else{var t=ev.filter(function(e){return e.date===today;})[0];if(t){b.place='event';b.eventId=t.eventId;}}
   if(last&&(SP.data&&SP.data.tags||[]).indexOf(last.tag)>-1)b.tag=last.tag;
+  // [1.1098] a recital video: the recital it went to, while still open, or the only one open
+  if(b.tag&&b.tag===SP.data.recitalTag){var R=_spRec(last&&last.eventId)||(_spRecs().length===1?_spRecs()[0]:null);b.place=R?'event':'lesson';b.eventId=R?R.eventId:'';}
   _spAuto(b);
   return b;
 }
@@ -5310,19 +5376,21 @@ function _spKindOf(f){
 }
 // The server's own rule (_socFileName_ in Code.js): "[children] - [title] - [day]", four or more children as the first three
 // "and 2 more", none for No child; " (1)", " (2)" when the submission has more than one file; the file's own extension.
+// [1.1097] photos have no title; with No child as well, the event's name or "Lesson" (alt) stands first.
 function _spWhoName(names){names=(names||[]).filter(Boolean);return names.length>3?names.slice(0,3).join(', ')+' and '+(names.length-3)+' more':names.join(', ');}
-function _spFileName(names,title,ymd,ext,k){
-  var base=[_spWhoName(names),String(title||'').replace(/^'/,'').trim(),ymd].filter(Boolean).join(' - ')+(k?' ('+k+')':'');
+function _spFileName(names,title,ymd,ext,k,alt){
+  var who=_spWhoName(names),ti=String(title||'').replace(/^'/,'').trim();
+  var base=[who||(ti?'':String(alt||'').replace(/^'/,'').trim()),ti,ymd].filter(Boolean).join(' - ')+(k?' ('+k+')':'');
   base=base.replace(/[\x00-\x1f\x7f]/g,' ').replace(/[\/\\:*?"<>|]/g,' ').replace(/\s+/g,' ').trim().slice(0,180);
   return base+(ext||'');
 }
 // The card's files in the order they land (those already in first), and the name each will have.
 function _spSavedNames(b){
-  var t=String(b.title||'').replace(/\s+/g,' ').trim();if(!t)return [];
-  var names=b.group?[]:b.who.map(_spStuName),day=_spDate(b.day)?b.day:'';
+  var need=_spNeeds(b),t=need.title?String(b.title||'').replace(/\s+/g,' ').trim():'';if(need.title&&!t)return [];
+  var names=b.group?[]:b.who.map(_spStuName),day=_spDate(b.day)?b.day:'',alt=b.place==='lesson'?SP_COPY.lesson:_spEventName(b.eventId);
   var list=_spMine().filter(function(m){return m.batchId===b.batchId;}).sort(function(x,y){return x.uploadedAt-y.uploadedAt;}).map(function(m){return m.fileName;})
     .concat(SP.queue.filter(function(j){return j.batchId===b.batchId&&!j.dead;}).map(function(j){return j.name;}));
-  return list.map(function(nm,i){return _spFileName(names,t,day,_spExt(nm),list.length>1?i+1:0);});
+  return list.map(function(nm,i){return _spFileName(names,t,day,_spExt(nm),list.length>1?i+1:0,alt);});
 }
 function _spSavedHtml(b){
   var n=_spSavedNames(b);
@@ -5331,7 +5399,18 @@ function _spSavedHtml(b){
 // The title and the date fill themselves in from the files until the teacher changes them; an event's files start at its date.
 function _spAuto(b){
   var jobs=SP.queue.filter(function(j){return j.batchId===b.batchId&&!j.dead;}),mine=_spMine().filter(function(m){return m.batchId===b.batchId;});
+  // [1.1098] — only a recital video goes to a virtual recital. A photo or audio picked after one (the day's last choice) is a
+  // lesson's: From never offers a virtual recital, so the card could not have shown where it was going.
+  if((jobs.length||mine.length)&&b.place==='event'&&_spIsRecEvent(b.eventId)&&!(_spNeeds(b).tag&&b.tag===(SP.data&&SP.data.recitalTag))){b.place='lesson';b.eventId='';}
   if(b.titleAuto){var t='';jobs.map(function(j){return j.name;}).concat(mine.map(function(m){return m.fileName;})).some(function(nm){t=_spNameTitle(nm);return !!t;});b.title=t;}
+  // [1.1097] — a recital video: its title is the first of the child's songs with no video yet, until the teacher types or picks
+  // one; so it follows the category, the student, and a card that starts with the day's last recital choice.
+  // [1.1098] — and its composer, until the teacher types one
+  if(b.composerAuto)b.composer='';
+  if(b.titleAuto||!String(b.title||'').trim()){
+    var s=b.tag&&b.tag===(SP.data&&SP.data.recitalTag)?_spRecitalSongs(b).filter(function(x){return !x.sentAt;})[0]:null;
+    if(s){b.title=s.title;if(b.composerAuto||!b.composer){b.composer=s.composer||'';b.composerAuto=true;}}
+  }
   if(b.dayAuto){
     var ev=b.place==='event'?((SP.data&&SP.data.events)||[]).filter(function(e){return e.eventId===b.eventId;})[0]:null,d=(ev&&ev.date)||'';
     if(!d)jobs.some(function(j){d=j.day;return !!d;});
@@ -5340,6 +5419,24 @@ function _spAuto(b){
   }
 }
 function _spDayShow(ymd){return _spDate(ymd)?fmtDay(ymd):'';}   // [1.1009] the page's one way of writing a day: "Tue Nov 25"
+// [1.1097] — what a card asks, by what is in it (the server's _socNeeds_): a category with a video, a title with a video or
+// audio, neither for photos alone.
+function _spCardKinds(b){
+  var k=[];
+  SP.queue.forEach(function(j){if(j.batchId===b.batchId&&!j.dead)k.push(j.kind);});
+  _spMine().forEach(function(m){if(m.batchId===b.batchId)k.push(m.kind);});
+  return k.filter(function(x,i){return k.indexOf(x)===i;});
+}
+// [1.1098] composer: with a performance (the server's composerTags) or audio with no video; required for a recital video.
+function _spNeeds(b){
+  var k=_spCardKinds(b),v=k.indexOf('video')>-1,a=k.indexOf('audio')>-1,ct=(SP.data&&SP.data.composerTags)||[];
+  return {tag:v,title:v||a,composer:v?ct.indexOf(b.tag)>-1:a,composerReq:v&&!!b.tag&&b.tag===(SP.data&&SP.data.recitalTag)};
+}
+// A category that says what the files are (one of today's): it stands alone. An older one, or none, follows what they are.
+function _spLead(tag,kinds){
+  var cur=((SP.data&&SP.data.tags)||[]).concat(SP.data&&SP.data.recitalTag?[SP.data.recitalTag]:[]);   // [1.1098] one of today's, though no recital is open
+  return tag&&cur.indexOf(tag)>-1&&kinds.indexOf('video')>-1?{lead:tag,tag:''}:{lead:_spKinds(kinds),tag:tag||''};
+}
 // "Video", "3 photos", "Video, 2 photos": what a submission holds, videos first.
 function _spKinds(kinds){
   var C=SP_COPY,n={video:0,photo:0,audio:0};kinds.forEach(function(k){n[k]=(n[k]||0)+1;});
@@ -5352,9 +5449,10 @@ function _spDelWhat(kinds){
 }
 
 // ── Adding files ───────────────────────────────────────────────────────────────────────────────────────────────────
-// Take photo or video opens the camera; Choose files opens the phone's own picker, which takes audio as well. Files added
-// while a card is open join that submission. [1.1084] — each starts going up at once, all but its last piece, so Send has
-// little left to do; Drive makes the file only when that last piece goes, after Send.
+// Take a photo or video opens the camera; Upload opens the phone's own picker, which takes audio as well. Files added while
+// a card is open join that submission. [1.1097] — a picked file is only listed on the card: nothing of it leaves the phone
+// until Send (AC, 12 December 2026: *"Files should NOT upload immediately after selecting. The teacher should be prompted to
+// confirm the upload before upload begins"*; [1.1084] had sent all but each file's last piece while the card was filled in).
 function spOpen(how){var el=document.getElementById(how==='cam'?'sp-cam':'sp-lib');if(el)el.click();}
 function spPicked(input){var files=[].slice.call(input.files||[]);input.value='';spAdd(files);}
 function spAdd(files){
@@ -5373,15 +5471,14 @@ function spAdd(files){
 function _spBatch(id){return SP.open&&SP.open.batchId===id?SP.open:null;}
 function spRun(){
   if(SP.busy)return;
-  var j=SP.queue.filter(function(x){return x.state==='wait';})[0];
+  var j=SP.queue.filter(function(x){return x.state==='wait'&&SP.go[x.batchId];})[0];   // [1.1097] only what was sent
   if(!j)return;
   SP.busy=true;j.state='send';j.err='';render();
-  if(j.uploadId&&j.resume){j.resume=false;_spGo(j);return;}   // [1.1084] its last piece, held for Send: where it is is known
   if(j.uploadId){if(j.drive&&SP.direct!==false)_spAsk(j,0);else _spPiece(j,j.sent,0);return;}   // [1.1047] straight to Drive: ask where it got to first
   // Where the file starts: the card's choice at this moment; a later change moves it when the card is saved.
   var b=_spBatch(j.batchId)||j.at||{place:'lesson',eventId:''};j.at={place:b.place,eventId:b.eventId};
   api({action:'teacherSocialStart',data:{teacherToken:TOKEN,batchId:j.batchId,place:b.place,eventId:b.place==='event'?b.eventId:'',
-      fileName:j.name,mimeType:j.file.type||'',sizeBytes:j.size,hold:!SP.go[j.batchId]}},function(e,r){
+      fileName:j.name,mimeType:j.file.type||'',sizeBytes:j.size}},function(e,r){
     if(e||!r){_spFail(j,SP_COPY.offline);return;}
     if(!r.ok){j.dead=!_spSignedOut(r);_spFail(j,r.error);return;}
     j.uploadId=r.uploadId;j.piece=r.pieceBytes;j.sent=r.next||0;j.drive=r.driveUrl||'';j.dpiece=r.directBytes||0;j.dfrom=null;j.dwhy='';
@@ -5405,8 +5502,6 @@ function _spGo(j){if(j.drive&&j.dpiece&&SP.direct!==false)_spDirect(j,j.sent);el
 function _spDirect(j,off){
   if(j.state!=='send')return;
   var end=Math.min(j.size,off+j.dpiece),rd=new FileReader();
-  // [1.1084] The last piece waits for Send. Drive takes a piece in 256 KB steps, so all but the file's last 256 KB go now.
-  if(end===j.size&&!SP.go[j.batchId]){var hold=Math.floor((j.size-1)/262144)*262144;if(off>=hold){_spHeld(j,off);return;}end=hold;}
   rd.onerror=function(){if(j.state!=='send')return;j.dead=true;_spFail(j,SP_COPY.readFailed);};
   rd.onload=function(){if(j.state==='send')_spPut(j,off,end,rd.result);};
   rd.readAsArrayBuffer(j.file.slice(off,end));
@@ -5475,16 +5570,31 @@ function _spAsk(j,tries){
 function _spBar(j){
   var el=document.getElementById('sp-j-'+j.id);if(!el)return;
   var pct=j.size?Math.floor(j.sent*100/j.size):0,t=el.querySelector('.sp-st'),bar=el.querySelector('.sp-bar span');
-  if(t)t.textContent=SP.go[j.batchId]?SP_COPY.sending(pct):SP_COPY.uploading(pct);if(bar)bar.style.width=pct+'%';
+  if(t)t.textContent=SP_COPY.sending(pct);if(bar)bar.style.width=pct+'%';
 }
 // A failure that is the connection or a busy Drive is tried again; one the server explains is said, and waits.
 function _spSignedOut(r){return /Session|authenticated/i.test(String((r&&r.error)||''));}
 function _spTransient(e,r){return !!e||!r||(!r.ok&&!r.ended&&!_spSignedOut(r));}
-function _spLanded(m){if(SP.data&&m&&!(m.batchId&&SP.gone[m.batchId])){SP.data.mine=_spMine().filter(function(x){return x.mediaId!==m.mediaId;}).concat([m]);}}
+function _spLanded(m){if(SP.data&&m&&!(m.batchId&&SP.gone[m.batchId])){SP.data.mine=_spMine().filter(function(x){return x.mediaId!==m.mediaId;}).concat([m]);if(_spIsRecital(m))_spRecitalRefresh();}}
+// [1.1097] A recital video landed or was deleted: the list's "Video sent" is read again from the server, which counts every
+// teacher's videos of the student, not only this page's. Only the list is replaced: the rest of the tab stays as it is.
+function _spIsRecital(m){return !!(SP.data&&m&&m.tag&&m.tag===SP.data.recitalTag&&_spRec(m.eventId));}
+// [1.1098] mine too after a song is edited on the list: its video's title changed on the server
+function _spRecitalRefresh(mine){
+  api({action:'teacherSocialEvents',data:{teacherToken:TOKEN}},function(e,r){
+    if(e||!r||!r.ok||!SP.data)return;
+    SP.data.recitals=r.recitals||[];
+    if(mine)SP.data.mine=(r.mine||[]).filter(function(m){return !(m.batchId&&SP.gone[m.batchId]);});
+    render();
+  });
+}
+// [1.1098] — an event that is a virtual recital: one open to teachers, or the one a recital video of theirs is already in.
+function _spIsRecEvent(id){var RT=SP.data&&SP.data.recitalTag;return !!id&&(!!_spRec(id)||_spMine().some(function(m){return m.eventId===id&&m.tag===RT;}));}
+// The recital a recital video goes to: the one the card names, or the only one open.
+function _spCardRec(b){var rs=_spRecs();return _spRec(b.eventId)||(rs.length===1?rs[0]:null);}
 function _spPiece(j,off,tries){
   if(j.state!=='send')return;
   var end=Math.min(j.size,off+(j.piece||4194304)),rd=new FileReader();
-  if(end===j.size&&!SP.go[j.batchId]){_spHeld(j,off);return;}   // [1.1084] the server takes whole pieces: the last one waits for Send
   rd.onerror=function(){j.dead=true;_spFail(j,SP_COPY.readFailed);};
   rd.onload=function(){
     var b=String(rd.result||'');b=b.slice(b.indexOf(',')+1);
@@ -5511,19 +5621,14 @@ function _spPiece(j,off,tries){
   rd.readAsDataURL(j.file.slice(off,end));
 }
 function _spFail(j,msg){j.state='fail';j.err=String(msg||SP_COPY.offline).replace(/^Error:\s*/,'');SP.busy=false;render();spRun();}
-// [1.1084] — a file with only its last piece to go waits there for Send; the next file starts meanwhile.
-function _spHeld(j,off){j.state='held';j.sent=off;SP.busy=false;render();spRun();}
-function _spRelease(batchId){
-  SP.go[batchId]=true;
-  SP.queue.forEach(function(j){if(j.batchId===batchId&&j.state==='held'){j.state='wait';j.resume=true;}});
-  spRun();
-}
+// [1.1097] — Send: the submission's files start, one at a time, in the order they were added.
+function _spRelease(batchId){SP.go[batchId]=true;spRun();}
 function spRetry(id){SP.queue.forEach(function(j){if(j.id===id&&j.state==='fail'&&!j.dead){j.state='wait';j.err='';}});render();spRun();}
 function spRemove(id){SP.queue=SP.queue.filter(function(j){return !(j.id===id&&j.state==='fail');});_spCloseEmpty();render();}
 // A file waiting or on its way is dropped from the list; Drive makes no file from an upload that never finishes.
 function spCancel(id){
   var j=SP.queue.filter(function(x){return x.id===id;})[0];
-  if(!j||(j.state!=='wait'&&j.state!=='send'&&j.state!=='held'))return;
+  if(!j||(j.state!=='wait'&&j.state!=='send'))return;
   var was=j.state;j.state='cancel';
   if(j.xhr){try{j.xhr.abort();}catch(e){}j.xhr=null;}   // [1.1047] a piece on its way to Drive stops at once
   SP.queue=SP.queue.filter(function(x){return x!==j;});
@@ -5543,7 +5648,9 @@ function spDelete(id){
     SP.delBusy='';
     if(e||!r||!r.ok){SP.delErr[id]=(r&&r.error)||SP_COPY.delFailed;render();return;}
     SP.delAsk='';
+    var rec=_spMine().some(function(m){return m.mediaId===id&&_spIsRecital(m);});
     if(SP.data)SP.data.mine=_spMine().filter(function(m){return m.mediaId!==id;});
+    if(rec)_spRecitalRefresh();
     render();
   });
 }
@@ -5565,7 +5672,9 @@ function spDeleteBatch(id){
     SP.delBusy='';
     if(e||!r||!r.ok){delete SP.gone[id];SP.delErr[k]=(r&&r.error)||SP_COPY.delFailed;render();return;}
     SP.delAsk='';delete SP.sent[id];
+    var rec=_spMine().some(function(m){return m.batchId===id&&_spIsRecital(m);});
     if(SP.data)SP.data.mine=_spMine().filter(function(m){return m.batchId!==id;});
+    if(rec)_spRecitalRefresh();
     render();
   });
 }
@@ -5575,39 +5684,73 @@ function _spCard(){return SP.edit||SP.open;}
 function spWho(id){var b=_spCard();if(!b)return;b.err='';
   if(id==='group'){b.group=!b.group;if(b.group)b.who=[];}
   else{b.group=false;var i=b.who.indexOf(id);if(i>-1)b.who.splice(i,1);else b.who.push(id);}
-  render();}
+  _spAuto(b);render();}
 function spWhere(place,id){var b=_spCard();if(!b)return;b.err='';b.place=place;b.eventId=place==='event'?id:'';_spAuto(b);render();}
-function spWhat(tag){var b=_spCard();if(!b)return;b.err='';b.tag=b.tag===tag?'':tag;render();}
+function spWhat(tag){
+  var b=_spCard();if(!b)return;b.err='';b.tag=b.tag===tag?'':tag;
+  // [1.1098] a recital video goes to the recital (the only one open, or the one chosen under From); any other category leaves it
+  var RT=SP.data&&SP.data.recitalTag,rs=_spRecs();
+  if(b.tag===RT&&!_spIsRecEvent(b.eventId)){b.place=rs.length===1?'event':'lesson';b.eventId=rs.length===1?rs[0].eventId:'';}
+  else if(b.tag!==RT&&b.place==='event'&&_spIsRecEvent(b.eventId)){b.place='lesson';b.eventId='';}
+  _spAuto(b);render();
+}
+// [1.1097] — the card's songs on the recital list: each picked child's, in order, once each.
+function _spRecitalSongs(b){
+  var R=_spCardRec(b),out=[],seen={};if(!R||b.group)return out;
+  b.who.forEach(function(id){
+    var st=(R.students||[]).filter(function(x){return x.studentId===id;})[0];
+    if(st&&!st.out)st.songs.forEach(function(x){var k=String(x.title).toLowerCase();if(!seen[k]){seen[k]=1;out.push(x);}});
+  });
+  return out;
+}
+function _spSongOf(b,t){var k=_spClean(t).toLowerCase();return _spRecitalSongs(b).filter(function(x){return String(x.title).toLowerCase()===k;})[0]||null;}
+function spSong(t){var b=_spCard();if(!b)return;b.title=String(t||'');b.titleAuto=false;b.err='';var s=_spSongOf(b,t);if(s){b.composer=s.composer||'';b.composerAuto=false;}render();}   // [1.1098] its composer too
+function spComposer(v){var b=_spCard();if(!b)return;b.composer=String(v||'');b.composerAuto=false;}
 function spNote(v){var b=_spCard();if(b)b.note=String(v||'');}
 // [1.1084] Typed into: kept, and the Saved as line follows without drawing the page again (the caret stays put).
-function spTitle(v){var b=_spCard();if(!b)return;b.title=String(v||'');b.titleAuto=false;var el=document.getElementById('sp-saved');if(el)el.innerHTML=_spSavedHtml(b);}
+function spTitle(v){var b=_spCard();if(!b)return;b.title=String(v||'');b.titleAuto=false;var el=document.getElementById('sp-saved');if(el)el.innerHTML=_spSavedHtml(b);
+  // [1.1098] a title typed that is one of the child's listed songs brings its composer, until the teacher types one
+  var s=_spNeeds(b).composer&&(b.composerAuto||!_spClean(b.composer))?_spSongOf(b,v):null,c=document.getElementById('sp-composer');
+  if(s&&s.composer){b.composer=s.composer;b.composerAuto=true;if(c)c.value=s.composer;}}
 function spDay(v){var b=_spCard();if(!b)return;b.day=String(v||'');b.dayAuto=false;b.err='';render();}
 // [1.1084] — Send saves the card first, then lets each file's last piece go, so every file lands already named and
 // described; until then Drive has made nothing. Save, on a submission already sent, renames its files in Drive.
-function spSave(){
+function spSave(over){
   var C=SP_COPY,b=_spCard();if(!b||b.busy)return;
-  var title=String(b.title||'').replace(/\s+/g,' ').trim();
-  var err=!b.who.length&&!b.group?C.noWho:!b.tag?C.noWhat:!title?C.noTitle:!_spDate(b.day)?C.noDate:!String(b.note||'').trim()?C.noNote:'';   // [1.1045] the note
+  b.ask=null;   // [1.1098] the question answered (Overwrite), or the card sent again
+  var need=_spNeeds(b),kinds=_spCardKinds(b),tag=need.tag?b.tag:'',title=need.title?String(b.title||'').replace(/\s+/g,' ').trim():'';   // [1.1097]
+  var composer=need.composer?_spClean(b.composer):'';   // [1.1098]
+  var err=!b.who.length&&!b.group?C.noWho:need.tag&&!tag?C.noWhat:need.title&&!title?C.noTitle:need.composerReq&&!composer?C.noComposer:!_spDate(b.day)?C.noDate:!String(b.note||'').trim()?C.noNote:'';   // [1.1045] the note
+  // [1.1097] — a recital video is of a student; [1.1098] with more than one recital open, the one chosen (the server's words).
+  // Nothing need be listed first: Send adds the song.
+  if(!err&&tag&&tag===SP.data.recitalTag){
+    if(b.group||!b.who.length)err=C.recitalWho;
+    else if(!_spCardRec(b)&&!_spIsRecEvent(b.eventId)&&_spRecs().length>1)err=C.recitalPick;
+  }
   if(err){b.err=err;render();return;}
   if(SP.open===b)SP.queue=SP.queue.filter(function(j){return !(j.batchId===b.batchId&&j.dead);});   // refused on the phone: never on its way
   var jobs=SP.queue.filter(function(j){return j.batchId===b.batchId;}),mineB=_spMine().filter(function(m){return m.batchId===b.batchId;});
   if(!jobs.length&&!mineB.length){if(SP.open===b)SP.open=null;render();return;}
   b.busy=true;b.err='';b.title=title;render();
   // [1.1045] files: how many the submission has, those still on their way too, so the office's email waits for the last
-  api({action:'teacherSocialDetails',data:{teacherToken:TOKEN,batchId:b.batchId,studentIds:b.who.slice(),group:b.group,
-      place:b.place,eventId:b.eventId,tag:b.tag,note:b.note,title:title,takenOn:b.day,files:jobs.length+mineB.length}},function(e,r){
+  api({action:'teacherSocialDetails',data:{teacherToken:TOKEN,batchId:b.batchId,studentIds:b.who.slice(),group:b.group,kinds:kinds,
+      place:b.place,eventId:b.eventId,tag:tag,note:b.note,title:title,composer:composer,takenOn:b.day,files:jobs.length+mineB.length,overwrite:over===true}},function(e,r){
     b.busy=false;
+    if(!e&&r&&r.conflict){b.ask=r.conflict;render();return;}   // [1.1098] another song of this title: nothing saved, the teacher says
     if(e||!r||!r.ok){b.err=String((r&&r.error)||C.offline).replace(/^Error:\s*/,'');render();return;}
     SP.data=r;_spKeepLast(b);
     // Files of it not yet started start where the card now says.
     SP.queue.forEach(function(j){if(j.batchId===b.batchId&&!j.uploadId)j.at={place:b.place,eventId:b.eventId};});
     if(SP.queue.some(function(j){return j.batchId===b.batchId;}))
-      SP.sent[b.batchId]={who:b.who.slice(),group:b.group,place:b.place,eventId:b.eventId,tag:b.tag,note:b.note,title:title,day:b.day};
+      SP.sent[b.batchId]={who:b.who.slice(),group:b.group,place:b.place,eventId:b.eventId,tag:tag,note:b.note,title:title,day:b.day,composer:composer};
     if(SP.edit===b)SP.edit=null;else SP.open=null;
     _spRelease(b.batchId);
     _spReopen();render();
   });
 }
+// [1.1098] Save as new: the question goes and the title is ready to be changed; Cancel: the question goes, nothing saved.
+function spAskNew(){var b=_spCard();if(!b)return;b.ask=null;render();var el=document.getElementById('sp-title');if(el){try{el.focus();el.select();}catch(e){}}}
+function spAskOff(){var b=_spCard();if(!b)return;b.ask=null;render();}
 // [1.1084] Cancel on a new submission: nothing of it was sent, and Drive makes no file from an upload that never finishes.
 function spDiscard(){
   var b=SP.open;if(!b||b.busy||b.unfin)return;
@@ -5628,7 +5771,7 @@ function _spReopen(){
   var m=_spMine().filter(function(x){return !x.detailsAt&&!busy[x.batchId];}).sort(function(a,b){return b.uploadedAt-a.uploadedAt;})[0];
   if(m){
     SP.open={batchId:m.batchId,who:[],group:false,place:m.place,eventId:m.place==='event'?m.eventId:'',tag:'',note:'',
-      title:'',titleAuto:true,day:'',dayAuto:true,busy:false,err:'',unfin:true};
+      title:'',titleAuto:true,day:'',dayAuto:true,busy:false,err:'',unfin:true,composer:'',composerAuto:true};
     _spAuto(SP.open);
   }
 }
@@ -5638,9 +5781,10 @@ function spEdit(batchId){
   SP.delAsk='';
   if(m&&(m.detailsAt||!s))SP.edit={batchId:batchId,who:m.studentIds.slice(),group:!!m.detailsAt&&!m.studentIds.length,place:m.place,eventId:m.eventId,
     tag:m.tag,note:String(m.note||''),title:m.title||_spNameTitle(m.fileName),titleAuto:false,
-    day:m.takenOn||_spNameDay(m.fileName)||(m.uploadedAt?_spYmd(new Date(m.uploadedAt)):''),dayAuto:false,busy:false,err:''};
+    day:m.takenOn||_spNameDay(m.fileName)||(m.uploadedAt?_spYmd(new Date(m.uploadedAt)):''),dayAuto:false,busy:false,err:'',
+    composer:String(m.composer||''),composerAuto:false};   // [1.1098]
   else SP.edit={batchId:batchId,who:s.who.slice(),group:s.group,place:s.place,eventId:s.eventId,tag:s.tag,note:s.note,
-    title:s.title,titleAuto:false,day:s.day,dayAuto:false,busy:false,err:''};
+    title:s.title,titleAuto:false,day:s.day,dayAuto:false,busy:false,err:'',composer:s.composer||'',composerAuto:false};
   render();
 }
 function _spCardHtml(b){
@@ -5660,19 +5804,45 @@ function _spCardHtml(b){
       (rest.length?'<optgroup label="'+esc(C.allMine)+'">'+rest.map(function(s){return opt(s,'');}).join('')+'</optgroup>':'')+'</select>';
   }
   h+='<div class="day-sec"><div class="day-lbl">'+esc(C.who)+'</div><div class="day-chips">'+whoChips+'</div></div>';
-  // [1.1084] Title and Date, and the name each file is saved under.
-  h+='<div class="day-sec sp-td"><label class="sp-fld"><span class="day-lbl">'+esc(C.title)+'</span>'+
-      '<input type="text" id="sp-title" class="sp-in" maxlength="120" autocomplete="off" placeholder="'+esc(C.titlePh)+'" value="'+esc(b.title)+'" oninput="spTitle(this.value)"></label>'+
+  // [1.1084] Title and Date, and the name each file is saved under. [1.1097] the title only with a video or audio.
+  var need=_spNeeds(b);
+  h+='<div class="day-sec sp-td">'+(need.title?'<label class="sp-fld"><span class="day-lbl">'+esc(C.title)+'</span>'+
+      '<input type="text" id="sp-title" class="sp-in" maxlength="120" autocomplete="off" placeholder="'+esc(C.titlePh)+'" value="'+esc(b.title)+'" oninput="spTitle(this.value)"></label>':'')+
     '<label class="sp-fld sp-fld-d"><span class="day-lbl">'+esc(C.date)+'</span>'+
       '<input type="date" id="sp-day" class="sp-in" value="'+esc(_spDate(b.day)?b.day:'')+'" onchange="spDay(this.value)"></label></div>'+
-    '<div class="sp-saved" id="sp-saved">'+_spSavedHtml(b)+'</div>';
+    '<div class="sp-saved" id="sp-saved">'+_spSavedHtml(b)+'</div>'+
+    // [1.1098] the composer, under the title and the name it gives the file: with a performance or audio
+    (need.composer?'<div class="day-sec sp-td"><label class="sp-fld"><span class="day-lbl">'+esc(C.composer)+'</span>'+
+      '<input type="text" id="sp-composer" class="sp-in" maxlength="120" autocomplete="off" placeholder="'+esc(C.composerPh)+'" value="'+esc(b.composer||'')+'" oninput="spComposer(this.value)"></label></div>':'');
   // Where: a lesson, or an event open to teachers now (and the one the files are already in, when that has closed).
   var evs=((SP.data&&SP.data.events)||[]).slice();
   if(b.place==='event'&&b.eventId&&!evs.some(function(e){return e.eventId===b.eventId;}))evs.push({eventId:b.eventId,name:_spEventName(b.eventId)});
-  h+='<div class="day-sec"><div class="day-lbl">'+esc(C.where)+'</div><div class="day-chips">'+chip(b.place==='lesson',"spWhere('lesson')",C.lesson)+
+  // [1.1097] From only while an event is open: otherwise a submission is from a lesson, and Lesson alone was a choice of one.
+  // [1.1098] The events are those admin ticked Show to teachers. A recital video goes to its recital: From asks which only
+  // when more than one is open (the one it is already in among them), and offers no Lesson.
+  var RT=SP.data&&SP.data.recitalTag,toRecital=need.tag&&!!b.tag&&b.tag===RT;
+  if(toRecital){
+    var rs=_spRecs().slice();
+    if(b.eventId&&!_spRec(b.eventId)&&_spIsRecEvent(b.eventId))rs.push({eventId:b.eventId,name:_spEventName(b.eventId)});
+    if(rs.length>1)h+='<div class="day-sec"><div class="day-lbl">'+esc(C.where)+'</div><div class="day-chips">'+
+      rs.map(function(R){return chip(b.place==='event'&&b.eventId===R.eventId,"spWhere('event',"+jsq(R.eventId)+')',R.name);}).join('')+'</div></div>';
+  }
+  else if(evs.length)h+='<div class="day-sec"><div class="day-lbl">'+esc(C.where)+'</div><div class="day-chips">'+chip(b.place==='lesson',"spWhere('lesson')",C.lesson)+
     evs.map(function(e){return chip(b.place==='event'&&b.eventId===e.eventId,"spWhere('event',"+jsq(e.eventId)+')',e.name);}).join('')+'</div></div>';
-  h+='<div class="day-sec"><div class="day-lbl">'+esc(C.what)+'</div><div class="day-chips">'+
-    ((SP.data&&SP.data.tags)||[]).map(function(t){return chip(b.tag===t,'spWhat('+jsq(t)+')',t);}).join('')+'</div></div>';
+  if(need.tag){
+    // [1.1098] Virtual Recital Performance is offered while a recital is open; a video already sent as one keeps it on Edit
+    var tags=((SP.data&&SP.data.tags)||[]).slice();if(b.tag===RT&&tags.indexOf(RT)<0)tags.push(RT);
+    h+='<div class="day-sec"><div class="day-lbl">'+esc(C.what)+'</div><div class="day-chips">'+
+      tags.map(function(t){return chip(b.tag===t,'spWhat('+jsq(t)+')',t);}).join('')+'</div>';
+    // [1.1097] a recital video: the child's songs on the list, one tap to choose; a new one typed in Title is added to it
+    var songs=b.tag&&b.tag===SP.data.recitalTag?_spRecitalSongs(b):[];
+    if(songs.length){
+      var cur=String(b.title||'').replace(/\s+/g,' ').trim().toLowerCase();
+      h+='<div class="sp-songs"><span class="sp-songs-l">'+esc(C.recital.onList)+'</span>'+songs.map(function(x){
+        return chip(String(x.title).toLowerCase()===cur,'spSong('+jsq(x.title)+')',x.title);}).join('')+'</div>';
+    }
+    h+='</div>';
+  }
   // [1.1045] the note, required: its own label, as Students, From and Category have
   h+='<div class="day-sec"><div class="day-lbl">'+esc(C.note)+'</div>'+
     '<textarea class="sp-note" id="sp-note" rows="2" maxlength="500" placeholder="'+esc(C.notePh)+'" oninput="spNote(this.value)">'+esc(b.note)+'</textarea></div>';
@@ -5681,116 +5851,146 @@ function _spCardHtml(b){
       esc(b.busy?(isNew?C.sendBusy:C.saving):(isNew?C.send:C.save))+'</button>'+
     (isEdit?'<button type="button" class="btn btn-s" onclick="SP.edit=null;render()">'+esc(C.editCancel)+'</button>':
       isNew?'<button type="button" class="btn btn-s" onclick="spDiscard()"'+(b.busy?' disabled':'')+'>'+esc(C.discard)+'</button>':'')+
-    (b.err?'<span class="sp-err">'+esc(b.err)+'</span>':'')+'</div>';
+    (b.err?'<span class="sp-err">'+esc(b.err)+'</span>':'')+
+    // [1.1098] another song of this title on a child's list: beside the button, in red, with his three answers
+    (b.ask?'<div class="sp-ask sp-taken"><span class="sp-err">'+esc(C.songTaken(b.ask.title,b.ask.name))+'</span>'+
+      '<button type="button" class="btn btn-p" onclick="spSave(true)">'+esc(C.overwrite)+'</button>'+
+      '<button type="button" class="btn btn-s" onclick="spAskNew()">'+esc(C.saveNew)+'</button>'+
+      '<button type="button" class="btn btn-s" onclick="spAskOff()">'+esc(C.askCancel)+'</button></div>':'')+'</div>';
   return h;
 }
 
-// ── Record audio ([1.1026]) ────────────────────────────────────────────────────────────────────────────────────────
-// Recorded in the page, so nothing is kept on the phone. The phone asks once for the microphone. Recording stops by Stop,
-// after 30 minutes, or when the page is hidden (the screen locks, another app opens), keeping what was recorded. Then it
-// can be played, sent (as a file of the submission, like any other) or discarded.
-var SR={state:'',err:'',rec:null,stream:null,chunks:[],mime:'',t0:0,tick:null,blob:null,url:'',player:null,playing:false,ac:null,an:null,raf:0};
-var SR_MAX_MS=30*60*1000;
-function spRecStart(){
-  var C=SP_COPY.rec;SR.err='';
-  var md=typeof navigator!=='undefined'&&navigator.mediaDevices;
-  if(!md||!md.getUserMedia||typeof MediaRecorder==='undefined'){SR.err=C.none;render();return;}
-  SR.state='asking';render();
-  md.getUserMedia({audio:true}).then(function(stream){
-    var types=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'];
-    var mt=types.filter(function(t){try{return MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t);}catch(e){return false;}})[0]||'';
-    var rec;
-    try{rec=mt?new MediaRecorder(stream,{mimeType:mt}):new MediaRecorder(stream);}
-    catch(e){stream.getTracks().forEach(function(t){t.stop();});SR.state='';SR.err=C.none;render();return;}
-    SR.stream=stream;SR.rec=rec;SR.chunks=[];SR.mime=String(rec.mimeType||mt||'audio/webm').split(';')[0];
-    rec.ondataavailable=function(e){if(e.data&&e.data.size)SR.chunks.push(e.data);};
-    rec.onstop=function(){
-      _spRecRelease();
-      SR.blob=new Blob(SR.chunks,{type:SR.mime});SR.chunks=[];
-      if(!SR.blob.size){SR.state='';SR.blob=null;render();return;}
-      SR.state='done';render();
-    };
-    rec.start(1000);SR.t0=Date.now();SR.state='rec';
-    SR.tick=setInterval(function(){
-      var el=document.getElementById('sp-rt');if(el)el.textContent=_spClock(Date.now()-SR.t0);
-      if(Date.now()-SR.t0>=SR_MAX_MS)spRecStop();
-    },500);
-    _spRecLevel(stream);
+// ── [1.1097] The virtual recital's list ─────────────────────────────────────────────────────────────────────────────
+// AC, 12 December 2026: *"some students will opt out. Teacher defined lists allow them flex and help stay organized"*, then
+// *"the teachers should have to submit the song titles for each child prior to submitting so that I'm aware of what they
+// will be submitting, and how many songs per child they're submitting. Usually it's 2 max, but they can submit more."* While
+// a virtual recital is on (the server says which), every one of the teacher's students, ticked to start: untick one who opts
+// out; each one's songs, each saying whether its video is in; a song added or removed here, at once. A change shows at the
+// press; one the server refuses goes back, with the reason beside the student.
+// [1.1098] — AC, 13 December 2026: *"Teachers should be able to add song title and composer"*, *"edit song title, composer, etc
+// manually after adding"*, and *"Recital video submissions in the list will say "Sent by [teacher] on [date and time]""*. A list
+// for each virtual recital admin opened to teachers (normally one); each song its title and composer, Edit and × beside it, and
+// under it who sent its video and when ([1.1098] in the messages area's time). A song added needs both; an edit carries to its
+// video on the server. A title already on the child's list asks first ([1.1098]), under the row that asked it.
+function _spRecs(){return (SP.data&&SP.data.recitals)||[];}
+function _spRec(id){return id?_spRecs().filter(function(R){return R.eventId===id;})[0]||null:null;}
+function _spRlKey(ev,id){return ev+'~'+id;}
+function _spRecitalHtml(){return _spRecs().map(_spRecitalOne).join('');}
+function _spRecitalOne(R){
+  if(!(R.students||[]).length)return '';
+  var C=SP_COPY.recital,A=SP.rl,total=0,got=0,ev=R.eventId,qe=jsq(ev);
+  R.students.forEach(function(st){if(!st.out)st.songs.forEach(function(x){total++;if(x.sentAt)got++;});});
+  var h='<div class="sp-lab">'+esc(R.name)+'</div><div class="card"><div class="sp-rl-hd"><span>'+esc(C.due(fmtDay(R.date)))+'</span>'+
+    '<span class="sp-rl-n">'+esc(C.count(got,total))+'</span></div><p class="sp-muted">'+esc(C.intro)+'</p>';
+  R.students.forEach(function(st){
+    var id=st.studentId,q=jsq(id),k=_spRlKey(ev,id),qk=jsq(k),add=A.add[k]||{t:'',c:''},ed=A.edit&&A.edit.k===k?A.edit:null;
+    var keys=' onkeydown="if(event.key===\'Enter\'){event.preventDefault();';
+    var askH=A.ask&&A.ask.k===k?'<div class="sp-ask sp-taken"><span class="sp-err">'+esc(SP_COPY.songTaken(A.ask.title,A.ask.name))+'</span>'+   // [1.1098]
+      '<button type="button" class="btn btn-p" onclick="spRlAskOver()">'+esc(SP_COPY.overwrite)+'</button>'+
+      '<button type="button" class="btn btn-s" onclick="spRlAskNew()">'+esc(SP_COPY.saveNew)+'</button>'+
+      '<button type="button" class="btn btn-s" onclick="spRlAskOff()">'+esc(SP_COPY.askCancel)+'</button></div>':'';
+    h+='<div class="sp-rl-stu'+(st.out?' sp-rl-out':'')+'"><label class="sp-rl-who"><input type="checkbox"'+(st.out?'':' checked')+' onchange="spRecitalIn('+qe+','+q+',this.checked)"><b>'+esc(st.name)+'</b></label>';
+    if(!st.out){
+      h+=st.songs.length?st.songs.map(function(x,i){
+        if(ed&&ed.i===i)return '<div class="sp-rl-add" id="sp-rl-e-'+esc(k)+'">'+
+          '<input type="text" class="sp-in" id="sp-rl-et-'+esc(k)+'" maxlength="120" autocomplete="off" placeholder="'+esc(C.songPh)+'" value="'+esc(ed.t)+'" oninput="SP.rl.edit.t=this.value"'+keys+'spRecitalEditSave();}">'+
+          '<input type="text" class="sp-in" id="sp-rl-ec-'+esc(k)+'" maxlength="120" autocomplete="off" placeholder="'+esc(C.composerPh)+'" value="'+esc(ed.c)+'" oninput="SP.rl.edit.c=this.value"'+keys+'spRecitalEditSave();}">'+
+          '<button type="button" class="btn btn-p" onclick="spRecitalEditSave()">'+esc(C.save)+'</button>'+
+          '<button type="button" class="btn btn-s" onclick="SP.rl.edit=null;SP.rl.ask=null;render()">'+esc(C.cancel)+'</button></div>'+
+          (A.ask&&A.ask.mode==='edit'?askH:'');   // [1.1098] the question under the song being changed
+        return '<div class="sp-rl-song"><div class="sp-rl-line"><span class="sp-rl-t">'+esc(x.title)+(x.composer?' <span class="sp-rl-c">· '+esc(x.composer)+'</span>':'')+'</span>'+
+          '<button type="button" class="btn btn-s sp-rl-ed" onclick="spRecitalEdit('+qe+','+q+','+i+')">'+esc(C.edit)+'</button>'+
+          '<button type="button" class="sp-rl-x" aria-label="'+esc(C.del(x.title))+'" onclick="spRecitalDel('+qe+','+q+','+i+')">×</button></div>'+
+          (x.sentAt?'<span class="sp-rl-ok">'+esc(C.sent(x.sentBy,fmtMsgTime(x.sentAt)))+'</span>':'<span class="sp-rl-no">'+esc(C.none)+'</span>')+'</div>';
+      }).join(''):'<div class="sp-rl-none">'+esc(C.noSongs)+'</div>';
+      h+='<div class="sp-rl-add">'+
+        '<input type="text" class="sp-in" id="sp-rl-t-'+esc(k)+'" maxlength="120" autocomplete="off" placeholder="'+esc(C.songPh)+'" value="'+esc(add.t)+'" oninput="_spRlAdd('+qk+').t=this.value"'+keys+'spRecitalAdd('+qe+','+q+');}">'+
+        '<input type="text" class="sp-in" id="sp-rl-c-'+esc(k)+'" maxlength="120" autocomplete="off" placeholder="'+esc(C.composerPh)+'" value="'+esc(add.c)+'" oninput="_spRlAdd('+qk+').c=this.value"'+keys+'spRecitalAdd('+qe+','+q+');}">'+
+        '<button type="button" class="btn btn-s" onclick="spRecitalAdd('+qe+','+q+')">'+esc(C.add)+'</button></div>';
+    }
+    if(A.err[k])h+='<span class="sp-err">'+esc(A.err[k])+'</span>';
+    if(askH&&A.ask.mode!=='edit')h+=askH;   // [1.1098] Add a song's question, under it
+    h+='</div>';
+  });
+  return h+'</div>';
+}
+function _spRlAdd(k){return SP.rl.add[k]=SP.rl.add[k]||{t:'',c:''};}
+function _spRecitalStu(ev,id){var R=_spRec(ev);return R?(R.students||[]).filter(function(x){return x.studentId===id;})[0]||null:null;}
+function _spRecPut(rec){if(!SP.data||!rec)return;SP.data.recitals=_spRecs().map(function(R){return R.eventId===rec.eventId?rec:R;});}
+function _spClean(v){return String(v||'').replace(/\s+/g,' ').trim();}
+// One student's list saved as it now is: songs [{title, composer, was}] (was: the title before an edit, so its video follows).
+function _spRecitalSave(ev,id,out,songs,over){
+  var st=_spRecitalStu(ev,id),k=_spRlKey(ev,id);if(!st)return;
+  var was={out:st.out,songs:st.songs.slice()},n=++SP.rl.seq,moved=songs.some(function(s){return s.was;});
+  st.out=!!out;st.songs=songs.map(function(s){var o=was.songs.filter(function(x){return x.title.toLowerCase()===String(s.was||s.title).toLowerCase();})[0];
+    return {title:s.title,composer:s.composer||'',sentAt:o?o.sentAt:0,sentBy:o?o.sentBy:''};});
+  SP.rl.err[k]='';render();
+  api({action:'teacherRecitalSave',data:{teacherToken:TOKEN,eventId:ev,studentId:id,out:!!out,songs:songs,overwrite:over===true}},function(e,r){
+    if(e||!r||!r.ok){
+      var now=_spRecitalStu(ev,id);if(now){now.out=was.out;now.songs=was.songs;}
+      SP.rl.err[k]=String((r&&r.error)||SP_COPY.recital.failed).replace(/^Error:\s*/,'');render();return;
+    }
+    if(n===SP.rl.seq)_spRecPut(r.recital);   // the newest answer is the list as kept
+    if(moved)_spRecitalRefresh(true);   // a song edited: its video under Sent has its new title
     render();
-  }).catch(function(e){SR.state='';SR.err=(e&&(e.name==='NotAllowedError'||e.name==='SecurityError'))?C.denied:C.none;render();});
+  });
 }
-function _spClock(ms){var s=Math.floor(ms/1000);return Math.floor(s/60)+':'+('0'+s%60).slice(-2);}
-// The sound-level bar, so the teacher can see it is hearing the piano. Drawn straight into its bar, not by render().
-function _spRecLevel(stream){
-  try{
-    var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
-    SR.ac=new AC();SR.an=SR.ac.createAnalyser();SR.an.fftSize=512;SR.ac.createMediaStreamSource(stream).connect(SR.an);
-    var buf=new Uint8Array(SR.an.fftSize);
-    var draw=function(){
-      if(SR.state!=='rec'||!SR.an)return;
-      SR.an.getByteTimeDomainData(buf);var peak=0;for(var i=0;i<buf.length;i++){var v=Math.abs(buf[i]-128);if(v>peak)peak=v;}
-      var el=document.getElementById('sp-lvl');if(el)el.style.width=Math.min(100,Math.round(peak/128*160))+'%';
-      SR.raf=window.requestAnimationFrame(draw);
-    };
-    SR.raf=window.requestAnimationFrame(draw);
-  }catch(e){}
+function _spSongsOf(st){return st.songs.map(function(x){return {title:x.title,composer:x.composer||''};});}
+function spRecitalIn(ev,id,on){var st=_spRecitalStu(ev,id);if(st)_spRecitalSave(ev,id,!on,_spSongsOf(st));}
+// [1.1098] — a title already on the child's list is asked about (Overwrite, Save as new, Cancel); Overwrite keeps one song of
+// that title, as just typed, and sends overwrite so the server keeps it so.
+function _spRlTaken(st,t,skip){var k=t.toLowerCase();for(var i=0;i<st.songs.length;i++)if(i!==skip&&st.songs[i].title.toLowerCase()===k)return i;return -1;}
+function spRecitalAdd(ev,id,over){
+  var st=_spRecitalStu(ev,id),k=_spRlKey(ev,id),a=_spRlAdd(k),t=_spClean(a.t),c=_spClean(a.c),C=SP_COPY;if(!st)return;
+  if(!t&&!c)return;
+  if(!t||!c){SP.rl.err[k]=!t?C.recital.noTitle:C.noComposer;render();return;}
+  var songs=_spSongsOf(st),i=_spRlTaken(st,t,-1);
+  if(i>-1&&over!==true){SP.rl.err[k]='';SP.rl.ask={k:k,ev:ev,id:id,mode:'add',title:songs[i].title,name:st.name};render();return;}
+  SP.rl.ask=null;SP.rl.add[k]={t:'',c:''};
+  if(i>-1)songs[i]={title:t,composer:c,was:songs[i].title};else songs.push({title:t,composer:c});
+  _spRecitalSave(ev,id,false,songs,i>-1);
 }
-function _spRecRelease(){
-  if(SR.tick){clearInterval(SR.tick);SR.tick=null;}
-  if(SR.raf){try{window.cancelAnimationFrame(SR.raf);}catch(e){}SR.raf=0;}
-  if(SR.ac){try{SR.ac.close();}catch(e){}SR.ac=null;SR.an=null;}
-  if(SR.stream){SR.stream.getTracks().forEach(function(t){t.stop();});SR.stream=null;}
+function spRecitalEdit(ev,id,i){
+  var st=_spRecitalStu(ev,id),x=st&&st.songs[i];if(!x)return;
+  SP.rl.edit={k:_spRlKey(ev,id),ev:ev,id:id,i:i,t:x.title,c:x.composer||'',was:x.title};render();
+  var el=document.getElementById('sp-rl-et-'+SP.rl.edit.k);if(el){try{el.focus();}catch(e){}}
 }
-function spRecStop(){if(SR.rec&&SR.rec.state!=='inactive'){try{SR.rec.stop();}catch(e){}}}
-function spRecPlay(){
-  if(!SR.blob)return;
-  if(SR.playing&&SR.player){SR.player.pause();SR.playing=false;render();return;}
-  if(!SR.url)SR.url=URL.createObjectURL(SR.blob);
-  // Played from outside the page's drawing, so an upload's progress redrawing the tab does not stop it.
-  SR.player=SR.player||new Audio(SR.url);SR.player.currentTime=0;SR.player.onended=function(){SR.playing=false;render();};
-  var p=SR.player.play();if(p&&p.catch)p.catch(function(){SR.playing=false;render();});
-  SR.playing=true;render();
+function spRecitalEditSave(over){
+  var E=SP.rl.edit,C=SP_COPY;if(!E)return;
+  var st=_spRecitalStu(E.ev,E.id),t=_spClean(E.t),c=_spClean(E.c);if(!st){SP.rl.edit=null;render();return;}
+  if(!t||!c){SP.rl.err[E.k]=!t?C.recital.noTitle:C.noComposer;render();return;}
+  var j=_spRlTaken(st,t,E.i);
+  if(j>-1&&over!==true){SP.rl.err[E.k]='';SP.rl.ask={k:E.k,ev:E.ev,id:E.id,mode:'edit',title:st.songs[j].title,name:st.name};render();return;}
+  var songs=_spSongsOf(st).map(function(x,i){return i===E.i?{title:t,composer:c,was:E.was}:x;})
+    .filter(function(x,i){return i!==j;});   // [1.1098] Overwrite: the song of that title gives way to the one just typed
+  SP.rl.edit=null;SP.rl.ask=null;
+  _spRecitalSave(E.ev,E.id,st.out,songs,j>-1);
 }
-function _spRecReset(){
-  if(SR.player){try{SR.player.pause();}catch(e){}}
-  if(SR.url){try{URL.revokeObjectURL(SR.url);}catch(e){}}
-  SR.state='';SR.blob=null;SR.url='';SR.player=null;SR.playing=false;SR.rec=null;
-}
-function spRecDiscard(){_spRecReset();render();}
-function spRecSend(){
-  if(!SR.blob)return;
-  var d=new Date(),h=d.getHours(),ext={'audio/mp4':'.m4a','audio/webm':'.webm','audio/ogg':'.ogg'}[SR.mime]||'.m4a';
-  var name=SP_COPY.rec.name+' '+_spYmd(d)+' '+((h%12)||12)+'.'+('0'+d.getMinutes()).slice(-2)+(h<12?' AM':' PM')+ext;
-  var f=SR.blob;
-  try{f=new File([SR.blob],name,{type:SR.mime});}catch(e){f.name=name;}   // an older iPhone has no File(): the Blob, named
-  _spRecReset();spAdd([f]);
-}
-if(typeof document!=='undefined'&&document.addEventListener){
-  document.addEventListener('visibilitychange',function(){if(document.hidden&&SR.state==='rec')spRecStop();});
-}
-function _spRecHtml(){
-  var C=SP_COPY.rec;
-  if(SR.state==='asking')return '<div class="card sp-rec"><span class="sp-muted">'+esc(C.asking)+'</span></div>';
-  if(SR.state==='rec')return '<div class="card sp-rec"><div class="sp-rec-hd"><span class="sp-dot"></span><b>'+esc(C.on)+'</b><span id="sp-rt" class="sp-rt">'+_spClock(Date.now()-SR.t0)+'</span></div>'+
-    '<div class="sp-lvlbar"><span id="sp-lvl"></span></div>'+
-    '<button type="button" class="btn btn-danger sp-stop" onclick="spRecStop()">'+esc(C.stop)+'</button><p class="sp-muted">'+esc(C.keepOn)+'</p></div>';
-  if(SR.state==='done')return '<div class="card sp-rec"><div class="sp-picks">'+
-    '<button type="button" class="btn btn-s" onclick="spRecPlay()">'+esc(SR.playing?C.stopPlay:C.play)+'</button>'+
-    '<button type="button" class="btn btn-p" onclick="spRecSend()">'+esc(C.send)+'</button>'+
-    '<button type="button" class="btn btn-s" onclick="spRecDiscard()">'+esc(C.discard)+'</button></div></div>';
-  return SR.err?'<div class="card sp-rec"><span class="sp-err">'+esc(SR.err)+'</span></div>':'';
-}
+function spRlAskOver(){var A=SP.rl.ask;if(!A)return;if(A.mode==='add')spRecitalAdd(A.ev,A.id,true);else spRecitalEditSave(true);}
+function spRlAskNew(){var A=SP.rl.ask;if(!A)return;SP.rl.ask=null;render();
+  var el=document.getElementById((A.mode==='add'?'sp-rl-t-':'sp-rl-et-')+A.k);if(el){try{el.focus();el.select();}catch(e){}}}
+function spRlAskOff(){SP.rl.ask=null;render();}
+function spRecitalDel(ev,id,i){var st=_spRecitalStu(ev,id);if(st)_spRecitalSave(ev,id,st.out,_spSongsOf(st).filter(function(x,k){return k!==i;}));}
 
 // ── The tab ────────────────────────────────────────────────────────────────────────────────────────────────────────
-// A file on its way: on the card, its phone name, what it is and how far it has got (Ready once all but its last piece is
-// up); under Sent, what it is and how far it has got.
+// A file on its way: on the card, its phone name, what it is and how far it has got; under Sent, what it is and how far it
+// has got. [1.1097] — on a card not yet sent, nothing has gone: the file says only what it is, or, in red, that it was sent
+// before (the same kind and exactly the same size as a file under Sent, or one already on the card).
+function _spDup(j){
+  if(j.dead||SP.go[j.batchId])return '';
+  var since=Date.now()-30*864e5;   // [1.1098] the last 30 days, as before: Sent now holds everything sent
+  var was=_spMine().filter(function(m){return m.batchId!==j.batchId&&m.kind===j.kind&&Number(m.sizeBytes)===j.size&&Number(m.uploadedAt)>=since;})
+    .sort(function(a,b){return b.uploadedAt-a.uploadedAt;})[0];
+  if(was)return SP_COPY.dupSent(fmtMsgTime(was.uploadedAt));   // [1.1098] the messages area's time
+  return SP.queue.some(function(x){return x.id<j.id&&x.batchId===j.batchId&&!x.dead&&x.kind===j.kind&&x.size===j.size;})?SP_COPY.dupCard:'';
+}
 function _spRows(list,inCard){
   var C=SP_COPY;
   return list.map(function(j){
     var pct=j.size?Math.floor(j.sent*100/j.size):0,go=!!SP.go[j.batchId],what=(C.kind[j.kind]||C.kind.photo)+' · '+_spSize(j.size);
-    var st=j.state==='send'?(go?C.sending(pct):C.uploading(pct)):j.state==='held'?C.ready:j.state==='wait'?C.waiting:'';
+    var st=j.state==='send'?C.sending(pct):j.state==='wait'&&go?C.waiting:'',dup=inCard?_spDup(j):'';
     return '<div class="sp-row" id="sp-j-'+j.id+'">'+(inCard?'<span class="sp-name">'+esc(j.name)+'</span><span class="sp-meta">'+esc(what)+'</span>':'<span class="sp-name sp-meta">'+esc(what)+'</span>')+
-      '<span class="sp-st">'+(j.state==='fail'?'<span class="sp-err">'+esc(j.err||C.failed)+'</span>':esc(st))+'</span>'+
+      '<span class="sp-st">'+(j.state==='fail'?'<span class="sp-err">'+esc(j.err||C.failed)+'</span>':dup?'<span class="sp-err">'+esc(dup)+'</span>':esc(st))+'</span>'+
       (j.state==='fail'?(j.dead?'':'<button type="button" class="btn btn-p" onclick="spRetry('+j.id+')">'+esc(C.retry)+'</button>')+
         '<button type="button" class="btn btn-s" onclick="spRemove('+j.id+')">'+esc(C.remove)+'</button>'
         :'<button type="button" class="btn btn-s" onclick="spCancel('+j.id+')">'+esc(inCard?C.remove:C.cancel)+'</button>')+
@@ -5807,26 +6007,69 @@ function _spSentHtml(){
   SP.queue.forEach(function(j){if(skip(j.batchId)||!SP.go[j.batchId])return;(jobs[j.batchId]=jobs[j.batchId]||[]).push(j);by[j.batchId]=by[j.batchId]||[];last[j.batchId]=9e15;});
   var order=Object.keys(by).sort(function(a,b){return last[b]-last[a];});
   if(!order.length)return '';
-  var h='<div class="sp-lab">'+esc(C.yours)+'</div><div class="card sp-sent">';
+  // [1.1098] — what each submission says, for its line and for Sent's search and filters
+  var info={};
+  order.forEach(function(id){
+    var list=by[id],js=jobs[id]||[],m=list.filter(function(x){return x.detailsAt;})[0],s=SP.sent[id],d=null;
+    if(m)d={title:m.title,composer:m.composer,ids:m.studentIds,tag:m.tag,place:m.place,evId:m.eventId,ev:m.eventName||_spEventName(m.eventId),note:m.note,day:m.takenOn};
+    else if(s)d={title:s.title,composer:s.composer,ids:s.group?[]:s.who,tag:s.tag,place:s.place,evId:s.eventId,ev:_spEventName(s.eventId),note:s.note,day:s.day};
+    var kinds=list.map(function(x){return x.kind;}).concat(js.map(function(j){return j.kind;}));
+    var types=kinds.map(function(k){return k==='video'?(d&&d.tag)||'video':k;}).filter(function(v,i,a){return a.indexOf(v)===i;});
+    var day=(d&&d.day)||(list[0]?_spYmd(new Date(list[0].uploadedAt)):'');
+    info[id]={d:d,kinds:kinds,types:types,month:String(day).slice(0,7),list:list,js:js};
+  });
+  var h='<div class="sp-lab">'+esc(C.yours)+'</div>'+_spSentFilters(order,info)+'<div class="card sp-sent">',shown=0;
   order.forEach(function(id){
     var list=by[id],js=jobs[id]||[];
-    if(SP.edit&&SP.edit.batchId===id){h+='<div class="sp-line sp-editing">'+_spRows(js,false)+_spRowsMine(list)+_spCardHtml(SP.edit)+'</div>';return;}
-    var m=list.filter(function(x){return x.detailsAt;})[0],s=SP.sent[id],d=null;
-    if(m)d={title:m.title,ids:m.studentIds,tag:m.tag,place:m.place,ev:m.eventName||_spEventName(m.eventId),note:m.note,day:m.takenOn};
-    else if(s)d={title:s.title,ids:s.group?[]:s.who,tag:s.tag,place:s.place,ev:_spEventName(s.eventId),note:s.note,day:s.day};
-    var kinds=list.map(function(x){return x.kind;}).concat(js.map(function(j){return j.kind;}));
-    var parts=d?[d.title,d.ids.length?d.ids.map(_spStuName).filter(Boolean).join(', '):C.group,d.place==='event'?d.ev:'',d.tag,_spDayShow(d.day)]
+    if(SP.edit&&SP.edit.batchId===id){shown++;h+='<div class="sp-line sp-editing">'+_spRows(js,false)+_spRowsMine(list)+_spCardHtml(SP.edit)+'</div>';return;}
+    if(!_spSentMatch(info[id]))return;
+    shown++;
+    var d=info[id].d,kinds=info[id].kinds;
+    // [1.1097] — AC: *"The categories themselves describe what is sent"*: a video's category stands in for "Video"
+    var L=_spLead(d?d.tag:'',kinds);
+    var parts=d?[d.title,d.composer,d.ids.length?d.ids.map(_spStuName).filter(Boolean).join(', '):C.group,d.place==='event'?d.ev:'',L.tag,_spDayShow(d.day)]   // [1.1098] the composer after the title
       :[C.noDetails,list[0]?_spDayShow(_spYmd(new Date(list[0].uploadedAt))):''];
     var k='b:'+id,ask=SP.delAsk===k,busy=SP.delBusy===k,err=SP.delErr[k];
-    h+='<div class="sp-line"><div class="sp-line-hd"><span class="sp-line-t"><b>'+esc(_spKinds(kinds))+'</b> · '+esc(parts.filter(Boolean).join(' · '))+'</span>'+
+    // [1.1097] — AC: *"a timestamp on submissions is needed in the teacher portal"*: when its last file landed, as admin shows it
+    var at=js.length?0:Math.max.apply(null,[0].concat(list.map(function(x){return Number(x.uploadedAt)||0;})));
+    h+='<div class="sp-line"><div class="sp-line-hd"><span class="sp-line-t"><b>'+esc(L.lead)+'</b>'+(parts.filter(Boolean).length?' · '+esc(parts.filter(Boolean).join(' · ')):'')+'</span>'+
       (ask?'':'<span class="sp-acts"><button type="button" class="btn btn-s" onclick="spEdit('+jsq(id)+')">'+esc(C.edit)+'</button>'+
         '<button type="button" class="btn btn-s" onclick="SP.delAsk='+jsq(k)+';render()">'+esc(C.del)+'</button></span>')+'</div>'+
       (d&&d.note?'<div class="sp-subnote">'+esc(d.note)+'</div>':'')+
+      (at?'<div class="sp-when">'+esc(C.sentAt(fmtMsgTime(at)))+'</div>':'')+   // [1.1098] the messages area's time
       (ask?'<div class="sp-ask">'+esc(C.delAsk(_spDelWhat(kinds)))+' <button type="button" class="btn btn-danger" onclick="spDeleteBatch('+jsq(id)+')"'+(busy?' disabled':'')+'>'+esc(busy?C.deleting:C.delYes)+'</button>'+
         '<button type="button" class="btn btn-s" onclick="SP.delAsk=\'\';render()">'+esc(C.delNo)+'</button>'+(err?'<span class="sp-err">'+esc(err)+'</span>':'')+'</div>':'')+
       _spRows(js,false)+'</div>';
   });
+  if(!shown)h+='<div class="sp-none">'+esc(C.sf.none)+'</div>';
   return h+'</div>';
+}
+// [1.1098] — AC, 13 December 2026: *"The file library will be relatively small for each student, and easy to sort through for
+// the teacher if they have basic searching functions like student, event type, date, etc."* A search (title, composer, note)
+// and four filters, as admin's From teachers has, each offering only what is there: student, event or lesson, type (a video's
+// category, or photos, audio) and the month of the date on the line.
+function _spSentMatch(I){
+  var F=SP.sf,d=I.d||{},q=_spClean(F.q).toLowerCase();
+  if(q&&[d.title,d.composer,d.note].join(' ').toLowerCase().indexOf(q)<0)return false;
+  if(F.stu&&(d.ids||[]).indexOf(F.stu)<0)return false;
+  if(F.where&&(F.where==='lesson'?d.place!=='lesson':!(d.place==='event'&&d.evId===F.where)))return false;
+  if(F.type&&I.types.indexOf(F.type)<0)return false;
+  if(F.month&&I.month!==F.month)return false;
+  return true;
+}
+function _spSentFilters(order,info){
+  var C=SP_COPY.sf,F=SP.sf,stu={},evs={},types={},months={};
+  order.forEach(function(id){var I=info[id],d=I.d||{};
+    (d.ids||[]).forEach(function(s){var n=_spStuName(s);if(n)stu[s]=n;});
+    if(d.place==='event'&&d.evId&&d.ev)evs[d.evId]=d.ev;
+    I.types.forEach(function(t){types[t]=t==='photo'||t==='audio'||t==='video'?C.types[t]:t;});
+    if(I.month)months[I.month]=_klMonthName(I.month.slice(5))+' '+I.month.slice(0,4);});
+  var az=function(o){return Object.keys(o).map(function(k){return [k,o[k]];}).sort(function(a,b){return a[1].toLowerCase()<b[1].toLowerCase()?-1:1;});};
+  var sel=function(k,blank,pairs){return '<select class="sp-in sp-sf-sel" aria-label="'+esc(blank)+'" onchange="SP.sf.'+k+'=this.value;render()"><option value="">'+esc(blank)+'</option>'+
+    pairs.map(function(p){return '<option value="'+esc(p[0])+'"'+(F[k]===p[0]?' selected':'')+'>'+esc(p[1])+'</option>';}).join('')+'</select>';};
+  return '<div class="sp-sf"><input type="search" id="sp-sf-q" class="sp-in" maxlength="80" autocomplete="off" placeholder="'+esc(C.q)+'" aria-label="'+esc(C.q)+'" value="'+esc(F.q)+'" oninput="SP.sf.q=this.value;render()">'+
+    sel('stu',C.stu,az(stu))+sel('where',C.where,[['lesson',C.lessons]].concat(az(evs)))+sel('type',C.type,az(types))+
+    sel('month',C.month,Object.keys(months).sort().reverse().map(function(k){return [k,months[k]];}))+'</div>';
 }
 // A file already in Drive, on a card being changed: its phone name, what it is, and Remove, which asks first.
 function _spRowsMine(list){
@@ -5848,21 +6091,20 @@ function rSocialPhotos(){
     if(SP.err)return h+'<div class="empty-state">'+esc(SP.err)+' <button type="button" class="lnk-btn" onclick="loadSocialPhotos()">'+esc(C.retryLoad)+'</button></div>';
     return h+'<div class="empty-state"><span class="spin">&#8635;</span></div>';
   }
-  var recOn=SR.state==='rec'||SR.state==='asking';
   h+='<div class="card sp-top"><p class="sp-intro">'+esc(C.intro)+'</p><ol class="sp-steps">'+C.steps.map(function(s){return '<li>'+_guideText(s)+'</li>';}).join('')+'</ol>'+
-    '<div class="sp-picks"><button type="button" class="btn btn-p" onclick="spOpen(\'cam\')"'+(recOn?' disabled':'')+'>'+esc(C.take)+'</button>'+
-    '<button type="button" class="btn btn-p" onclick="spRecStart()"'+(SR.state?' disabled':'')+'>'+esc(C.record)+'</button>'+
-    '<button type="button" class="btn btn-s" onclick="spOpen(\'lib\')"'+(recOn?' disabled':'')+'>'+esc(C.choose)+'</button></div>'+
+    '<div class="sp-picks"><button type="button" class="btn btn-p" onclick="spOpen(\'cam\')">'+esc(C.take)+'</button>'+
+    '<button type="button" class="btn btn-p" onclick="spOpen(\'lib\')">'+esc(C.choose)+'</button></div>'+
+    '<p class="sp-muted sp-fmt">'+esc(C.formats(SP.data.formats,_spCap(SP.data.maxBytes)))+'</p>'+   // [1.1097]
     '<p class="sp-muted">'+_guideText(C.other)+'</p></div>';   // [1.1029] {{Messages}} drawn as the Guide draws it
-  h+=_spRecHtml();
   // The open card: its files, then the details. [1.1084] Nothing of it is sent until Send.
   if(SP.open){
     var b=SP.open,mineB=_spMine().filter(function(m){return m.batchId===b.batchId;});
     h+='<div class="card sp-sub sp-new">'+(b.unfin?'<p class="sp-unfin">'+_guideText(C.unfinished)+'</p>':'<div class="sp-sub-hd"><span>'+esc(C.newSub)+'</span></div>')+   // [1.1045]
       _spRows(SP.queue.filter(function(j){return j.batchId===b.batchId;}),true)+_spRowsMine(mineB)+_spCardHtml(b)+'</div>';
   }
+  h+=_spRecitalHtml();   // [1.1097]
   h+=_spSentHtml();
-  if(SP.queue.some(function(j){return SP.go[j.batchId]&&(j.state==='wait'||j.state==='send');}))h+='<p class="sp-keep">'+esc(C.keepOpen)+'</p>';
+  if(_spGoing())h+='<p class="sp-keep">'+esc(C.keepOpen)+'</p>';
   return h;
 }
 function loadTrials(quiet){

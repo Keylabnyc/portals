@@ -3071,9 +3071,15 @@ function _klGuard(payload, cb){
 function _klFresh(payload, cb, tries){
   var k=KL_LISTS[payload.action], at=_klCh.n, busy=_klOut(k);
   _klSendRaw(payload, function(e,r){
+    // [1.1132] 6 — what rides in a list's request (the open conversation's new messages in the roster's) is taken from its
+    // first answer, whether or not the list itself is asked again; JSON leaves the function out of what is sent. After the
+    // list is decided, so a change the ride sends (a new message marked read) does not make the list be asked again.
+    var rd=null; if(typeof payload._ride==='function'){ rd=payload._ride; delete payload._ride; }
+    var take=function(){ if(rd) try{ rd(e,r); }catch(x){ try{ console.error('[teacher portal] a ride failed:', x); }catch(y){} } };
     var since=false;
     for(var i=at+1; i<=_klCh.n; i++) if(_klHas(_klCh.kind[i], k)) since=true;
-    if(e || !r || !r.ok || tries>=3 || !(busy || since)){ cb(e,r); return; }
+    if(e || !r || !r.ok || tries>=3 || !(busy || since)){ try{ cb(e,r); } finally { take(); } return; }
+    take();
     // Asked again when the changes are answered — or, if one has not answered in 15 seconds, asked once more and that
     // answer used: a list is never lost to a change that went nowhere.
     var went=false, go=function(last){ if(went) return; went=true; _klFresh(payload, cb, last ? 3 : tries+1); };
@@ -6262,16 +6268,32 @@ function _ttAnswersHTML(t){
   }).join('')+'</div>';
 }
 // Typing never redraws; the answers go to the server a moment after typing stops.
+// [1.1132] — 2 seconds after the last change, and one save at a time. At 1.2 seconds a report took about 7 saves a minute
+// (the server's log, December), each holding the save lock that every other save in the studio waits for. A save due while
+// one is on its way waits for it, then sends the newest answers; the timer stays set until they are saved, so a refresh
+// of the list in between does not put older answers back (the two places that read TT.timer).
+var TT_SAVE_MS=2000;
 function ttAnswer(i,k,v){
   var t=TT.data.taught[i];if(!t)return;
   var a=TT.ans[t.key]=TT.ans[t.key]||{};a[k]=v;
   clearTimeout(TT.timer[t.key]);
-  var id=TT.timer[t.key]=setTimeout(function(){_ttSave(t,null,id);},1200);
+  var id=TT.timer[t.key]=setTimeout(function(){_ttSave(t,null,id);},TT_SAVE_MS);
 }
 function _ttSave(t,then,id){
-  api({action:'teacherSaveTrialReport',data:{teacherToken:TOKEN,key:t.key,answers:TT.ans[t.key]||{}}},function(e,r){
+  var key=t.key;
+  TT.saving=TT.saving||{};TT.again=TT.again||{};
+  if(TT.saving[key]){TT.again[key]=id||true;return;}   // [1.1132] — the newest answers go when this one lands (the timer that asked is kept)
+  TT.saving[key]=true;
+  var sent=JSON.stringify(TT.ans[key]||{});
+  api({action:'teacherSaveTrialReport',data:{teacherToken:TOKEN,key:key,answers:TT.ans[key]||{}}},function(e,r){
+    TT.saving[key]=false;
+    var again=TT.again[key];TT.again[key]=false;
+    // [1.1132] — Send carries every answer itself; nothing is saved behind it, and a save it overtook has nothing to say.
+    var c=((TT.data&&TT.data.taught)||[])[_ttIdx(key)]||t;
+    if(TT.sending[key]||c.submittedAt){if(then)then(true);return;}
+    if(again&&JSON.stringify(TT.ans[key]||{})!==sent){_ttSave(t,then,again);return;}
     // [1.947] — only this save's own timer is forgotten: nulling a newer one let Send's clearTimeout miss it.
-    if(TT.timer[t.key]===id)TT.timer[t.key]=null;
+    if(TT.timer[key]===id||(again&&TT.timer[key]===again))TT.timer[key]=null;
     var bad=e||!r||!r.ok;
     // [1.947] — a refusal says the server's reason; only no answer is "check your connection".
     var msg=bad?((!e&&r&&r.error)||TT_COPY.saveFail):'';
@@ -10937,17 +10959,29 @@ function rReviewMark(count){
 // silently stops updating until it is reloaded.
 var POLL_GUARD_MAX_MS=45000;
 function _guardStale(setAt){ return !setAt || (Date.now()-setAt)>POLL_GUARD_MAX_MS; }
-function loadThreads(silent){
+// [1.1132] 6 — `ride`, from the five-second tick: the open conversation's request, sent inside this one and answered to its
+// handler. Returns whether the list was asked; a list already on its way is not, and the tick then asks alone.
+function loadThreads(silent, ride){
   // [1.400] — held only while a request could still plausibly be alive.
-  if(THREADS._inFlight && !_guardStale(THREADS._inFlightAt)) return;
+  if(THREADS._inFlight && !_guardStale(THREADS._inFlightAt)) return false;
   THREADS._inFlight=true;
   THREADS._inFlightAt=Date.now();
   var _askedAt=Date.now();   // [1.908]
   var _tok=TOKEN;   // [1.954]
   if(!silent){ THREADS.loading=true; render(); }
-  api({action:'getTeacherThreads', data:{teacherToken:TOKEN}}, function(e,r){
+  var _ask={action:'getTeacherThreads', data:{teacherToken:TOKEN}};
+  if(ride){
+    _ask.data.since=ride.req;
+    _ask._ride=function(e,r){
+      // A server without the ride (a minute after a release, the old version can still answer) is asked alone.
+      if(!e && r && r.ok && !r.since){ api({action:'getMessagesSince', data:ride.req}, ride.take); return; }
+      ride.take(e, e ? r : (r && r.ok ? r.since : r));
+    };
+  }
+  api(_ask, function(e,r){
     THREADS._inFlight=false;
     THREADS.loading=false;
+    if(_ask._ride){ var _rd=_ask._ride; delete _ask._ride; _rd(e,r); }   // [1.1132] 6 — not answered through the list's guard: here
     // [1.954] — asked at sign-in beside the session check now: a session refused meanwhile says nothing on the sign-in screen
     if(_tok!==TOKEN) return;
     // [1.753] stage 6 — a failed BACKGROUND refresh changes nothing on screen,
@@ -11004,6 +11038,12 @@ function loadThreads(silent){
     _loadThreadBundle();
     _refreshChanged();   // [1.915] — and a conversation with a newer message than its copy is fetched in the background
   });
+  return true;
+}
+// [1.1132] 6 — the roster, with the open conversation's request riding in it; alone if the roster is already on its way.
+function _ktPollWith(req, take){
+  if(loadThreads(true, req ? {req:req, take:take} : null) || !req) return;
+  api({action:'getMessagesSince', data:req}, take);
 }
 // Kept as names so nothing that called them has to know they are now one call.
 function loadFamilyThreads(silent){ loadThreads(silent); }
@@ -22092,11 +22132,11 @@ function _pollTick(){
     // both panes on screen: unread badges and previews froze for as long as a
     // conversation stayed open. Polled in both views now — the fetch is the
     // same one, and it is what also delivers the messaging lock flag.
-    loadThreads(true);   // [1.292] — one roster, and it guards itself
+    // [1.292] — one roster, and it guards itself. [1.1132] 6 — the open conversation's request rides in it.
     if((!_thrPollBusy || _guardStale(_thrPollBusyAt)) && FAMILY_VIEW==='thread' && ACTIVE_THREAD && !ACTIVE_THREAD.loading && !ACTIVE_THREAD._sendInFlight){
       var ft=ACTIVE_THREAD;
       _thrPollBusy=true; _thrPollBusyAt=Date.now();   // [1.400]
-      api({action:'getMessagesSince', data:{conversationType:'family_teacher', familyId:ft.familyId, teacherId:TEACHER_ID, teacherToken:TOKEN, sinceSentAt:String(_maxSentAt(ft.messages)||0), sinceAmendAt:String(_ktPollAmendAt||0)}}, function(e,r){
+      _ktPollWith({conversationType:'family_teacher', familyId:ft.familyId, teacherId:TEACHER_ID, teacherToken:TOKEN, sinceSentAt:String(_maxSentAt(ft.messages)||0), sinceAmendAt:String(_ktPollAmendAt||0)}, function(e,r){
         _thrPollBusy=false;
         if(!ACTIVE_THREAD||ACTIVE_THREAD.familyId!==ft.familyId) return;
         if(e||!r||!r.ok) return;
@@ -22125,9 +22165,9 @@ function _pollTick(){
         // the poll stayed unread until the thread was opened again.
         _markThreadRead({conversationType:'family_teacher', familyId:ft.familyId, teacherId:TEACHER_ID, teacherToken:TOKEN});
       });
-    }
+    } else loadThreads(true);
   } else {
-    loadThreads(true);   // [1.292] — the same one roster, in either view
+    // [1.292] — the same one roster, in either view. [1.1132] 6 — the open conversation's request rides in it.
     if((!_thrPollBusy || _guardStale(_thrPollBusyAt)) && STAFF_VIEW==='thread' && ACTIVE_STAFF_THREAD && !ACTIVE_STAFF_THREAD.loading && !ACTIVE_STAFF_THREAD._sendInFlight){
       var st=ACTIVE_STAFF_THREAD;
       _thrPollBusy=true; _thrPollBusyAt=Date.now();   // [1.400]
@@ -22136,7 +22176,7 @@ function _pollTick(){
         : {conversationType:'staff_staff', teacherId:TEACHER_ID, staffId2:st.otherId, teacherToken:TOKEN};
       reqData.sinceSentAt=String(_maxSentAt(st.messages)||0);
       reqData.sinceAmendAt=String(_ktPollAmendAt||0);   // [1.383]
-      api({action:'getMessagesSince', data:reqData}, function(e,r){
+      _ktPollWith(reqData, function(e,r){
         _thrPollBusy=false;
         if(!ACTIVE_STAFF_THREAD||ACTIVE_STAFF_THREAD.otherId!==st.otherId) return;
         if(e||!r||!r.ok) return;
@@ -22152,7 +22192,7 @@ function _pollTick(){
         if(!_res.added) return;
         _markThreadRead({conversationType:reqData.conversationType, teacherId:TEACHER_ID, staffId2:reqData.staffId2, teacherToken:TOKEN});   // [1.263]
       });
-    }
+    } else loadThreads(true);
   }
 }
 

@@ -5655,15 +5655,27 @@ function _nextLessonDate(dayName, startDate, s, fromStart){
   var end=_klFloorDate(publicCfg.schoolYearEnd);
   var wd=_klFloorDate(s&&s.withdrawalDate);
   if(wd&&(!end||wd<end)) end=wd;
+  // [1.1135] — a confirmed Enrollment Change, on its dates: no lesson during a pause; a move's new day from its date.
+  var lc=s&&s.lessonChange;
+  var mvIdx=(lc&&lc.kind==='move'&&lc.to&&lc.to.day)?_klDayIdx(lc.to.day):undefined;
   var c=new Date(start.getTime());
   for(var i=0;i<120;i++,c.setDate(c.getDate()+1)){
     if(end && c>end) return null;
-    if(c.getDay()!==idx) continue;
     var key=c.getFullYear()+'-'+_p2(c.getMonth()+1)+'-'+_p2(c.getDate());
+    var dIdx=(mvIdx!==undefined&&key>=lc.date)?mvIdx:idx;
+    if(c.getDay()!==dIdx) continue;
     if(closures[key]||away[key]) continue;
+    if(lc&&lc.kind==='pause'&&key>=lc.date&&(!lc.back||key<lc.back)) continue;
     return new Date(c.getTime());
   }
   return null;
+}
+// [1.1135] — the lesson as it stands on a date: a confirmed move's new day, time, teacher and length from its date.
+function _klSlotOn(s,d){
+  var lc=s&&s.lessonChange;
+  if(!d||!lc||lc.kind!=='move'||!lc.to) return s;
+  var key=d.getFullYear()+'-'+_p2(d.getMonth()+1)+'-'+_p2(d.getDate());
+  return key>=lc.date?Object.assign({},s,lc.to):s;
 }
 
 // [1.1009] — "Mon Nov 16" (the browser wrote "Mon, Nov 16").
@@ -6004,7 +6016,8 @@ function rHomeSchedule(){
       return;
     }
     if(!s.day) return;
-    lessons.push({ s:s, d:_nextLessonDate(s.day, s.startDate, s) });
+    var _nd=_nextLessonDate(s.day, s.startDate, s);
+    lessons.push({ s:_klSlotOn(s,_nd), d:_nd });   // [1.1135] — after a move's date, the new time and teacher
   });
   lessons.sort(function(a,b){
     if(!a.d && !b.d) return 0;

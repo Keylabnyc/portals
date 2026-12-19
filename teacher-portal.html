@@ -989,6 +989,12 @@ input[type=checkbox]{width:13px;height:13px;padding:0;margin:0;border:0;border-r
 .saved-tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.02em;
   color:var(--acc);margin-bottom:.3rem}
 .bubble.mine .saved-tag{color:#fff}
+/* [1.1138] — "Private message to Maria" on a message only one parent sees, where Saved for review sits */
+.priv-tag{display:block;font-size:11px;font-weight:700;letter-spacing:.02em;color:var(--bt);margin-bottom:.3rem}
+.bubble.mine .priv-tag{color:#fff}
+/* [1.1138] — the line under the two parent boxes: light blue while one is ticked, red with neither */
+.priv-line{margin:-.3rem 0 .6rem}
+.priv-line .msg-notify-info,.priv-line .msg-notify-warn{margin-top:0;font-size:12px;font-weight:600}
 /* [1.277] — the file instruction, on screen rather than in a tooltip (AC,
    6 September). Small, one line, above the chips: it has to be readable
    without being the loudest thing in the composer. */
@@ -2592,6 +2598,7 @@ var STAFF_THREADS = {};
 Object.defineProperty(FAMILY_THREADS, 'list', { get: function(){
   return _threadsOfKind('family').map(function(r){
     return {familyId:r.id, parent1Name:r.parent1Name, parent2Name:r.parent2Name,
+            parentsApart:!!r.parentsApart,   // [1.1138] — the two boxes are offered only then
             students:r.students, unread:r.unread, reviewCount:r.reviewCount,
             waitingSince:r.waitingSince, replyDueBy:r.replyDueBy, closed:r.closed,
             closedByName:r.closedByName, lastMessageAt:r.lastMessageAt,
@@ -10999,6 +11006,13 @@ function loadThreads(silent, ride){
     THREADS._sig=_sig;
     THREADS.list=r.threads||[];
     THREADS._loadedAt=Date.now();   // [1.947] — the list has come at least once (Message Family reads it)
+    // [1.1138] — a conversation opened from a copy kept before this version knew nothing of the two addresses.
+    if(ACTIVE_THREAD){
+      var _apr=_threadsOfKind('family').filter(function(x){ return x.id===ACTIVE_THREAD.familyId; })[0];
+      if(_apr && !!_apr.parentsApart!==!!ACTIVE_THREAD.parentsApart){
+        ACTIVE_THREAD.parentsApart=!!_apr.parentsApart; _privDefault(ACTIVE_THREAD); _changed=true;
+      }
+    }
     _ktCopyRaw.threads={threads:THREADS.list, messagingLocked:r.messagingLocked, messagingLockedMsg:r.messagingLockedMsg||''};   // [1.1031]
     if(_changed) _ktCopySoon();   // [1.1031] — a poll that changed nothing is not a reason to write the copy
     // [1.333] — warm the link library here, minutes before anyone presses
@@ -11363,7 +11377,9 @@ function openFamilyThread(familyId, p1, p2, focusReview){
   ACTIVE_THREAD = {familyId:familyId, parent1Name:p1, parent2Name:p2, messages:_withUnsent(_had||[], 'family:'+familyId), coming:_coming,
                    draft:_draftGet('family', familyId), sending:false,
                    loading:!_had && !_knownEmpty, refreshing:_coming!=null, notifyP1:true, notifyP2:true,
+                   parentsApart:!!_row.parentsApart,   // [1.1138]
                    students:_row.students||[]};
+  _privDefault(ACTIVE_THREAD);   // [1.1138] — answering her private message starts with only her ticked
   if(_had||_knownEmpty) _rowUnreadClear(_req);   // [1.1082] — read now it is on screen, not when the answer comes
   _sendRestore('family:'+familyId);   // [1.753] stage 4 — a failed send's files and note come back with it
   _openPane('family');   // [1.336] — one pane, one open thing
@@ -11383,9 +11399,12 @@ function openFamilyThread(familyId, p1, p2, focusReview){
     THREAD_CACHE[_threadCacheKey(_req)]=ACTIVE_THREAD.messages;
     _applyPendingReviews(ACTIVE_THREAD);   // [1.231]
     actClear('thread');   // [1.562] — a success clears the last failure rather than leaving it standing
+    var _boxWas=ACTIVE_THREAD.notifyP1+'|'+ACTIVE_THREAD.notifyP2;   // [1.1138] — her private message may have just arrived
+    _privDefault(ACTIVE_THREAD);
+    var _boxMoved=(ACTIVE_THREAD.notifyP1+'|'+ACTIVE_THREAD.notifyP2)!==_boxWas;
     // [1.1082] — drawn only if the answer differs from what is on screen, and moved to the newest message only when a
     // message arrived in it: an open used to redraw the page and jump to the bottom whether or not anything had changed.
-    if(_drawn || _thrSig(ACTIVE_THREAD)!==_was){
+    if(_drawn || _boxMoved || _thrSig(ACTIVE_THREAD)!==_was){
       if(_drawn || (ACTIVE_THREAD.messages||[]).some(function(m){ return m.messageId && !_ids[m.messageId]; })) _shouldScrollMsgList=true;
       render();
     }
@@ -11543,11 +11562,13 @@ function rFamilyThread(){
   // Recipient choice only matters when there are two distinct parents on
   // file — mirrors admin Comms' recipient picker (confirmed 18 Aug, SPEC §7
   // item 3).
-  if(t.parent1Name && t.parent2Name){
+  // [1.1138] — and only when each has an address of their own: then a parent left unticked never sees the message,
+  // which the line under the boxes says (AC's words).
+  if(t.parentsApart && t.parent1Name && t.parent2Name){
     h+='<div class="recipient-row">'+
-      '<label><input type="checkbox" '+(t.notifyP1?'checked':'')+' onchange="ACTIVE_THREAD.notifyP1=this.checked"> '+esc(t.parent1Name)+'</label>'+
-      '<label><input type="checkbox" '+(t.notifyP2?'checked':'')+' onchange="ACTIVE_THREAD.notifyP2=this.checked"> '+esc(t.parent2Name)+'</label>'+
-      '</div>';
+      '<label><input type="checkbox" '+(t.notifyP1?'checked':'')+' onchange="ACTIVE_THREAD.notifyP1=this.checked;_privBoxes()"> '+esc(t.parent1Name)+'</label>'+
+      '<label><input type="checkbox" '+(t.notifyP2?'checked':'')+' onchange="ACTIVE_THREAD.notifyP2=this.checked;_privBoxes()"> '+esc(t.parent2Name)+'</label>'+
+      '</div>'+_privLine(t);
   }
   // AC, 3 September: Send and "Ask admin about this" sit together on the left
   // — both send something — and Close conversation sits alone hard right,
@@ -11850,7 +11871,7 @@ function markSeen(id){
   var t=ACTIVE_THREAD||ACTIVE_STAFF_THREAD;
   if(!t||t.seenSending) return;
   t.seenSending=id||true; if(id) actClear('msg:'+id); render();   // [1.947] — which button was pressed, so it can say "Marking…"
-  api({action:'markMessageSeen', data:_threadKey(t,{})}, function(e,r){
+  api({action:'markMessageSeen', data:_threadKey(t,{seenOf:id||''})}, function(e,r){   // [1.1138] — which message it answers
     t.seenSending=false;
     if(e||!r||!r.ok){   // [1.947] — beside the button pressed, unless the teacher has left this conversation
       if(id && (t===ACTIVE_THREAD||t===ACTIVE_STAFF_THREAD)) actFail('msg:'+id,(r&&r.error)||'Could not send that.');
@@ -12512,9 +12533,10 @@ function sendFamilyMessage(sendAt){
   // holding a press the teacher can no longer see.
   if(_attAnyFailed()){ actFail('send', TCH_COPY.sendBlocked); render(); return; }
   if(_attAnyUploading()){ actFail('send', TCH_COPY.sendBlockedUploading); render(); return; }
+  if(_privNoneTicked(t)){ actFail('send', TCH_COPY.privNone); return; }   // [1.1138] — said beside Send; the words stay
   actClear('send');
   var notifyParents=[];
-  if(!t.parent1Name || !t.parent2Name){
+  if(!t.parentsApart || !t.parent1Name || !t.parent2Name){   // [1.1138] — no boxes drawn, nothing chosen
     // Only one parent on file — nothing to choose, notify whichever exists.
     notifyParents=undefined;
   } else {
@@ -12540,6 +12562,7 @@ function sendFamilyMessage(sendAt){
     messageText:text, messageHtml:html, sentAt:Date.now(), studentId:_stuId,
     attachments:_attRows, _pending:true
   };
+  if(notifyParents && notifyParents.length===1) pending.privateTo=notifyParents[0];   // [1.1138] — marked at the press, as the server will
   // [1.371] — a scheduled message goes into the SCHEDULED list optimistically,
   // not into the thread. Putting it in the thread would show the teacher a
   // message that has not been sent sitting where sent messages are, which is
@@ -19244,6 +19267,12 @@ var TCH_COPY={
   // notification never left the building. The server's own reason for it is
   // rendered under this and is not copy.
   notSent:'Message did not send',
+  // [1.1138] — AC's words, 18 December 2026, with the parents' names as the boxes show them.
+  privOnly:function(to,other){ return 'This message will only be sent to '+to+'. '+other+' will not see this message.'; },
+  privNone:'Choose at least one parent.',
+  privTo:function(n){ return 'Private message to '+n; },     // AC's words
+  // No label on a parent's private answer: AC, 18 December 2026, "I didn't think we need that. Just list
+  // [senders] and let teacher decide what to do". It shows who wrote it, as any parent's message does.
   // [1.861] — PLACEHOLDER, AC to word: under a message to a test family whose "Send emails for this test student" is off.
   notEmailedTest:'Not emailed: emails are off for this test student.',
   markSeen:'Mark seen',
@@ -21588,6 +21617,7 @@ function rMessageBubble(m, prev, next){
   }
   return '<div class="bubble-row'+(mine?' mine':'')+(_runStart?' run-start':'')+(_runEnd?' run-end':'')+'" id="msg-'+esc(m.messageId||'')+'">'+
     '<div class="bubble'+(mine?' mine':'')+(saved?' saved':'')+(editing?' editing':'')+'">'+
+    _privTag(m)+   // [1.1138]
     (saved?'<div class="saved-tag">'+esc(TCH_COPY.savedForReview)+'</div>':'')+
     '<div class="bubble-text">'+body+'</div>'+
     rAttachments(m)+
@@ -21651,7 +21681,7 @@ function _readMark(m, mine){
   // its own (AC, 27 October 2026: "It's a little confusing to see the timestamp next to the submission").
   if(m.ackAt) return '';
   if(!m.readAt) return '';
-  var who=_readWho();
+  var who=_privName(m)||_readWho();   // [1.1138] — a private message was read by the one parent who can see it
   return '<span class="read-mark">'+
     (who?' · Read by '+esc(who)+' at: ':' · Read at: ')+esc(fmtMsgTime(m.readAt))+'</span>';
 }
@@ -21675,6 +21705,51 @@ function _ackLine(m, mine){
 function _famAcks(m){
   var a=[]; try{ a=JSON.parse(m && m.ackBy || '[]'); }catch(e){ a=[]; }
   return (Array.isArray(a)?a:[]).filter(function(x){ return x && x.name && Number(x.at); });
+}
+// ── [1.1138] — a message only one parent sees ─────────────────────────────
+// The parent a private message is for (or from), by the name the boxes show; '' on any other message.
+function _privName(m){
+  if(!m || !m.privateTo) return '';   // an ordinary message reads nothing else
+  var t=ACTIVE_THREAD;
+  if(_openKind()!=='family' || !t) return '';
+  return String(m.privateTo==='parent2' ? t.parent2Name||'' : t.parent1Name||'').trim();
+}
+function _privTag(m){
+  if(!m || m.senderType==='family') return '';   // her answer carries her name and nothing more (AC)
+  var n=_privName(m);
+  if(!n) return '';
+  return '<div class="priv-tag">'+esc(TCH_COPY.privTo(n))+'</div>';
+}
+function _privNoneTicked(t){ return !!(t && t.parentsApart && t.parent1Name && t.parent2Name && !t.notifyP1 && !t.notifyP2); }
+// AC's line under the boxes: light blue with one parent ticked, red with neither, nothing with both.
+function _privLine(t){
+  var inner='';
+  if(_privNoneTicked(t)) inner='<div class="msg-notify-warn">'+esc(TCH_COPY.privNone)+'</div>';
+  else if(t.notifyP1 && !t.notifyP2) inner='<div class="msg-notify-info">'+esc(TCH_COPY.privOnly(t.parent1Name, t.parent2Name))+'</div>';
+  else if(t.notifyP2 && !t.notifyP1) inner='<div class="msg-notify-info">'+esc(TCH_COPY.privOnly(t.parent2Name, t.parent1Name))+'</div>';
+  return '<div class="priv-line" id="priv-line">'+inner+'</div>';
+}
+// A box changed: the line follows at once, in place, so the composer keeps its cursor; the teacher's choice now
+// stands over the default below.
+function _privBoxes(){
+  var t=ACTIVE_THREAD; if(!t) return;
+  t._boxesTouched=true;
+  if(!_privNoneTicked(t)) actClear('send');
+  var el=document.getElementById('priv-line');
+  if(el) el.outerHTML=_privLine(t);
+}
+// Answering a parent's private message, the boxes start with only her ticked (AC): the newest message a parent
+// wrote decides, until the teacher changes a box.
+function _privDefault(t){
+  if(!t || !t.parentsApart || t._boxesTouched) return;
+  var last=null;
+  (t.messages||[]).forEach(function(m){
+    if(m.senderType!=='family' || _tIsTruthy(m.isAuto) || m._pending) return;
+    if(!last || Number(m.sentAt)>Number(last.sentAt)) last=m;
+  });
+  var p=last && last.privateTo;
+  t.notifyP1=!p || p==='parent1';
+  t.notifyP2=!p || p==='parent2';
 }
 function _readWho(){
   if(_openKind()==='family'){   // [1.782]
@@ -22153,6 +22228,7 @@ function _pollTick(){
         if(_sch) setTimeout(_schedClaimMissed,0);   // [1.782]
         if(!_res.changed){ if(_sch) render(); return; }
         ACTIVE_THREAD.messages=_res.list;
+        if(_res.added) _privDefault(ACTIVE_THREAD);   // [1.1138] — a private message from her just arrived: only her ticked
         THREAD_CACHE[_threadCacheKey({conversationType:'family_teacher', familyId:ft.familyId, teacherId:TEACHER_ID})]=ACTIVE_THREAD.messages;
         // Only something ARRIVING scrolls the thread. A message vanishing
         // under the reader must not also throw them to the bottom.

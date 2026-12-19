@@ -1070,6 +1070,8 @@ function _afterHoursCopy(teacherName){
 var HOME_EXPANDED = null; // {teacherId, teacherName, messages, draft, sending, loading, lastSentAt}
 var _pollTimer = null;
 var _pendingOpenTeacherId = ''; // set by boot() from ?openTeacherId=, consumed once after login
+var _klPrivFor = '';   // [1.1138] — set by boot() from a private message's link: the parent it was for
+var KL_PRIV_SIGNIN = 'Sign in to see this message.';   // AC's words, 18 December 2026
 var _shouldScrollMsgList = false; // see render() — scroll-to-newest, set only when messages actually change
 var _shouldScrollToThread = false; // see render() — brings a newly-opened thread into view (1.40)
 
@@ -2018,7 +2020,7 @@ function rLogin(){
         '<button class="btn btn-p btn-sm" onclick="PAGE=&apos;lookup&apos;;LK={email:&apos;&apos;,matches:[],done:false};render()">Submit A Lesson Request</button>'+
         '</div></div>')
       :'';
-    return notFoundBanner+
+    return notFoundBanner+_klPrivNote()+
       '<h1>Welcome to Keylab</h1>'+
       '<div class="login-cards">'+
       '<div class="card">'+
@@ -2058,7 +2060,7 @@ function rLogin(){
   var btn=busy
     ?'<button class="btn btn-p" disabled><span class="spin">\u21bb</span> Signing in...</button>'
     :'<button class="btn btn-p" onclick="doLogin()">Sign In</button>';
-  return '<h1>Welcome back!</h1>'+
+  return _klPrivNote()+'<h1>Welcome back!</h1>'+
     '<div class="card">'+
     '<h2>Sign In</h2>'+
     '<p style="font-size:13px;color:var(--text3);margin:0 0 .5rem 0">'+esc(LF.email)+'</p>'+
@@ -2070,6 +2072,9 @@ function rLogin(){
     backLink+
     '<p style="font-size:12px;color:var(--text4)">Having trouble logging in? Email us at <a href="mailto:info@keylab.nyc">info@keylab.nyc</a> and we\'ll get you sorted out right away.</p>';
 }
+
+// [1.1138] — over the sign-in, when it was a private message's link that brought her here.
+function _klPrivNote(){ return _klPrivFor ? '<div class="msg mi">'+esc(KL_PRIV_SIGNIN)+'</div>' : ''; }
 
 function doBackToEmailStep(){
   LF.step='email'; LF.password=''; LF.needsSetup=false; render();
@@ -3150,13 +3155,30 @@ function _klInitials(name){
   return (parts[0].charAt(0)+parts[parts.length-1].charAt(0)).toUpperCase();
 }
 
+// ── [1.1138] — a conversation of her own with the teacher ──────────────────
+// A message the teacher or the office sent to this parent alone, and her answers to it, come as a conversation of
+// their own, with the teacher's id and '~p' on the end (realTeacherId is the teacher's own). Only a parent signed in
+// with her own password has one; the other parent's page has no trace of it.
+function _klRealId(c){ return String((c && (c.realTeacherId||c.teacherId))||''); }
+// Named for the people in it (AC's plan, 18 December 2026): hers is the teacher's name alone, and while she has one,
+// the conversation both parents share with that teacher carries the other parent's name too, so the two can be
+// told apart. With no conversation of her own, every name is as it always was.
+function _klConvName(c){
+  var n=String((c && c.teacherName)||'');
+  if(!c || c.privateTo) return n;
+  var mine=(HOME_CONVOS.list||[]).filter(function(x){ return x.privateTo && x.realTeacherId===c.teacherId; })[0];
+  if(!mine) return n;
+  var other=String((mine.privateTo==='parent2' ? familyParents.p1 : familyParents.p2)||'').trim();
+  return other ? n+', '+other : n;
+}
+
 // "Mia's piano teacher" — AC's wording, built from the child names and
 // instruments doGetFamilyConversations() already returns (1.38). Admin gets
 // no subline: "Keylab Admin" needs no explaining. Where one teacher covers
 // two children the names join, which AC hasn't ruled on — flagged rather
 // than assumed settled.
 function _klContactSub(c){
-  if(c.teacherId==='admin') return '';
+  if(_klRealId(c)==='admin') return '';
   var names=(c.studentNames||[]).map(function(n){ return String(n).trim().split(' ')[0]; }).filter(Boolean);
   if(!names.length) return '';
   var who=names.length===1?names[0]:names.slice(0,-1).join(', ')+' & '+names[names.length-1];
@@ -3205,10 +3227,11 @@ function rHomeContactRow(c){
   } else {
     right='<span class="kl-cchev">›</span>';
   }
-  return '<div class="kl-crow'+(c.unread?' un':'')+'" onclick="toggleHomeThread('+jsq(c.teacherId)+','+jsq(c.teacherName)+')">'+
-    '<div class="kl-cav'+(c.teacherId==='admin'?' adm':'')+'">'+esc(c.teacherId==='admin'?'K':_klInitials(c.teacherName))+'</div>'+
+  var _adm=_klRealId(c)==='admin', _nm=_klConvName(c);   // [1.1138]
+  return '<div class="kl-crow'+(c.unread?' un':'')+'" onclick="toggleHomeThread('+jsq(c.teacherId)+','+jsq(_nm)+')">'+
+    '<div class="kl-cav'+(_adm?' adm':'')+'">'+esc(_adm?'K':_klInitials(c.teacherName))+'</div>'+
     '<div class="kl-cmain">'+
-      '<div class="kl-ctop"><span class="kl-cname'+(c.unread?' b':'')+'">'+esc(c.teacherName)+'</span>'+
+      '<div class="kl-ctop"><span class="kl-cname'+(c.unread?' b':'')+'">'+esc(_nm)+'</span>'+
       (c.hasMessages?'<span class="kl-ctime">'+esc(_klShortTime(c.lastMessageAt))+'</span>':'')+'</div>'+
       (sub?'<div class="kl-cprev">'+esc(sub)+'</div>':'')+
       '<div class="kl-cprev'+(c.unread?' b':'')+'">'+prev+'</div>'+
@@ -3303,9 +3326,10 @@ function rHomeThreadView(){
       '<button type="button" class="lnk-btn" style="margin-left:6px" onclick="refreshHomeThread()">'+(t.refreshing?'<span class="spin">↻</span>':'↻ Refresh')+'</button>'+
       rAct('thread')+   // [1.562] — loading and refreshing report here, together
     '</span></div>';
+  var _tAdm=_klRealId(t)==='admin';   // [1.1138] — her own conversation with the office is the office's too
   h+='<div class="kl-thead">'+
-    '<div class="kl-cav'+(t.teacherId==='admin'?' adm':'')+'">'+esc(t.teacherId==='admin'?'K':_klInitials(t.teacherName))+'</div>'+
-    '<div><div class="kl-tname">'+esc(t.teacherName)+'</div>'+
+    '<div class="kl-cav'+(_tAdm?' adm':'')+'">'+esc(_tAdm?'K':_klInitials(c.teacherName||t.teacherName))+'</div>'+
+    '<div><div class="kl-tname">'+esc(c.teacherId?_klConvName(c):t.teacherName)+'</div>'+
     (sub?'<div class="kl-tsub">'+esc(sub)+'</div>':'')+'</div></div>';
 
   if(t.loading){
@@ -3515,10 +3539,15 @@ function loadHomeConversations(silent){
     if(_pendingOpenTeacherId){
       var target=_pendingOpenTeacherId;
       _pendingOpenTeacherId='';
+      _klPrivFor='';   // [1.1138] — the private message's link is spent
       HOME_CONVOS.list=next;
       var match=next.filter(function(c){ return c.teacherId===target; })[0];
-      toggleHomeThread(target, match?match.teacherName:(target==='admin'?'Admin':''));
-      return; // toggleHomeThread() already renders
+      // [1.1138] — a link to a conversation of one parent's own opens it only where it is in this list: signed in as
+      // the other parent, the page is the home page, with nothing of it.
+      if(match || !/~p$/.test(target)){
+        toggleHomeThread(target, match?_klConvName(match):(target==='admin'?'Admin':''));
+        return; // toggleHomeThread() already renders
+      }
     }
     // Skip the render entirely when nothing actually changed — this poll
     // fires every 5s regardless of whether anything's new, and a full
@@ -6808,7 +6837,7 @@ function rHomeOnePage(){
   // Message rows appear only while messaging is open to the family, and only
   // for a teacher they can still write to (one row per teacher).
   var _contacts=(HOME_CONVOS.list||[]);
-  var _tchs=_contacts.filter(function(c){ return c.teacherId!=='admin' && c.canReply!==false; });
+  var _tchs=_contacts.filter(function(c){ return c.teacherId!=='admin' && c.canReply!==false && !c.privateTo; });   // [1.1138] — one row per teacher
   var _adm=_contacts.filter(function(c){ return c.teacherId==='admin'; })[0];
   // [1.764] — AC's own wording, 4 October 2026, replacing Claude's ("you wrote
   // all of your own keylab support language … needs to be rewritten"). Every
@@ -9272,6 +9301,10 @@ function boot(){
     // BACKLOG 1.21/1.22 \u2014 "takes them directly to the message"). Consumed
     // once loadFamily() finishes, then cleared.
     _pendingOpenTeacherId = params.get('openTeacherId') || '';
+    // [1.1138] — the button on a private message's email: which parent it was for. It carries no key, so it opens
+    // her conversation only where this device is signed in as her with her own password; otherwise the sign-in page.
+    var _pf = params.get('for') || '';
+    _klPrivFor = (/~p$/.test(_pendingOpenTeacherId) && (_pf === 'parent1' || _pf === 'parent2')) ? _pf : '';
   } catch(e) { /* URLSearchParams unsupported \u2014 treat as no token */ }
 
   // Public settings (availability status, closures, instrument list) don't
@@ -9413,7 +9446,9 @@ function boot(){
     var _propArrived = false, _propErr = null, _propResp = null;
 
     // [1.743] — home from this device's saved copy while the server is asked.
-    var _snap = saved.familyId ? _klReadSnapshot(saved.familyId) : null;
+    // [1.1138] — not while a private message's link waits on who is signed in here.
+    var _snap = (saved.familyId && !_klPrivFor) ? _klReadSnapshot(saved.familyId) : null;
+    var _privOk = false;
     if(_snap){
       FAMILY_ID = saved.familyId;
       _applyProposalResp(Object.assign({}, _snap, {_fromSnapshot:true}));
@@ -9426,6 +9461,14 @@ function boot(){
         // Saved login isn't valid — discard whatever the data fetch
         // returned (even if it already arrived) and show the login screen.
         _klClearSession();
+        TOKEN=''; FAMILY_ID=''; MY_PARENT_SLOT='';
+        PAGE = 'login';
+        render();
+        return;
+      }
+      // [1.1138] — a private message's link, on a device not signed in as that parent with her own password: the
+      // sign-in page, with AC's line. The saved sign-in is kept; signing in here replaces it.
+      if(_sessionOk === true && _klPrivFor && !_privOk){
         TOKEN=''; FAMILY_ID=''; MY_PARENT_SLOT='';
         PAGE = 'login';
         render();
@@ -9455,6 +9498,8 @@ function boot(){
       if(e3||!r3){ _klBootRetry(saved); return; }
       _sessionOk = r3.ok ? true : false;
       if(_sessionOk) FAMILY_ID = r3.familyId;
+      _privOk = !!(r3.ok && r3.proven && r3.parentSlot === _klPrivFor);   // [1.1138]
+      if(r3.ok && r3.parentSlot) MY_PARENT_SLOT = r3.parentSlot;   // [1.1138] — the server knows which parent
       _bootSettle();
     });
 

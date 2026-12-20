@@ -2454,6 +2454,8 @@ select.cmp-lsel{font:inherit;font-size:13.5px;font-weight:700;padding:6px 8px;bo
 .sp-td{display:flex;gap:10px;flex-wrap:wrap}.sp-fld{flex:1 1 200px;min-width:0;display:block}.sp-fld-d{flex:0 1 170px}
 .sp-in{display:block;width:100%;box-sizing:border-box;margin-top:.35rem;font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--border2);border-radius:var(--r);background:#fff;color:var(--text)}
 .sp-saved{font-size:12.5px;color:var(--text3);margin-top:.45rem;overflow-wrap:anywhere}.sp-saved:empty{display:none}.sp-saved-l{color:var(--text4)}
+/* [1.1147] Edit's sections are spaced below, not above: Saved as now always comes before the note (or From), so it keeps the space a section has */
+.sp-editing .sp-saved{margin-bottom:1.1rem}
 .sp-x{margin-left:6px;font-weight:400}
 .sp-st{color:var(--text4);white-space:nowrap}
 .sp-line{padding:10px 0;border-top:1px solid var(--border2)}.sp-line:first-child{border-top:0;padding-top:0}.sp-line:last-child{padding-bottom:0}
@@ -4878,14 +4880,18 @@ var GUIDE_COPY={
       ]},
       // [1.1084] — AC, 4 December 2026: a student, a category and a title required; each file named for the child, the title and
       // the date; No child for files of no one child; nothing sent until the teacher confirms.
-      {n:'New submission', k:'details student who where what event lesson category note context group no child title song exercise date name rename file name saved as send cancel confirm required performance lesson video photo audio',
-       q:'Under {{New submission}}, select the students in it under {{Students}}, check the {{Date}}, add a note for admin, then click {{Send}}. For a video, also select a {{Category}} and add a {{Title}}; for audio, add a {{Title}}. For a performance or audio, add the {{Composer}}. Photos need only the student and the note.', m:[
+      // [1.1147] — AC, 19 December 2026: the upload type first (admin's list, or Other), the students, then the Performance Title,
+      // Composer Name and Performance Date, all required, the date today to start; a Lesson moment asks only the students and a
+      // note, its files named "[teacher] - [student] lesson moment". This topic is a PLACEHOLDER rewrite, his to word.
+      {n:'New submission', k:'details student who where what event lesson category type upload other note context group no child title song exercise composer date name rename file name saved as send cancel confirm required performance lesson moment video photo audio',
+       q:'Under {{New submission}}, select {{What are you uploading?}}, then add the students, the {{Performance Title}}, the {{Composer Name}}, the {{Performance Date}} and a note for admin, and click {{Send}}. A {{Lesson moment}} needs only the students and the note.', m:[
         'Nothing is uploaded until you click {{Send}}. Then keep this page open until each file is listed under {{Sent}}. Click {{Cancel}} to send nothing.',
         'If a file says it was already sent, click {{Remove}} unless you mean to send it again.',
-        'Choose {{Add a student}} to select a student. Students with a lesson on the date shown are listed first, then all your students. The student whose lesson is on now is already selected and marked {{Lesson now}}.',
-        'Select {{No child}} for files that are not of one particular child, like a band performance or a tutorial.',
-        'Each file is saved under the students’ names, the title and the date, as shown under {{Saved as:}}. The title is filled in when the file already has a name of its own.',
-        'The date is filled in from the file when your phone gives one, or from the event. Check it before you click {{Send}}.',
+        'If what you are uploading is not listed, choose {{Other}} and describe it in the box.',
+        'Choose {{Add at least one student}} to select a student. Students with a lesson on the {{Performance Date}} are listed first, then all your students. The student whose lesson is on now is already selected and marked {{Lesson now}}.',
+        'Choose {{No child}} for files that are not of one particular child, like a band performance or a tutorial.',
+        'Each file is saved under the students’ names, the title and the date, as shown under {{Saved as:}}; a {{Lesson moment}} under your name and the students’ names. The title is filled in when the file already has a name of its own, and quotation marks are left out.',
+        'The {{Performance Date}} starts at today, or at the event’s date when you choose an event under {{From}}. Change it if the performance was on another day.',
         'The note is required. Tell admin what the files show and anything they should know.',
         'When admin has opened an event to teachers, choose it or {{Lesson}} under {{From}}.',   // [1.1098] PLACEHOLDER: admin's tick, not the date
         'Your last choices are kept for the rest of the day.'
@@ -4895,7 +4901,7 @@ var GUIDE_COPY={
       // [1.1098] — and a title already on the list asked about: Overwrite, Save as new, Cancel (AC, 13 December 2026)
       {n:'Add a song', k:'virtual recital list songs song titles composer edit correct opt out untick december march performance video checklist program same title already overwrite save as new duplicate',
        q:'When admin opens a virtual recital, its list is on this tab under the recital’s name: every one of your students, with the date its videos are due. Untick a student who is not taking part. Add each student’s songs with their composers under {{Add a song}}, or send the video with its title and composer and the song is added for you.', m:[
-        'Send each song as its own video with the category {{Virtual Recital Performance}}. Choose its title from the student’s songs, or type a new title and composer.',
+        'Send each song as its own video, choosing {{Virtual Recital Performance}} under {{What are you uploading?}}. Choose its title from the student’s songs, or type a new title and composer.',   // [1.1147] PLACEHOLDER: it read "with the category"
         'Click {{Edit}} beside a song to correct its title or composer. Its video is corrected with it.',
         'Each song says who sent its video and when, or {{No video yet}}.',
         'If the student already has a song with that title, click {{Overwrite}} to replace it, {{Save as new}} to give this one another title, or {{Cancel}}. No video is deleted.'
@@ -5210,7 +5216,7 @@ var SP_COPY={   // teacher-facing — [1.1029], written for AC's read; [1.1084] 
   tab:'Social media',   // AC, 16 November 2026
   intro:'Send photos, videos and audio from lessons and studio events for Keylab’s social media. Files are saved to the studio’s Google Drive, not your own, and only you and admin can see them.',
   steps:['Click {{Take a photo or video}} or {{Upload}}.',
-    'Under {{New submission}}, select the students in it or {{No child}}, check the {{Date}} and add a note for admin. For a video, also select a {{Category}} and add a {{Title}}; for audio, add a {{Title}}. For a performance or audio, add the {{Composer}}.',   // [1.1098] PLACEHOLDER
+    'Under {{New submission}}, select {{What are you uploading?}}, add the students (or {{No child}}), the {{Performance Title}}, {{Composer Name}} and {{Performance Date}}, and a note for admin. A {{Lesson moment}} needs only the students and a note.',   // [1.1147] PLACEHOLDER, AC's to reword
     'Click {{Send}}. Files upload after you click it: keep this page open until each one is listed under {{Sent}}.'],
   // [1.1084] — AC, 4 December 2026: the tab "notes that they don't send documents here".
   other:'Photos, videos and audio only. To send a document, or any file to a family or admin, use {{Messages}}.',
@@ -5222,18 +5228,23 @@ var SP_COPY={   // teacher-facing — [1.1029], written for AC's read; [1.1084] 
   newSub:'New submission',
   // [1.1084] AC, 4 December 2026: "Allow teachers to select "no child" for submissions that are not of a specific child, like a
   // band performance or a tutorial" (it read No student, his word of 25 November).
-  who:'Students',group:'No child',lessonNow:'Lesson now',addWho:'Add a student',unpick:'Remove',
+  // [1.1147] AC, 19 December 2026: *"Change button to "Add at least one student", place that button first. Get rid of the no child
+  // button and put that as the 1st option in the student dropdown list."*
+  who:'Students',group:'No child',lessonNow:'Lesson now',addWho:'Add at least one student',unpick:'Remove',
   onDay:function(day){return 'Lessons on '+day;},allMine:'All your students',
-  title:'Title',titlePh:'Song or exercise',date:'Date',savedAs:'Saved as:',   // [1.1084] AC: "[song or exercise title] [lesson date]"
-  composer:'Composer',composerPh:'Composer',noComposer:'Add the composer.',   // [1.1098] AC: "song title and composer" (noComposer: the server's words)
+  // [1.1147] AC's labels: *"Performance Title"*, *"Composer Name"*, *"Performance Date"* (they read Title, Composer and Date)
+  title:'Performance Title',titlePh:'Song or exercise',date:'Performance Date',savedAs:'Saved as:',   // [1.1084] AC: "[song or exercise title] [lesson date]"
+  composer:'Composer Name',composerPh:'Composer',noComposer:'Add the composer.',   // [1.1098] AC: "song title and composer" (noComposer: the server's words)
   recitalPick:'Select the virtual recital.',   // [1.1098] the server's words, with more than one virtual recital open
-  where:'From',lesson:'Lesson',what:'Category',
+  // [1.1147] AC: *"Upload type: "What are you uploading?" - teacher sees dropdown with the options the admin sets"*, *"with an "other"
+  // option and a text field for the teacher to label it"*. whatPick, otherPh and noOther are PLACEHOLDERS, his to word.
+  where:'From',lesson:'Lesson',what:'What are you uploading?',whatPick:'Choose',typeOther:'Other',otherPh:'Describe what you are uploading',
   // [1.1045] — AC, 25 November 2026: *"It needs to tell the teacher that the note is required. Placeholder text can say add notes for
   // admin here about this submission."*
   note:'Note for admin (required)',notePh:'Add notes for admin here about this submission',noNote:'Add a note for admin.',
   unfinished:'Details not added yet. Fill them in, then click {{Save}}.',
   send:'Send',sendBusy:'Sending…',saving:'Saving…',edit:'Edit',save:'Save',editCancel:'Cancel',discard:'Cancel',noDetails:'Details not added',
-  noWho:'Select a student, or No child.',noWhat:'Select a category.',noTitle:'Add a title.',noDate:'Add a date.',   // the server's own words (a check holds them)
+  noWho:'Select a student, or No child.',noWhat:'Select what you are uploading.',noOther:'Describe what you are uploading.',noTitle:'Add a title.',noDate:'Add a date.',   // the server's own words (a check holds them); [1.1147] noWhat, noOther PLACEHOLDERS
   waiting:'Waiting',
   sending:function(p){return 'Sending · '+p+'%';},
   failed:'Not sent',retry:'Try again',remove:'Remove',cancel:'Cancel',
@@ -5336,8 +5347,8 @@ function _spBatchId(){var a='abcdefghijklmnopqrstuvwxyz0123456789',s='b';for(var
 function _spNewBatch(){
   var last=_spLast(),now=_spNowStudent(),ev=(SP.data&&SP.data.events)||[],today=_spYmd(new Date());
   var mine={};((SP.data&&SP.data.students)||[]).forEach(function(s){mine[s.studentId]=1;});
-  var b={batchId:_spBatchId(),who:[],group:false,place:'lesson',eventId:'',tag:'',note:'',busy:false,err:'',
-    title:'',titleAuto:true,day:today,dayAuto:true,composer:'',composerAuto:true};   // [1.1084] filled in from the files until the teacher changes them; [1.1098] composer
+  var b={batchId:_spBatchId(),who:[],group:false,place:'lesson',eventId:'',tag:'',other:false,otherText:'',note:'',busy:false,err:'',
+    title:'',titleAuto:true,day:today,dayAuto:true,composer:'',composerAuto:true};   // [1.1084] filled in from the files until the teacher changes them; [1.1098] composer; [1.1147] other: the teacher's own label
   // Who: the lesson on now; else the day's last choice, while those are still the teacher's students.
   if(now)b.who=[now];
   else if(last){b.who=(last.who||[]).filter(function(id){return mine[id];});b.group=!!last.group&&!b.who.length;}
@@ -5371,15 +5382,11 @@ function _spNameTitle(name){
     .replace(/\s+/g,' ').replace(/^[\s\-–·,.]+|[\s\-–·,.]+$/g,'').slice(0,120);
 }
 // The day a file was recorded, where the phone says so: a date in its name (20261125_153845.mp4, PXL_20261125…,
-// Recording 2026-11-16 8.36 PM.m4a), else the file's own date; never a day still to come.
+// Recording 2026-11-16 8.36 PM.m4a); never a day still to come. [1.1147] Read only by Edit, for a submission sent with no date.
 function _spNameDay(name){
   var m=String(name||'').match(/(?:^|[^0-9])(20\d{2})[-_.]?(\d{2})[-_.]?(\d{2})/);if(!m)return '';
   var ymd=m[1]+'-'+m[2]+'-'+m[3];
   return _spDate(ymd)&&ymd<=_spYmd(new Date())?ymd:'';
-}
-function _spFileDay(f){
-  var t=Number(f&&f.lastModified)||0;if(!t)return '';
-  var ymd=_spYmd(new Date(t));return ymd<=_spYmd(new Date())?ymd:'';
 }
 function _spKindOf(f){
   var t=String((f&&f.type)||'');
@@ -5390,20 +5397,28 @@ function _spKindOf(f){
 // The server's own rule (_socFileName_ in Code.js): "[children] - [title] - [day]", four or more children as the first three
 // "and 2 more", none for No child; " (1)", " (2)" when the submission has more than one file; the file's own extension.
 // [1.1097] photos have no title; with No child as well, the event's name or "Lesson" (alt) stands first.
+// [1.1147] a Lesson moment (moment: {teacher}): "[teacher] - [students] lesson moment", AC's; quotation marks out of a title.
 function _spWhoName(names){names=(names||[]).filter(Boolean);return names.length>3?names.slice(0,3).join(', ')+' and '+(names.length-3)+' more':names.join(', ');}
-function _spFileName(names,title,ymd,ext,k,alt){
-  var who=_spWhoName(names),ti=String(title||'').replace(/^'/,'').trim();
-  var base=[who||(ti?'':String(alt||'').replace(/^'/,'').trim()),ti,ymd].filter(Boolean).join(' - ')+(k?' ('+k+')':'');
+function _spTitleClean(v){
+  var s=String(v==null?'':v).replace(/["\u201C\u201D\u201E\u201F\u00AB\u00BB]/g,'').replace(/\s+/g,' ').trim();
+  var m=s.match(/^['\u2018\u2019](.+)['\u2018\u2019]$/);
+  return (m?m[1]:s).trim();
+}
+function _spFileName(names,title,ymd,ext,k,alt,moment){
+  var who=_spWhoName(names),ti=_spTitleClean(String(title||'').replace(/^'/,''));
+  var base=(moment?[String(moment.teacher||'').replace(/^'/,'').trim(),(who?who+' ':'')+'lesson moment'].filter(Boolean).join(' - ')
+    :[who||(ti?'':String(alt||'').replace(/^'/,'').trim()),ti,ymd].filter(Boolean).join(' - '))+(k?' ('+k+')':'');
   base=base.replace(/[\x00-\x1f\x7f]/g,' ').replace(/[\/\\:*?"<>|]/g,' ').replace(/\s+/g,' ').trim().slice(0,180);
   return base+(ext||'');
 }
 // The card's files in the order they land (those already in first), and the name each will have.
 function _spSavedNames(b){
-  var need=_spNeeds(b),t=need.title?String(b.title||'').replace(/\s+/g,' ').trim():'';if(need.title&&!t)return [];
-  var names=b.group?[]:b.who.map(_spStuName),day=_spDate(b.day)?b.day:'',alt=b.place==='lesson'?SP_COPY.lesson:_spEventName(b.eventId);
+  var need=_spNeeds(b),t=need.title?_spTitleClean(b.title):'';if(need.title&&!t)return [];
+  var mo=need.moment?{teacher:(SP.data&&SP.data.me)||''}:null;   // [1.1147]
+  var names=b.group?[]:b.who.map(_spStuName),day=need.date&&_spDate(b.day)?b.day:'',alt=b.place==='lesson'?SP_COPY.lesson:_spEventName(b.eventId);
   var list=_spMine().filter(function(m){return m.batchId===b.batchId;}).sort(function(x,y){return x.uploadedAt-y.uploadedAt;}).map(function(m){return m.fileName;})
     .concat(SP.queue.filter(function(j){return j.batchId===b.batchId&&!j.dead;}).map(function(j){return j.name;}));
-  return list.map(function(nm,i){return _spFileName(names,t,day,_spExt(nm),list.length>1?i+1:0,alt);});
+  return list.map(function(nm,i){return _spFileName(names,t,day,_spExt(nm),list.length>1?i+1:0,alt,mo);});
 }
 function _spSavedHtml(b){
   var n=_spSavedNames(b);
@@ -5414,7 +5429,7 @@ function _spAuto(b){
   var jobs=SP.queue.filter(function(j){return j.batchId===b.batchId&&!j.dead;}),mine=_spMine().filter(function(m){return m.batchId===b.batchId;});
   // [1.1098] — only a recital video goes to a virtual recital. A photo or audio picked after one (the day's last choice) is a
   // lesson's: From never offers a virtual recital, so the card could not have shown where it was going.
-  if((jobs.length||mine.length)&&b.place==='event'&&_spIsRecEvent(b.eventId)&&!(_spNeeds(b).tag&&b.tag===(SP.data&&SP.data.recitalTag))){b.place='lesson';b.eventId='';}
+  if((jobs.length||mine.length)&&b.place==='event'&&_spIsRecEvent(b.eventId)&&!_spNeeds(b).recital){b.place='lesson';b.eventId='';}
   if(b.titleAuto){var t='';jobs.map(function(j){return j.name;}).concat(mine.map(function(m){return m.fileName;})).some(function(nm){t=_spNameTitle(nm);return !!t;});b.title=t;}
   // [1.1097] — a recital video: its title is the first of the child's songs with no video yet, until the teacher types or picks
   // one; so it follows the category, the student, and a card that starts with the day's last recital choice.
@@ -5424,26 +5439,37 @@ function _spAuto(b){
     var s=b.tag&&b.tag===(SP.data&&SP.data.recitalTag)?_spRecitalSongs(b).filter(function(x){return !x.sentAt;})[0]:null;
     if(s){b.title=s.title;if(b.composerAuto||!b.composer){b.composer=s.composer||'';b.composerAuto=true;}}
   }
-  if(b.dayAuto){
-    var ev=b.place==='event'?((SP.data&&SP.data.events)||[]).filter(function(e){return e.eventId===b.eventId;})[0]:null,d=(ev&&ev.date)||'';
-    if(!d)jobs.some(function(j){d=j.day;return !!d;});
-    if(!d)mine.some(function(m){d=m.takenOn||_spNameDay(m.fileName)||(m.uploadedAt?_spYmd(new Date(m.uploadedAt)):'');return !!d;});
-    b.day=d||_spYmd(new Date());
-  }
+  // [1.1147] AC: *"Performance Date: defaults to today's date"*, where it was the file's own date (a photo from 2018 started at
+  // 2018); an event chosen under From still gives the event's own date, as before, until the teacher changes it
+  if(b.dayAuto){var ev=b.place==='event'?((SP.data&&SP.data.events)||[]).filter(function(e){return e.eventId===b.eventId;})[0]:null;b.day=(ev&&ev.date)||_spYmd(new Date());}
 }
 function _spDayShow(ymd){return _spDate(ymd)?fmtDay(ymd):'';}   // [1.1009] the page's one way of writing a day: "Tue Nov 25"
-// [1.1097] — what a card asks, by what is in it (the server's _socNeeds_): a category with a video, a title with a video or
-// audio, neither for photos alone.
+// [1.1097] — the kinds of file on a card.
 function _spCardKinds(b){
   var k=[];
   SP.queue.forEach(function(j){if(j.batchId===b.batchId&&!j.dead)k.push(j.kind);});
   _spMine().forEach(function(m){if(m.batchId===b.batchId)k.push(m.kind);});
   return k.filter(function(x,i){return k.indexOf(x)===i;});
 }
-// [1.1098] composer: with a performance (the server's composerTags) or audio with no video; required for a recital video.
+// [1.1147] — what a card asks, by its type (the server's _socNeeds_): Lesson moment the students and the note; every other type,
+// and one not chosen yet, the Performance Title, Composer Name and Performance Date as well. recital: a recital video.
 function _spNeeds(b){
-  var k=_spCardKinds(b),v=k.indexOf('video')>-1,a=k.indexOf('audio')>-1,ct=(SP.data&&SP.data.composerTags)||[];
-  return {tag:v,title:v||a,composer:v?ct.indexOf(b.tag)>-1:a,composerReq:v&&!!b.tag&&b.tag===(SP.data&&SP.data.recitalTag)};
+  var t=_spTagOf(b).tag,mo=!!t&&t===(SP.data&&SP.data.momentTag),v=_spCardKinds(b).indexOf('video')>-1;
+  return {tag:true,title:!mo,composer:!mo,date:!mo,moment:mo,recital:v&&!!t&&t===(SP.data&&SP.data.recitalTag)};
+}
+// [1.1147] — the types the card offers: admin's list (the server's, his order), Virtual Recital Performance only with a video
+// in the card while a recital is open (the server leaves it out otherwise), and kept on Edit for a video already sent as one.
+function _spTypes(b){
+  var RT=SP.data&&SP.data.recitalTag,v=_spCardKinds(b).indexOf('video')>-1,L=((SP.data&&SP.data.tags)||[]).filter(function(t){return t!==RT||v;});
+  if(v&&RT&&b.tag===RT&&L.indexOf(RT)<0&&SP.edit===b)L.push(RT);
+  return L;
+}
+// The type the card names: one offered, or the teacher's own words under Other (one of the types, whatever its capitals, is it).
+function _spTagOf(b){
+  var L=_spTypes(b);
+  if(!b.other)return {tag:L.indexOf(b.tag)>-1?b.tag:'',other:false};
+  var w=_spClean(b.otherText).replace(/^[=+\-@'\s]+/,''),k=w.toLowerCase(),hit=((SP.data&&SP.data.tags)||[]).filter(function(t){return t.toLowerCase()===k;})[0];
+  return hit&&L.indexOf(hit)>-1?{tag:hit,other:false}:{tag:k===SP_COPY.typeOther.toLowerCase()?'':w.slice(0,60),other:true};
 }
 // A category that says what the files are (one of today's): it stands alone. An older one, or none, follows what they are.
 function _spLead(tag,kinds){
@@ -5474,7 +5500,7 @@ function spAdd(files){
   var b=SP.open,max=SP.data.maxBytes||0;
   files.forEach(function(f){
     var j={id:++SP.seq,batchId:b.batchId,file:f,name:f.name||'File',size:f.size,sent:0,state:'wait',err:'',uploadId:'',
-      kind:_spKindOf(f),day:_spNameDay(f.name)||_spFileDay(f)};   // [1.1084]
+      kind:_spKindOf(f)};   // [1.1147] the file's own day no longer starts the card's
     if(!f.size){j.state='fail';j.err=SP_COPY.empty;j.dead=true;}
     else if(max&&f.size>max){j.state='fail';j.err=SP_COPY.tooBig;j.dead=true;}
     SP.queue.push(j);
@@ -5699,13 +5725,16 @@ function spWho(id){var b=_spCard();if(!b)return;b.err='';
   else{b.group=false;var i=b.who.indexOf(id);if(i>-1)b.who.splice(i,1);else b.who.push(id);}
   _spAuto(b);render();}
 function spWhere(place,id){var b=_spCard();if(!b)return;b.err='';b.place=place;b.eventId=place==='event'?id:'';_spAuto(b);render();}
+// [1.1147] What are you uploading?: one of the list, or Other (OTHER), which opens the box for the teacher's own label.
+var SP_OTHER='-other-';   // never a type's name: a leading dash is taken off every name the server keeps
 function spWhat(tag){
-  var b=_spCard();if(!b)return;b.err='';b.tag=b.tag===tag?'':tag;
+  var b=_spCard();if(!b)return;b.err='';tag=String(tag||'');b.other=tag===SP_OTHER;b.tag=b.other?'':tag;
   // [1.1098] a recital video goes to the recital (the only one open, or the one chosen under From); any other category leaves it
   var RT=SP.data&&SP.data.recitalTag,rs=_spRecs();
   if(b.tag===RT&&!_spIsRecEvent(b.eventId)){b.place=rs.length===1?'event':'lesson';b.eventId=rs.length===1?rs[0].eventId:'';}
   else if(b.tag!==RT&&b.place==='event'&&_spIsRecEvent(b.eventId)){b.place='lesson';b.eventId='';}
   _spAuto(b);render();
+  if(b.other){var el=document.getElementById('sp-other');if(el&&el.focus){try{el.focus();}catch(e){}}}   // [1.1147] Other: straight into its box
 }
 // [1.1097] — the card's songs on the recital list: each picked child's, in order, once each.
 function _spRecitalSongs(b){
@@ -5719,6 +5748,7 @@ function _spRecitalSongs(b){
 function _spSongOf(b,t){var k=_spClean(t).toLowerCase();return _spRecitalSongs(b).filter(function(x){return String(x.title).toLowerCase()===k;})[0]||null;}
 function spSong(t){var b=_spCard();if(!b)return;b.title=String(t||'');b.titleAuto=false;b.err='';var s=_spSongOf(b,t);if(s){b.composer=s.composer||'';b.composerAuto=false;}render();}   // [1.1098] its composer too
 function spComposer(v){var b=_spCard();if(!b)return;b.composer=String(v||'');b.composerAuto=false;}
+function spOther(v){var b=_spCard();if(b)b.otherText=String(v||'');}   // [1.1147] typed into: kept, the caret stays put
 function spNote(v){var b=_spCard();if(b)b.note=String(v||'');}
 // [1.1084] Typed into: kept, and the Saved as line follows without drawing the page again (the caret stays put).
 function spTitle(v){var b=_spCard();if(!b)return;b.title=String(v||'');b.titleAuto=false;var el=document.getElementById('sp-saved');if(el)el.innerHTML=_spSavedHtml(b);
@@ -5731,9 +5761,10 @@ function spDay(v){var b=_spCard();if(!b)return;b.day=String(v||'');b.dayAuto=fal
 function spSave(over){
   var C=SP_COPY,b=_spCard();if(!b||b.busy)return;
   b.ask=null;   // [1.1098] the question answered (Overwrite), or the card sent again
-  var need=_spNeeds(b),kinds=_spCardKinds(b),tag=need.tag?b.tag:'',title=need.title?String(b.title||'').replace(/\s+/g,' ').trim():'';   // [1.1097]
-  var composer=need.composer?_spClean(b.composer):'';   // [1.1098]
-  var err=!b.who.length&&!b.group?C.noWho:need.tag&&!tag?C.noWhat:need.title&&!title?C.noTitle:need.composerReq&&!composer?C.noComposer:!_spDate(b.day)?C.noDate:!String(b.note||'').trim()?C.noNote:'';   // [1.1045] the note
+  // [1.1147] checked in the card's order, as the server checks it: the type, the students, the title, the composer, the date, the note
+  var need=_spNeeds(b),kinds=_spCardKinds(b),T=_spTagOf(b),tag=T.tag,title=need.title?_spTitleClean(b.title):'';
+  var composer=need.composer?_spClean(b.composer):'',day=need.date?b.day:'';   // [1.1098]
+  var err=!tag?(b.other?C.noOther:C.noWhat):!b.who.length&&!b.group?C.noWho:need.title&&!title?C.noTitle:need.composer&&!composer?C.noComposer:need.date&&!_spDate(b.day)?C.noDate:!String(b.note||'').trim()?C.noNote:'';   // [1.1045] the note
   // [1.1097] — a recital video is of a student; [1.1098] with more than one recital open, the one chosen (the server's words).
   // Nothing need be listed first: Send adds the song.
   if(!err&&tag&&tag===SP.data.recitalTag){
@@ -5747,7 +5778,7 @@ function spSave(over){
   b.busy=true;b.err='';b.title=title;render();
   // [1.1045] files: how many the submission has, those still on their way too, so the office's email waits for the last
   api({action:'teacherSocialDetails',data:{teacherToken:TOKEN,batchId:b.batchId,studentIds:b.who.slice(),group:b.group,kinds:kinds,
-      place:b.place,eventId:b.eventId,tag:tag,note:b.note,title:title,composer:composer,takenOn:b.day,files:jobs.length+mineB.length,overwrite:over===true}},function(e,r){
+      place:b.place,eventId:b.eventId,tag:tag,other:T.other,note:b.note,title:title,composer:composer,takenOn:day,files:jobs.length+mineB.length,overwrite:over===true}},function(e,r){
     b.busy=false;
     if(!e&&r&&r.conflict){b.ask=r.conflict;render();return;}   // [1.1098] another song of this title: nothing saved, the teacher says
     if(e||!r||!r.ok){b.err=String((r&&r.error)||C.offline).replace(/^Error:\s*/,'');render();return;}
@@ -5755,7 +5786,7 @@ function spSave(over){
     // Files of it not yet started start where the card now says.
     SP.queue.forEach(function(j){if(j.batchId===b.batchId&&!j.uploadId)j.at={place:b.place,eventId:b.eventId};});
     if(SP.queue.some(function(j){return j.batchId===b.batchId;}))
-      SP.sent[b.batchId]={who:b.who.slice(),group:b.group,place:b.place,eventId:b.eventId,tag:tag,note:b.note,title:title,day:b.day,composer:composer};
+      SP.sent[b.batchId]={who:b.who.slice(),group:b.group,place:b.place,eventId:b.eventId,tag:tag,other:T.other,note:b.note,title:title,day:day,composer:composer};
     if(SP.edit===b)SP.edit=null;else SP.open=null;
     _spRelease(b.batchId);
     _spReopen();render();
@@ -5783,7 +5814,7 @@ function _spReopen(){
   var busy={};SP.queue.forEach(function(j){busy[j.batchId]=1;});
   var m=_spMine().filter(function(x){return !x.detailsAt&&!busy[x.batchId];}).sort(function(a,b){return b.uploadedAt-a.uploadedAt;})[0];
   if(m){
-    SP.open={batchId:m.batchId,who:[],group:false,place:m.place,eventId:m.place==='event'?m.eventId:'',tag:'',note:'',
+    SP.open={batchId:m.batchId,who:[],group:false,place:m.place,eventId:m.place==='event'?m.eventId:'',tag:'',other:false,otherText:'',note:'',
       title:'',titleAuto:true,day:'',dayAuto:true,busy:false,err:'',unfin:true,composer:'',composerAuto:true};
     _spAuto(SP.open);
   }
@@ -5793,48 +5824,70 @@ function spEdit(batchId){
   if(!m&&!s)return;
   SP.delAsk='';
   if(m&&(m.detailsAt||!s))SP.edit={batchId:batchId,who:m.studentIds.slice(),group:!!m.detailsAt&&!m.studentIds.length,place:m.place,eventId:m.eventId,
-    tag:m.tag,note:String(m.note||''),title:m.title||_spNameTitle(m.fileName),titleAuto:false,
+    tag:m.tag,note:String(m.note||''),title:m.title||(m.tag&&m.tag===(SP.data&&SP.data.momentTag)?'':_spNameTitle(m.fileName)),titleAuto:false,   // [1.1147] a Lesson moment's name is no title
     day:m.takenOn||_spNameDay(m.fileName)||(m.uploadedAt?_spYmd(new Date(m.uploadedAt)):''),dayAuto:false,busy:false,err:'',
     composer:String(m.composer||''),composerAuto:false};   // [1.1098]
   else SP.edit={batchId:batchId,who:s.who.slice(),group:s.group,place:s.place,eventId:s.eventId,tag:s.tag,note:s.note,
-    title:s.title,titleAuto:false,day:s.day,dayAuto:false,busy:false,err:'',composer:s.composer||'',composerAuto:false};
+    title:s.title,titleAuto:false,day:s.day||_spYmd(new Date()),dayAuto:false,busy:false,err:'',composer:s.composer||'',composerAuto:false};
+  // [1.1147] a type no longer on admin's list (renamed or deleted since), or the teacher's own: Other, with its words in the box
+  var E=SP.edit;E.other=false;E.otherText='';
+  if(E.tag&&_spTypes(E).indexOf(E.tag)<0){E.other=true;E.otherText=E.tag;E.tag='';}
   render();
 }
 function _spCardHtml(b){
   var C=SP_COPY,S=(SP.data&&SP.data.students)||[],today=_spYmd(new Date()),now=b.day===today?_spNowStudent():'',h='';
   var chip=function(on,click,label,sub){return '<button type="button" class="day-chip'+(on?' on':'')+'" onclick="'+click+'">'+esc(label)+(sub?' <b>'+esc(sub)+'</b>':'')+'</button>';};
-  // [1.1084] Students: each one picked is a chip with ×; Add a student lists the students with a lesson on the card's date
-  // first, with their times, then all the teacher's students A to Z. No child for a band performance or a tutorial.
+  var need=_spNeeds(b);
+  // [1.1147] — AC, 19 December 2026, top to bottom: What are you uploading? (admin's list, then Other, which opens a box for the
+  // teacher's own label), the students, the Performance Title, Composer Name and Performance Date, then the note; a Lesson
+  // moment asks only for the students and the note. From stays where it was, after the files' names.
+  var types=_spTypes(b),sel=b.other?SP_OTHER:types.indexOf(b.tag)>-1?b.tag:'';
+  h+='<div class="day-sec"><label class="sp-fld"><span class="day-lbl">'+esc(C.what)+'</span>'+
+    '<select class="sp-in" id="sp-what" onchange="spWhat(this.value)"><option value=""'+(sel?'':' selected')+'>'+esc(C.whatPick)+'</option>'+
+    types.map(function(t){return '<option value="'+esc(t)+'"'+(sel===t?' selected':'')+'>'+esc(t)+'</option>';}).join('')+
+    '<option value="'+SP_OTHER+'"'+(b.other?' selected':'')+'>'+esc(C.typeOther)+'</option></select></label>'+
+    (b.other?'<input type="text" id="sp-other" class="sp-in" maxlength="60" autocomplete="off" aria-label="'+esc(C.typeOther)+'" placeholder="'+esc(C.otherPh)+'" value="'+esc(b.otherText||'')+'" oninput="spOther(this.value)">':'')+'</div>';
+  // [1.1084] Students: each one picked is a chip with ×. [1.1147] AC: *"Change button to "Add at least one student", place that
+  // button first. Get rid of the no child button and put that as the 1st option in the student dropdown list."* So the list
+  // comes first: No child, then the students with a lesson on the card's date, with their times, then all the teacher's
+  // students A to Z; No child chosen is a chip too.
   var picked={},whoChips=b.who.map(function(id){picked[id]=1;
     return '<button type="button" class="day-chip on" aria-label="'+esc(C.unpick+' '+(_spStuName(id)||''))+'" onclick="spWho('+jsq(id)+')">'+esc(_spStuName(id)||id)+
       (id===now?' <b>'+esc(C.lessonNow)+'</b>':'')+'<span class="sp-x">×</span></button>';}).join('');
-  whoChips+=chip(b.group,"spWho('group')",C.group);
+  if(b.group)whoChips+='<button type="button" class="day-chip on" aria-label="'+esc(C.unpick+' '+C.group)+'" onclick="spWho(\'group\')">'+esc(C.group)+'<span class="sp-x">×</span></button>';
   var onDay=_spOnDay(b.day).filter(function(x){return !picked[x.s.studentId];}),rest=S.filter(function(s){return !picked[s.studentId];});
-  if(onDay.length||rest.length){
-    var opt=function(s,t){return '<option value="'+esc(s.studentId)+'">'+esc(s.name+(t?' · '+t:''))+'</option>';};
-    whoChips+='<select class="sp-other" id="sp-add" onchange="if(this.value)spWho(this.value)"><option value="">'+esc(C.addWho)+'</option>'+
-      (onDay.length?'<optgroup label="'+esc(C.onDay(SP_DAYS[_spDate(b.day).getDay()]))+'">'+onDay.map(function(x){return opt(x.s,x.s.trialDate?x.s.trialTime:x.s.time);}).join('')+'</optgroup>':'')+
-      (rest.length?'<optgroup label="'+esc(C.allMine)+'">'+rest.map(function(s){return opt(s,'');}).join('')+'</optgroup>':'')+'</select>';
+  var opt=function(s,t){return '<option value="'+esc(s.studentId)+'">'+esc(s.name+(t?' · '+t:''))+'</option>';};
+  var add='<select class="sp-other" id="sp-add" onchange="if(this.value)spWho(this.value)"><option value="">'+esc(C.addWho)+'</option>'+
+    (b.group?'':'<option value="group">'+esc(C.group)+'</option>')+
+    (onDay.length?'<optgroup label="'+esc(C.onDay(SP_DAYS[_spDate(b.day).getDay()]))+'">'+onDay.map(function(x){return opt(x.s,x.s.trialDate?x.s.trialTime:x.s.time);}).join('')+'</optgroup>':'')+
+    (rest.length?'<optgroup label="'+esc(C.allMine)+'">'+rest.map(function(s){return opt(s,'');}).join('')+'</optgroup>':'')+'</select>';
+  h+='<div class="day-sec"><div class="day-lbl">'+esc(C.who)+'</div><div class="day-chips">'+add+whoChips+'</div></div>';
+  // [1.1147] Performance Title, then Composer Name and Performance Date side by side; none of them for a Lesson moment.
+  if(need.title){
+    h+='<div class="day-sec"><label class="sp-fld"><span class="day-lbl">'+esc(C.title)+'</span>'+
+      '<input type="text" id="sp-title" class="sp-in" maxlength="120" autocomplete="off" placeholder="'+esc(C.titlePh)+'" value="'+esc(b.title)+'" oninput="spTitle(this.value)"></label>';
+    // [1.1097] a recital video: the child's songs on the list, one tap to choose; a new one typed in the title is added to it
+    var songs=need.recital?_spRecitalSongs(b):[];
+    if(songs.length){
+      var cur=_spClean(b.title).toLowerCase();
+      h+='<div class="sp-songs"><span class="sp-songs-l">'+esc(C.recital.onList)+'</span>'+songs.map(function(x){
+        return chip(String(x.title).toLowerCase()===cur,'spSong('+jsq(x.title)+')',x.title);}).join('')+'</div>';
+    }
+    h+='</div>';
   }
-  h+='<div class="day-sec"><div class="day-lbl">'+esc(C.who)+'</div><div class="day-chips">'+whoChips+'</div></div>';
-  // [1.1084] Title and Date, and the name each file is saved under. [1.1097] the title only with a video or audio.
-  var need=_spNeeds(b);
-  h+='<div class="day-sec sp-td">'+(need.title?'<label class="sp-fld"><span class="day-lbl">'+esc(C.title)+'</span>'+
-      '<input type="text" id="sp-title" class="sp-in" maxlength="120" autocomplete="off" placeholder="'+esc(C.titlePh)+'" value="'+esc(b.title)+'" oninput="spTitle(this.value)"></label>':'')+
-    '<label class="sp-fld sp-fld-d"><span class="day-lbl">'+esc(C.date)+'</span>'+
-      '<input type="date" id="sp-day" class="sp-in" value="'+esc(_spDate(b.day)?b.day:'')+'" onchange="spDay(this.value)"></label></div>'+
-    '<div class="sp-saved" id="sp-saved">'+_spSavedHtml(b)+'</div>'+
-    // [1.1098] the composer, under the title and the name it gives the file: with a performance or audio
-    (need.composer?'<div class="day-sec sp-td"><label class="sp-fld"><span class="day-lbl">'+esc(C.composer)+'</span>'+
-      '<input type="text" id="sp-composer" class="sp-in" maxlength="120" autocomplete="off" placeholder="'+esc(C.composerPh)+'" value="'+esc(b.composer||'')+'" oninput="spComposer(this.value)"></label></div>':'');
+  if(need.composer||need.date)h+='<div class="day-sec sp-td">'+
+    (need.composer?'<label class="sp-fld"><span class="day-lbl">'+esc(C.composer)+'</span>'+
+      '<input type="text" id="sp-composer" class="sp-in" maxlength="120" autocomplete="off" placeholder="'+esc(C.composerPh)+'" value="'+esc(b.composer||'')+'" oninput="spComposer(this.value)"></label>':'')+
+    (need.date?'<label class="sp-fld sp-fld-d"><span class="day-lbl">'+esc(C.date)+'</span>'+
+      '<input type="date" id="sp-day" class="sp-in" value="'+esc(_spDate(b.day)?b.day:'')+'" onchange="spDay(this.value)"></label>':'')+'</div>';
+  h+='<div class="sp-saved" id="sp-saved">'+_spSavedHtml(b)+'</div>';
   // Where: a lesson, or an event open to teachers now (and the one the files are already in, when that has closed).
   var evs=((SP.data&&SP.data.events)||[]).slice();
   if(b.place==='event'&&b.eventId&&!evs.some(function(e){return e.eventId===b.eventId;}))evs.push({eventId:b.eventId,name:_spEventName(b.eventId)});
   // [1.1097] From only while an event is open: otherwise a submission is from a lesson, and Lesson alone was a choice of one.
   // [1.1098] The events are those admin ticked Show to teachers. A recital video goes to its recital: From asks which only
   // when more than one is open (the one it is already in among them), and offers no Lesson.
-  var RT=SP.data&&SP.data.recitalTag,toRecital=need.tag&&!!b.tag&&b.tag===RT;
-  if(toRecital){
+  if(need.recital){
     var rs=_spRecs().slice();
     if(b.eventId&&!_spRec(b.eventId)&&_spIsRecEvent(b.eventId))rs.push({eventId:b.eventId,name:_spEventName(b.eventId)});
     if(rs.length>1)h+='<div class="day-sec"><div class="day-lbl">'+esc(C.where)+'</div><div class="day-chips">'+
@@ -5842,21 +5895,7 @@ function _spCardHtml(b){
   }
   else if(evs.length)h+='<div class="day-sec"><div class="day-lbl">'+esc(C.where)+'</div><div class="day-chips">'+chip(b.place==='lesson',"spWhere('lesson')",C.lesson)+
     evs.map(function(e){return chip(b.place==='event'&&b.eventId===e.eventId,"spWhere('event',"+jsq(e.eventId)+')',e.name);}).join('')+'</div></div>';
-  if(need.tag){
-    // [1.1098] Virtual Recital Performance is offered while a recital is open; a video already sent as one keeps it on Edit
-    var tags=((SP.data&&SP.data.tags)||[]).slice();if(b.tag===RT&&tags.indexOf(RT)<0)tags.push(RT);
-    h+='<div class="day-sec"><div class="day-lbl">'+esc(C.what)+'</div><div class="day-chips">'+
-      tags.map(function(t){return chip(b.tag===t,'spWhat('+jsq(t)+')',t);}).join('')+'</div>';
-    // [1.1097] a recital video: the child's songs on the list, one tap to choose; a new one typed in Title is added to it
-    var songs=b.tag&&b.tag===SP.data.recitalTag?_spRecitalSongs(b):[];
-    if(songs.length){
-      var cur=String(b.title||'').replace(/\s+/g,' ').trim().toLowerCase();
-      h+='<div class="sp-songs"><span class="sp-songs-l">'+esc(C.recital.onList)+'</span>'+songs.map(function(x){
-        return chip(String(x.title).toLowerCase()===cur,'spSong('+jsq(x.title)+')',x.title);}).join('')+'</div>';
-    }
-    h+='</div>';
-  }
-  // [1.1045] the note, required: its own label, as Students, From and Category have
+  // [1.1045] the note, required: its own label, as Students and From have
   h+='<div class="day-sec"><div class="day-lbl">'+esc(C.note)+'</div>'+
     '<textarea class="sp-note" id="sp-note" rows="2" maxlength="500" placeholder="'+esc(C.notePh)+'" oninput="spNote(this.value)">'+esc(b.note)+'</textarea></div>';
   var isEdit=SP.edit===b,isNew=!isEdit&&!b.unfin;

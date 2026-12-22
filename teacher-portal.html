@@ -4885,15 +4885,15 @@ var GUIDE_COPY={
       // Composer Name and Performance Date, all required, the date today to start; a Lesson moment asks only the students and a
       // note, its files named "[teacher] - [student] lesson moment". This topic is a PLACEHOLDER rewrite, his to word.
       {n:'New submission', k:'details student who where what event lesson category type upload other note context group no child title song exercise composer date name rename file name saved as send cancel confirm required performance lesson moment video photo audio',
-       q:'Under {{New submission}}, select {{What are you uploading?}}, then add the students, the {{Performance Title}}, the {{Composer Name}}, the {{Performance Date}} and a note, and click {{Send}}. A {{Lesson moment}} needs only the students and the note.', m:[
+       q:'Under {{New submission}}, select {{What are you uploading?}}, then add the students, the {{Title}}, the {{Composer Name}}, the {{Lesson Date}} and a note, and click {{Send}}. A {{Lesson moment}} needs only the students and the note.', m:[
         'Nothing is uploaded until you click {{Send}}. Then keep this page open until each file is listed under {{Sent}}. Click {{Cancel}} to send nothing.',
         'If a file says it was already sent, click {{Remove}} unless you mean to send it again.',
         'If what you are uploading is not listed, choose {{Other}} and describe it in the box.',
-        'Choose {{Add at least one student}} to select a student. Students with a lesson on the {{Performance Date}} are listed first, then all your students. The student whose lesson is on now is already selected and marked {{Lesson now}}.',
+        'Choose {{Add at least one student}} to select a student. Students with a lesson on the {{Lesson Date}} are listed first, then all your students. The student whose lesson is on now is already selected and marked {{Lesson now}}.',
         'Choose {{No child}} for files that are not of one particular child, like a band performance or a tutorial.',
         'Each file is saved under the students’ names, the title and the date, as shown under {{Saved as:}}; a {{Lesson moment}} under your name and the students’ names. The title is filled in when the file already has a name of its own, and quotation marks are left out.',
-        'The {{Performance Date}} starts at today, or at the event’s date when you choose an event under {{From}}. Change it if the performance was on another day.',
-        'The note is required. This note is visible by admin and parents.',   // [1.1167] AC's words: admin can email it to the family
+        'The {{Lesson Date}} starts at today, or at the event’s date when you choose an event under {{From}}. Change it if it was on another day.',   // [1.1170] AC's label; "if it was" a PLACEHOLDER (was "if the performance was")
+        'The note is required. This note may be seen by parents.',   // [1.1170] AC's words (21 December 2026), after [1.1167]'s
         'When admin has opened an event to teachers, choose it or {{Lesson}} under {{From}}.',   // [1.1098] PLACEHOLDER: admin's tick, not the date
         'Your last choices are kept for the rest of the day.'
       ]},
@@ -5217,7 +5217,7 @@ var SP_COPY={   // teacher-facing — [1.1029], written for AC's read; [1.1084] 
   tab:'Social media',   // AC, 16 November 2026
   intro:'Send photos, videos and audio from lessons and studio events for Keylab’s social media. Files are saved to the studio’s Google Drive, not your own. Only you and admin can see them, and admin may email them to the student’s family.',   // [1.1167] PLACEHOLDER: true again now admin can email them
   steps:['Click {{Take a photo or video}} or {{Upload}}.',
-    'Under {{New submission}}, select {{What are you uploading?}}, add the students (or {{No child}}), the {{Performance Title}}, {{Composer Name}} and {{Performance Date}}, and a note. A {{Lesson moment}} needs only the students and a note.',   // [1.1147] PLACEHOLDER, AC's to reword
+    'Under {{New submission}}, select {{What are you uploading?}}, add the students (or {{No child}}), the {{Title}}, {{Composer Name}} and {{Lesson Date}}, and a note. A {{Lesson moment}} needs only the students and a note.',   // [1.1147] PLACEHOLDER, AC's to reword
     'Click {{Send}}. Files upload after you click it: keep this page open until each one is listed under {{Sent}}.'],
   // [1.1084] — AC, 4 December 2026: the tab "notes that they don't send documents here".
   other:'Photos, videos and audio only. To send a document, or any file to a family or admin, use {{Messages}}.',
@@ -5234,7 +5234,8 @@ var SP_COPY={   // teacher-facing — [1.1029], written for AC's read; [1.1084] 
   who:'Students',group:'No child',lessonNow:'Lesson now',addWho:'Add at least one student',unpick:'Remove',
   onDay:function(day){return 'Lessons on '+day;},allMine:'All your students',
   // [1.1147] AC's labels: *"Performance Title"*, *"Composer Name"*, *"Performance Date"* (they read Title, Composer and Date)
-  title:'Performance Title',titlePh:'Song or exercise',date:'Performance Date',savedAs:'Saved as:',   // [1.1084] AC: "[song or exercise title] [lesson date]"
+  // [1.1170] AC, 21 December 2026: *"It should say "Lesson Date" not performance date. It should day "Title" instead of "Performance Title""*
+  title:'Title',titlePh:'Song or exercise',date:'Lesson Date',savedAs:'Saved as:',   // [1.1084] AC: "[song or exercise title] [lesson date]"
   composer:'Composer Name',composerPh:'Composer',noComposer:'Add the composer.',   // [1.1098] AC: "song title and composer" (noComposer: the server's words)
   recitalPick:'Select the virtual recital.',   // [1.1098] the server's words, with more than one virtual recital open
   // [1.1147] AC: *"Upload type: "What are you uploading?" - teacher sees dropdown with the options the admin sets"*, *"with an "other"
@@ -5242,7 +5243,7 @@ var SP_COPY={   // teacher-facing — [1.1029], written for AC's read; [1.1084] 
   where:'From',lesson:'Lesson',what:'What are you uploading?',whatPick:'Choose',typeOther:'Other',otherPh:'Describe what you are uploading',
   // [1.1045] — AC, 25 November 2026: *"It needs to tell the teacher that the note is required. Placeholder text can say add notes for
   // admin here about this submission."*
-  note:'Required note',noteWho:'This note is visible by admin and parents',notePh:'Add notes here about this submission',noNote:'Add a note.',   // [1.1167] AC's words, 21 December 2026: the note can reach the family
+  note:'Required note',noteWho:'This note may be seen by parents',notePh:'Add notes here about this submission',noNote:'Add a note.',   // [1.1167] AC's words, 21 December 2026: the note can reach the family
   unfinished:'Details not added yet. Fill them in, then click {{Save}}.',
   send:'Send',sendBusy:'Sending…',saving:'Saving…',edit:'Edit',save:'Save',editCancel:'Cancel',discard:'Cancel',noDetails:'Details not added',
   noWho:'Select a student, or No child.',noWhat:'Select what you are uploading.',noOther:'Describe what you are uploading.',noTitle:'Add a title.',noDate:'Add a date.',   // the server's own words (a check holds them); [1.1147] noWhat, noOther PLACEHOLDERS

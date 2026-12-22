@@ -2446,6 +2446,7 @@ select.cmp-lsel{font:inherit;font-size:13.5px;font-weight:700;padding:6px 8px;bo
 .sp-other{font:inherit;font-size:12.5px;padding:6px 8px;border:1px solid var(--border2);border-radius:20px;background:#fff;color:var(--text);max-width:100%}
 .sp-unfin{margin:0 0 .6rem;font-size:14px;color:var(--red)}
 .sp-note{resize:vertical;width:100%;margin-top:.5rem;font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--border2);border-radius:var(--r);box-sizing:border-box}
+.sp-note-who{font-size:12.5px;color:var(--text3);margin-top:3px}   /* [1.1167] who reads the note */
 .sp-save{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:.9rem}.sp-save .btn{width:auto}
 .sp-taken .btn{width:auto}.sp-rl-stu .sp-taken{padding:4px 0 0 26px}.sp-rl-stu .sp-taken .sp-err{display:inline;padding:0}   /* [1.1098] the same-title question */
 .sp-sf{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 .5rem}.sp-sf .sp-in{flex:1 1 140px;min-width:0;width:auto}.sp-sf #sp-sf-q{flex:1 1 100%}   /* [1.1098] Sent's search */
@@ -4884,7 +4885,7 @@ var GUIDE_COPY={
       // Composer Name and Performance Date, all required, the date today to start; a Lesson moment asks only the students and a
       // note, its files named "[teacher] - [student] lesson moment". This topic is a PLACEHOLDER rewrite, his to word.
       {n:'New submission', k:'details student who where what event lesson category type upload other note context group no child title song exercise composer date name rename file name saved as send cancel confirm required performance lesson moment video photo audio',
-       q:'Under {{New submission}}, select {{What are you uploading?}}, then add the students, the {{Performance Title}}, the {{Composer Name}}, the {{Performance Date}} and a note for admin, and click {{Send}}. A {{Lesson moment}} needs only the students and the note.', m:[
+       q:'Under {{New submission}}, select {{What are you uploading?}}, then add the students, the {{Performance Title}}, the {{Composer Name}}, the {{Performance Date}} and a note, and click {{Send}}. A {{Lesson moment}} needs only the students and the note.', m:[
         'Nothing is uploaded until you click {{Send}}. Then keep this page open until each file is listed under {{Sent}}. Click {{Cancel}} to send nothing.',
         'If a file says it was already sent, click {{Remove}} unless you mean to send it again.',
         'If what you are uploading is not listed, choose {{Other}} and describe it in the box.',
@@ -4892,7 +4893,7 @@ var GUIDE_COPY={
         'Choose {{No child}} for files that are not of one particular child, like a band performance or a tutorial.',
         'Each file is saved under the students’ names, the title and the date, as shown under {{Saved as:}}; a {{Lesson moment}} under your name and the students’ names. The title is filled in when the file already has a name of its own, and quotation marks are left out.',
         'The {{Performance Date}} starts at today, or at the event’s date when you choose an event under {{From}}. Change it if the performance was on another day.',
-        'The note is required. Tell admin what the files show and anything they should know.',
+        'The note is required. This note is visible by admin and parents.',   // [1.1167] AC's words: admin can email it to the family
         'When admin has opened an event to teachers, choose it or {{Lesson}} under {{From}}.',   // [1.1098] PLACEHOLDER: admin's tick, not the date
         'Your last choices are kept for the rest of the day.'
       ]},
@@ -5214,9 +5215,9 @@ var TT={showArch:false,asked:false,loading:false,data:null,guideOpen:false,ans:{
 // *Upload* with the formats listed; no Record audio; 1 GB; a file sent twice said so; the sent time; the recital's list.
 var SP_COPY={   // teacher-facing — [1.1029], written for AC's read; [1.1084] the confirm step, the title, the date and No child
   tab:'Social media',   // AC, 16 November 2026
-  intro:'Send photos, videos and audio from lessons and studio events for Keylab’s social media. Files are saved to the studio’s Google Drive, not your own, and only you and admin can see them.',
+  intro:'Send photos, videos and audio from lessons and studio events for Keylab’s social media. Files are saved to the studio’s Google Drive, not your own. Only you and admin can see them, and admin may email them to the student’s family.',   // [1.1167] PLACEHOLDER: true again now admin can email them
   steps:['Click {{Take a photo or video}} or {{Upload}}.',
-    'Under {{New submission}}, select {{What are you uploading?}}, add the students (or {{No child}}), the {{Performance Title}}, {{Composer Name}} and {{Performance Date}}, and a note for admin. A {{Lesson moment}} needs only the students and a note.',   // [1.1147] PLACEHOLDER, AC's to reword
+    'Under {{New submission}}, select {{What are you uploading?}}, add the students (or {{No child}}), the {{Performance Title}}, {{Composer Name}} and {{Performance Date}}, and a note. A {{Lesson moment}} needs only the students and a note.',   // [1.1147] PLACEHOLDER, AC's to reword
     'Click {{Send}}. Files upload after you click it: keep this page open until each one is listed under {{Sent}}.'],
   // [1.1084] — AC, 4 December 2026: the tab "notes that they don't send documents here".
   other:'Photos, videos and audio only. To send a document, or any file to a family or admin, use {{Messages}}.',
@@ -5241,7 +5242,7 @@ var SP_COPY={   // teacher-facing — [1.1029], written for AC's read; [1.1084] 
   where:'From',lesson:'Lesson',what:'What are you uploading?',whatPick:'Choose',typeOther:'Other',otherPh:'Describe what you are uploading',
   // [1.1045] — AC, 25 November 2026: *"It needs to tell the teacher that the note is required. Placeholder text can say add notes for
   // admin here about this submission."*
-  note:'Note for admin (required)',notePh:'Add notes for admin here about this submission',noNote:'Add a note for admin.',
+  note:'Required note',noteWho:'This note is visible by admin and parents',notePh:'Add notes here about this submission',noNote:'Add a note.',   // [1.1167] AC's words, 21 December 2026: the note can reach the family
   unfinished:'Details not added yet. Fill them in, then click {{Save}}.',
   send:'Send',sendBusy:'Sending…',saving:'Saving…',edit:'Edit',save:'Save',editCancel:'Cancel',discard:'Cancel',noDetails:'Details not added',
   noWho:'Select a student, or No child.',noWhat:'Select what you are uploading.',noOther:'Describe what you are uploading.',noTitle:'Add a title.',noDate:'Add a date.',   // the server's own words (a check holds them); [1.1147] noWhat, noOther PLACEHOLDERS
@@ -5896,7 +5897,7 @@ function _spCardHtml(b){
   else if(evs.length)h+='<div class="day-sec"><div class="day-lbl">'+esc(C.where)+'</div><div class="day-chips">'+chip(b.place==='lesson',"spWhere('lesson')",C.lesson)+
     evs.map(function(e){return chip(b.place==='event'&&b.eventId===e.eventId,"spWhere('event',"+jsq(e.eventId)+')',e.name);}).join('')+'</div></div>';
   // [1.1045] the note, required: its own label, as Students and From have
-  h+='<div class="day-sec"><div class="day-lbl">'+esc(C.note)+'</div>'+
+  h+='<div class="day-sec"><div class="day-lbl">'+esc(C.note)+'</div><div class="sp-note-who">'+esc(C.noteWho)+'</div>'+   // [1.1167] who reads it
     '<textarea class="sp-note" id="sp-note" rows="2" maxlength="500" placeholder="'+esc(C.notePh)+'" oninput="spNote(this.value)">'+esc(b.note)+'</textarea></div>';
   var isEdit=SP.edit===b,isNew=!isEdit&&!b.unfin;
   h+='<div class="sp-save"><button type="button" class="btn btn-p" onclick="spSave()"'+(b.busy?' disabled':'')+'>'+

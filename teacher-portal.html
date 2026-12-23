@@ -4681,13 +4681,14 @@ var GUIDE_COPY={
         // reminder)" after "orange at 12 hours": there is no reminder at 12 hours
         // since [1.755].
         'The left side of a conversation has a vertical colored strip that shows how long the message has been waiting without a response. Blue - waiting for a reply, amber at the 4 hour mark, orange at 12 hours, Red when past the response deadline. Grey means nothing is waiting on you. The key is shown above the list.',
-        'A solid blue number shows how many messages are waiting for your reply. One reply answers all of them, so read every message before you write back. An outline number shows how many messages you have saved for review.',
+        'A solid blue number shows how many messages are waiting for your reply, plus any from admin you have not opened. The number on {{Messages}} is the total. One reply answers all of them, so read every message before you write back. An outline number shows how many messages you have saved for review.',
         'The hours count Monday to Friday only, so a message sent over the weekend stays blue until Monday.',
         'Conversations in {{Admin & staff}} use the same colors, but have no reply deadline and send no reminders.'
       ]},
       {n:'Mark seen', k:'acknowledge seen busy later read',
        q:'Click {{Mark seen}} to post a note telling the family you have seen their message and will reply soon. It does not count as a reply.', m:[
-        'The note appears in the conversation; it is not emailed. The reply clock keeps running. Follow up as soon as you can, especially if the message is time sensitive.'
+        'The note appears in the conversation; it is not emailed. The reply clock keeps running. Follow up as soon as you can, especially if the message is time sensitive.',
+        'It can be used once for each message. The button then changes to {{Marked seen}}.'
       ]},
       // [1.960] — the 👍 ([1.934]): AC's "A 👍 is an answer". PLACEHOLDER sentences for AC to read.
       {n:'\uD83D\uDC4D Got it', k:'thumbs up acknowledge acknowledged admin read received confirm email',
@@ -5052,8 +5053,9 @@ function rHome(){
   // message used to have no idea a parent had written. The counts are already
   // in the roster payloads; this is them, summed, where they can be seen
   // before opening anything. Same idea the family portal got in 1.7b.
-  var famUnread=(FAMILY_THREADS.list||[]).reduce(function(n,t){return n+(Number(t.unread)||0);},0);
-  var staffUnread=(STAFF_THREADS.list||[]).reduce(function(n,t){return n+(Number(t.unread)||0);},0);
+  // [1.1176] — the rows' own number, added up (_msgCount). It summed `unread`, so it counted messages in ended and answered
+  // conversations that no row said anything about.
+  var msgCount=_msgTabCount();
   // AC, 3 September: "Teachers should not be tabbing through different message
   // sections. They should be on the same page scrollable to different
   // sections." So the two MESSAGE tabs are gone and their contents are one
@@ -5067,7 +5069,7 @@ function rHome(){
   var T=MST_COPY.tabs,msgOn=['students','trials','guide','library','photos'].indexOf(HOME_TAB)<0;   // [1.1013] photos
   var tabs='<div class="tabbar">'+
     '<div class="tab'+(HOME_TAB==='students'?' on':'')+'" onclick="switchTab(\'students\')">'+esc(T.students)+'</div>'+   // [1.732]
-    '<div class="tab'+(msgOn?' on':'')+'" onclick="switchTab(\'family\')">'+esc(T.messages)+rTabBadge(famUnread+staffUnread)+'</div>'+
+    '<div class="tab'+(msgOn?' on':'')+'" onclick="switchTab(\'family\')">'+esc(T.messages)+rTabBadge(msgCount)+'</div>'+
     '<div class="tab'+(HOME_TAB==='library'?' on':'')+'" onclick="switchTab(\'library\')">'+esc(T.library)+'</div>'+
     '<div class="tab'+(HOME_TAB==='trials'?' on':'')+'" onclick="switchTab(\'trials\')">'+esc(T.trials)+rTabBadge(_ttDueCount())+'</div>'+   // [1.731]
     '<div class="tab'+(HOME_TAB==='photos'?' on':'')+'" onclick="switchTab(\'photos\')">'+esc(SP_COPY.tab)+'</div>'+   // [1.1013]
@@ -9859,6 +9861,18 @@ function _reviewCountFor(kind, id, serverN){
   return n;
 }
 
+// [1.1176] — THE ONE MESSAGE COUNT, for the row and the Messages tab: messages waiting for this teacher's reply, plus admin's
+// messages not opened yet (the server leaves out any already counted as waiting). An ended conversation adds nothing.
+// Anything that shows a count of messages reads this, never `unread`, which is only whether a message was opened.
+function _msgCount(t){
+  if(!t || t.closed || !t.hasMessages) return 0;
+  return (Number(t.awaitingReply)||0)+(Number(t.adminUnopened)||0);
+}
+// While family messaging is off its rows are off the list ([1.382]), so they are off the count too.
+function _msgTabCount(){
+  return (THREADS.list||[]).reduce(function(n,t){ return n+(MSG_LOCK.locked&&t.kind==='family'?0:_msgCount(t)); },0);
+}
+
 // One shape for both kinds of conversation, so a section can hold either.
 function _msgRows(){
   // [1.292] — the server already returns this shape, so this is now a thin
@@ -9872,6 +9886,7 @@ function _msgRows(){
       // `unread` goes to zero the moment the thread is OPENED, which is
       // exactly when a reply is still owed and the count matters most.
       awaiting:Number(t.awaitingReply)||0,
+      count:_msgCount(t),   // [1.1176] — the badge: the same number the tab adds up
       review:_reviewCountFor(t.kind, t.id, t.reviewCount),
       waitingSince:Number(t.waitingSince)||0, replyDueBy:Number(t.replyDueBy)||0,
       closed:!!t.closed, at:Number(t.lastMessageAt)||0,
@@ -9962,7 +9977,9 @@ function _sectionOf(r){
 // Unread first, then whoever has been waiting longest. Within the browsing
 // areas, most recent first — there is no urgency there to sort by.
 function _sortNew(a,b){
-  if((a.unread>0)!==(b.unread>0)) return a.unread>0?-1:1;
+  // [1.1176] — unread, and with a number on it: an answered conversation with a message never opened led the list too.
+  var au=a.unread>0&&a.count>0, bu=b.unread>0&&b.count>0;
+  if(au!==bu) return au?-1:1;
   if(a.waitingSince&&b.waitingSince) return a.waitingSince-b.waitingSince;
   if(a.waitingSince) return -1;
   if(b.waitingSince) return 1;
@@ -10820,7 +10837,7 @@ function rRowMarks(r){
   //
   // **The cost, stated:** clearing several conversations now means opening
   // each one. That is the trade [1.305] was avoiding, and it is his to make.
-  return '<span class="row-badges">'+rReadMark(r.awaiting)+rReviewMark(r.review)+'</span>';
+  return '<span class="row-badges">'+rReadMark(r.count, r.awaiting)+rReviewMark(r.review)+'</span>';
 }
 
 // ── [1.450] — closeRow() and _rowArgs() are GONE, 9 September 2026 ───────
@@ -10957,10 +10974,11 @@ function _agingMark(waitingSince, dueBy){
 // right?" Yes — a badge saying zero is a number about nothing. The resting
 // state [1.178] asks for is still there; it is the Close button beside it and
 // the sentence before it, which say more than a grey nought did.
-function rReadMark(unread){
-  var n = Number(unread) || 0;
+// [1.1176] — some of them may be messages from admin not opened yet; `owed` is how many wait for a reply.
+function rReadMark(count, owed){
+  var n = Number(count) || 0;
   if (!n) return '';
-  return '<div class="msg-circle p-new" aria-label="'+n+' waiting for a reply">'+n+'</div>';
+  return '<div class="msg-circle p-new" aria-label="'+n+((Number(owed)||0)===n?' waiting for a reply':' waiting for a reply or not opened')+'">'+n+'</div>';
 }
 
 // The white circle: how many messages in this thread this teacher has saved
@@ -11125,7 +11143,7 @@ function loadStaffThreads(silent){ loadThreads(silent); }
 // another tab.
 function _famSig(list){
   return (list||[]).map(function(t){
-    return [t.familyId,t.lastMessageAt,t.lastMessageText,t.unread,t.awaitingReply,
+    return [t.familyId,t.lastMessageAt,t.lastMessageText,t.unread,t.awaitingReply,t.adminUnopened,
             t.reviewCount,t.waitingSince,t.closed,t.hasMessages,
             t.teacherAway,t.teacherAwayMessage].join('~');   // [1.856] — a colleague going away redraws
   }).join('|');
@@ -11373,7 +11391,7 @@ function _rowUnreadClear(reqData){
   var _k=reqData.conversationType==='family_teacher' ? ['family', reqData.familyId]
         : reqData.conversationType==='teacher_admin' ? ['admin', 'admin'] : ['staff', reqData.staffId2];
   var _was=0;
-  (THREADS.list||[]).forEach(function(row){ if(row.kind===_k[0] && (_k[0]==='admin' || row.id===_k[1])){ _was+=Number(row.unread)||0; row.unread=0; } });
+  (THREADS.list||[]).forEach(function(row){ if(row.kind===_k[0] && (_k[0]==='admin' || row.id===_k[1])){ _was+=(Number(row.unread)||0)+(Number(row.adminUnopened)||0); row.unread=0; row.adminUnopened=0; } });
   return _was;
 }
 
@@ -11843,8 +11861,8 @@ function _setRowAnswered(t){
     if(row.kind!==kind) return;
     if(kind!=='admin' && row.id!==id) return;
     undo.push({row:row, awaitingReply:row.awaitingReply, waitingSince:row.waitingSince,
-               unread:row.unread, replyDueBy:row.replyDueBy});
-    row.awaitingReply=0; row.waitingSince=0; row.unread=0; row.replyDueBy=0;
+               unread:row.unread, adminUnopened:row.adminUnopened, replyDueBy:row.replyDueBy});
+    row.awaitingReply=0; row.waitingSince=0; row.unread=0; row.adminUnopened=0; row.replyDueBy=0;
   });
   return undo.length?undo:null;
 }
@@ -11852,7 +11870,7 @@ function _undoRowAnswered(undo){
   if(!undo) return;
   undo.forEach(function(u){
     u.row.awaitingReply=u.awaitingReply; u.row.waitingSince=u.waitingSince;
-    u.row.unread=u.unread; u.row.replyDueBy=u.replyDueBy;
+    u.row.unread=u.unread; u.row.adminUnopened=u.adminUnopened; u.row.replyDueBy=u.replyDueBy;
     if(u.reopened) Object.assign(u.row, u.reopened);   // [1.947] — a send that did not go leaves the conversation where it was
   });
 }
@@ -11908,9 +11926,14 @@ function clearAllReviews(t, done){
 // admin's list until someone actually answers. Being seen is not being
 // answered, and the tool must never let the two look the same — that is the
 // whole of the item.
+// [1.1176] — ONCE PER MESSAGE. The line this teacher's Mark seen left for this message, if it was used: read from the
+// conversation itself, so it holds after a reload and on another device. A line from before this has no seenOf.
+function _seenLineFor(t, id){
+  return id ? (t&&t.messages||[]).filter(function(x){ return x.noteKind==='seen' && x.seenOf===id && x.senderId===TEACHER_ID; })[0]||null : null;
+}
 function markSeen(id){
   var t=ACTIVE_THREAD||ACTIVE_STAFF_THREAD;
-  if(!t||t.seenSending) return;
+  if(!t||t.seenSending||_seenLineFor(t,id)) return;
   t.seenSending=id||true; if(id) actClear('msg:'+id); render();   // [1.947] — which button was pressed, so it can say "Marking…"
   api({action:'markMessageSeen', data:_threadKey(t,{seenOf:id||''})}, function(e,r){   // [1.1138] — which message it answers
     t.seenSending=false;
@@ -11935,12 +11958,15 @@ function markSeen(id){
     // Drawn from the SERVER'S answer, not from what was sent — the id and the
     // text are its own, so the poll recognises the row rather than adding a
     // second copy of it.
-    t.messages=(t.messages||[]).concat([{
-      messageId:r.messageId||'', sentAt:r.sentAt||Date.now(),
+    // [1.1176] — the first press's line comes back when it was already used (another device, a lost answer): drawn once, in
+    // its place, and a line the five-second check has brought meanwhile is not drawn again.
+    t.messages=(t.messages||[]).filter(function(x){ return !r.messageId || x.messageId!==r.messageId; }).concat([{
+      messageId:r.messageId||'', seenOf:r.seenOf||id||'', sentAt:r.sentAt||Date.now(),
       senderType:r.senderType||'teacher', senderId:r.senderId||TEACHER_ID,
       senderName:r.senderName||TEACHER_NAME, messageText:r.text||'',
       isAuto:'TRUE', noteKind:'seen'
     }]);
+    if(r.already) t.messages.sort(function(a,b){ return (Number(a.sentAt)||0)-(Number(b.sentAt)||0); });
     _shouldScrollMsgList=true;
     render();
   });
@@ -19317,6 +19343,7 @@ var TCH_COPY={
   // [1.861] — PLACEHOLDER, AC to word: under a message to a test family whose "Send emails for this test student" is off.
   notEmailedTest:'Not emailed: emails are off for this test student.',
   markSeen:'Mark seen',
+  markedSeen:'Marked seen',   // [1.1176] — the label follows its state, as Saved for review does; AC to read
   markingSeen:'Marking\u2026',   // PLACEHOLDER — [1.947], AC to word
   // [1.934] — AC's words, 26 October 2026: the 👍 on admin's message, here and in the email.
   ackBtn:'\uD83D\uDC4D Got it',
@@ -21965,10 +21992,17 @@ function ackMsg(id){
   var t=ACTIVE_STAFF_THREAD; if(!t||!id) return;
   var find=function(){ return (t.messages||[]).filter(function(x){ return x.messageId===id; })[0]; };
   var m=find(); if(!m||m.ackAt) return;
-  m.ackAt=Date.now(); render();   // at once; taken back only if the server says no
+  m.ackAt=Date.now();
+  // [1.1176] — a 👍 answers this message and everything before it, so the count goes down now, as a reply's does.
+  var row=_threadsOfKind('admin')[0], was=row&&{awaitingReply:row.awaitingReply, waitingSince:row.waitingSince};
+  if(row){
+    row.awaitingReply=Math.min(Number(row.awaitingReply)||0, (t.messages||[]).filter(function(x){ return _ackable(x) && Number(x.sentAt)>Number(m.sentAt); }).length);
+    if(!row.awaitingReply) row.waitingSince=0;
+  }
+  render();   // at once; taken back only if the server says no
   api({action:'ackMessage', data:_threadKey(t,{messageId:id})}, function(e,r){
     var cur=find()||m;
-    if(e||!r||!r.ok){ cur.ackAt=''; actFail('msg:'+id,(r&&r.error)||TCH_COPY.ackFailed); render(); return; }
+    if(e||!r||!r.ok){ var _r=_threadsOfKind('admin')[0]; if(_r&&was) Object.assign(_r,was); cur.ackAt=''; actFail('msg:'+id,(r&&r.error)||TCH_COPY.ackFailed); render(); return; }
     cur.ackAt=r.ackAt||cur.ackAt; render();
   });
 }
@@ -21984,7 +22018,11 @@ function rMsgTools(m, mine){
   // nothing to anybody.
   if(!mine){
     var _seen=(ACTIVE_THREAD||ACTIVE_STAFF_THREAD||{}).seenSending;   // [1.947] — on its way: every Mark seen waits, the pressed one says so
-    h += '<span class="msg-tools-sep">·</span>'+
+    // [1.1176] — used: it says so, with its time on hover, as the 👍 does. Admin's message with this teacher's 👍 has its
+    // answer, so Mark seen is not offered on it (a parent's ✅ on admin's message is not this teacher's).
+    var _line=_seenLineFor(ACTIVE_THREAD||ACTIVE_STAFF_THREAD, m.messageId);
+    if(_line) h += '<span class="msg-tools-sep">·</span><span class="ack-done" title="'+esc(_ackTime(_line.sentAt))+'">'+esc(TCH_COPY.markedSeen)+'</span>';
+    else if(!(_ackable(m) && m.ackAt)) h += '<span class="msg-tools-sep">·</span>'+
       '<button type="button" class="lnk-btn"'+(_seen?' disabled':'')+' onclick="event.stopPropagation();markSeen('+jsq(m.messageId)+')">'+
       esc(_seen&&_seen===m.messageId?TCH_COPY.markingSeen:TCH_COPY.markSeen)+'</button>';
     // [1.934] — the 👍 on admin's message: the same record the email's button writes, so a teacher reading it here

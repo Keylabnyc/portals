@@ -2438,7 +2438,8 @@ select.cmp-lsel{font:inherit;font-size:13.5px;font-weight:700;padding:6px 8px;bo
 .sp-meta{color:var(--text4);white-space:nowrap}.sp-row .btn,.sp-ask .btn,.sp-sub-hd .btn{width:auto;padding:6px 10px;font-size:12px}
 .sp-bar{flex:0 0 100%;height:6px;border-radius:3px;background:var(--border2);overflow:hidden}
 .sp-bar>span{display:block;height:100%;background:#1a4fc4}
-.ms-mat.up{flex-wrap:wrap}.ms-mat.up .ms-ml{flex:1 1 140px}   /* a long name keeps its width; the progress goes under it when there is no room */
+.ms-mat.up{flex-wrap:wrap}.ms-mat.up .ms-ml{flex:1 1 140px}
+@media(max-width:640px){.ms-mat.lg{flex-wrap:wrap}.ms-mat.lg .ms-ml{flex:1 1 200px}.ms-mat.lg .lib-said{margin-left:0}}   /* [1.1192] a long name beside File attached and Edit */   /* a long name keeps its width; the progress goes under it when there is no room */
 .ms-upkeep{font-size:12px;color:var(--text3);padding:0 0 3px}
 .sp-err{color:var(--red)}.sp-keep{font-size:13px;color:var(--text3);margin:.75rem 0 0}
 .sp-ask{flex:0 0 100%;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -4708,6 +4709,7 @@ var GUIDE_COPY={
         // [1.898] [1.904] — PLACEHOLDER sentences for AC to read: one panel everywhere.
         'Click {{Add from your device}}, or tick a file in the list under it: your files and the {{Keylab Master Library}}\u2019s, each once. Click {{Accepted file types}} to see supported formats.',
         'Type in the search box, or click {{Tags}}, to find a file. Click a file\u2019s name to open it, tick it to add it, untick it to take it out, and click {{Done}} when finished. In a lesson summary or an assignment, the files used with the student come first.',
+        'Click {{Edit}} beside an attached file to change the name it is sent with. Its name in a library does not change.',   // [1.1192] PLACEHOLDER for AC to read
         'Click {{Save to Library}} beside a file in any conversation to keep it in your library, including a file a family sends you.',
         'To send photos, videos or audio for social media, use the {{Social media}} tab.'   // [1.1029]
       ]},
@@ -9001,7 +9003,36 @@ function msPickAllTags(){if(MS.pick){MS.pick.allTags=!MS.pick.allTags;_pickRedra
 var MS_MATEDIT=null;   // {k:'les:<date>'|'asg', i, was:{label,url}}
 function _msMatEditing(k,i){return !!(MS_MATEDIT&&MS_MATEDIT.k===k&&MS_MATEDIT.i===i);}
 function _msMatEditBtn(k,i,m){return m.uploading||m.upFailed||m.kind==='book'?'':'<button type="button" class="ms-matedit" onclick="msMatEdit('+jsq(k)+','+i+')">'+esc(MS_COPY.edit)+'</button>';}
-function _msMatEdited(){var e=MS_MATEDIT;return e?(_msMatList(e.k)||[])[e.i]:null;}
+function _msMatEdited(){var e=MS_MATEDIT;return e?e.k==='att'?e.m:(_msMatList(e.k)||[])[e.i]:null;}
+// ── [1.1192] — Edit on a message's file: the name it is sent with ─────────────────────────────────────────────────────
+// AC, 24 December 2026: *"Can the teacher rename the file?"*, then *"Add the Edit button"*, to renaming one without adding it to
+// the library. The material's own Edit, on the file's record (k:'att', i its tempId; the words typed are on e.m until Done). The
+// name goes with the message ({attachmentNames}), so it costs no call and Send never waits for it; a name in a library is not
+// changed. The ending is the file's own whatever is typed (_attNamed), and a blank name keeps the old one.
+function _attNamed(v,was){
+  var x=(String(was||'').match(/\.[A-Za-z0-9]{1,8}$/)||[''])[0],n=String(v||'').replace(/[\x00-\x1f\x7f\/\\:*?"<>|]/g,' ').replace(/\s+/g,' ').trim();
+  var y=(n.match(/\.([A-Za-z0-9]{1,8})$/)||['',''])[1].toLowerCase();
+  if(x&&y&&(('.'+y)===x.toLowerCase()||y==='jpeg'||ATT_TYPES.some(function(t){return t.x.toLowerCase()===y;})))n=n.slice(0,-(y.length+1)).trim();
+  return n?n.slice(0,120-x.length).trim()+x:String(was||'');
+}
+function _attEditBtn(a){
+  if(a.uploading||a.failed||!a.attachmentId||(LIBADD&&LIBADD.at==='att:'+a.attachmentId))return '';   // the library card has a name field of its own
+  return '<button type="button" class="ms-matedit" onclick="attEdit('+jsq(a.tempId)+')">'+esc(MS_COPY.edit)+'</button>';
+}
+function attEdit(tempId){
+  _attEditTake();
+  var a=ATT_PENDING.filter(function(x){return x.tempId===tempId;})[0];if(!a)return;
+  MS_MATEDIT={k:'att',i:tempId,was:{label:a.fileName||'',url:''},m:{kind:'file',label:a.fileName||''}};render();
+  setTimeout(function(){var f=document.getElementById('ms-mated-l');if(f){_focusNoScroll(f);try{f.setSelectionRange(0,f.value.replace(/\.[A-Za-z0-9]{1,8}$/,'').length);}catch(e){}}},30);
+}
+// The name being typed becomes the file's: Done, and Send or leaving the conversation with it still open.
+function _attEditTake(drop){
+  var e=MS_MATEDIT;if(!e||e.k!=='att')return;
+  MS_MATEDIT=null;
+  var a=ATT_PENDING.filter(function(x){return x.tempId===e.i;})[0];
+  if(a&&!drop&&String(e.m.label)!==e.was.label){a.fileName=_attNamed(e.m.label,e.was.label);_attKeep(ATT_OWNER);}
+}
+function _attTakeNames(){var n={};ATT_PENDING.forEach(function(x){if(x.attachmentId)n[x.attachmentId]=x.fileName||'';});return n;}
 function msMatEdit(k,i){
   var m=(_msMatList(k)||[])[i];if(!m)return;
   if(k==='asg')mstSyncHtml();
@@ -9023,6 +9054,7 @@ function _msMatEditRow(k,i,m){
     _cmpLinkBadHtml(MS_MATEDIT&&MS_MATEDIT.bad);
 }
 function msMatEditDone(keep){
+  if(MS_MATEDIT&&MS_MATEDIT.k==='att'){_attEditTake(!keep);render();return true;}   // [1.1192]
   var e=MS_MATEDIT,m=_msMatEdited();
   // [1.949] — Done on an address the rule refuses: said under the row, which stays open with the words as typed
   var c=keep&&e&&m&&m.kind==='link'&&e.url!=null?_linkClean(e.url):null;
@@ -12729,6 +12761,7 @@ function sendFamilyMessage(sendAt){
   var text=_composerPlain(html);
   // [1.277] — a message can be a file with nothing written on it, which is
   // most of why a teacher wants this at all: a photo of a page of music.
+  _attEditTake();   // [1.1192] — a name still being typed is the name it goes with
   var _att=_attTakeIds();
   if(!text && !_att.length){ actFail('send', TCH_COPY.dayNoWords); return; }   // [1.947] — said beside Send, and never leaves Schedule Send's working state behind
   // A file still going up is the one thing worth waiting for. Sending now
@@ -12775,6 +12808,7 @@ function sendFamilyMessage(sendAt){
   // the one impression this feature must not give.
   if(sendAt){ pending.sendAt=sendAt; t.scheduled=(t.scheduled||[]).concat([pending]); }
   else t.messages=t.messages.concat([pending]);
+  var _attNames=_attTakeNames();   // [1.1192]
   t.draft='';
   _attClear();         // [1.277]
   _attKeep(ATT_OWNER);   // [1.904] — sent: nothing kept for this conversation any more
@@ -12782,7 +12816,7 @@ function sendFamilyMessage(sendAt){
   _draftKeep(t, '');   // [1.336] — sent is not a draft any more
   var _endAsk=!t.replyNeeded; t.replyNeeded=false;   // [1.907] — unticked ends the conversation as it goes; the box starts unticked again
   var _req={conversationType:'family_teacher', familyId:t.familyId, messageText:text, messageHtml:html, studentId:_stuId,
-            notifyParents:notifyParents, attachmentIds:_att, endOnSend:_endAsk};
+            notifyParents:notifyParents, attachmentIds:_att, attachmentNames:_attNames, endOnSend:_endAsk};
   _shouldScrollMsgList=true;
   // [1.1082] — sending now is _famSendGo: on screen at the press, everything it changes changed at the press, and the
   // answer changes only the message, or marks it Not Delivered. What follows is scheduling, which keeps its working line.
@@ -20681,6 +20715,7 @@ function _attKeptBack(key){
   ATT_BUSY=ATT_PENDING.filter(function(x){return x.uploading;}).length;
 }
 function _attForThread(key, wasEditing){
+  if(ATT_OWNER!==key||wasEditing) _attEditTake();   // [1.1192] — a name being typed stays with its draft
   if(ATT_OWNER && ATT_OWNER!==key && !wasEditing) _attKeep(ATT_OWNER);   // [1.904] — the files go with the draft they belong to
   if(ATT_OWNER!==key || wasEditing){ _attClear(); if(!wasEditing) _attKeptBack(key); }
   // and the remembered cursor: one box serves every family (and every colleague), so another conversation's
@@ -20773,11 +20808,12 @@ function rAttachRow(id){
   if(!ATT_PENDING.length&&!p) return h;
   h+='<div class="mst-mats msg-att cz"><div class="ms-lab">'+esc(TCH_COPY.attachedHead)+'</div>';
   ATT_PENDING.forEach(function(a){
+    if(_msMatEditing('att',a.tempId)){h+=_msMatEditRow('att',a.tempId,MS_MATEDIT.m);return;}   // [1.1192]
     var said=a.uploading||a.failed?_upSaid(a)   // [1.1181]
       :'<span class="lib-said">&#10003; '+esc(TLIB_COPY.fileAttached)+'</span>';
-    h+='<div class="ms-mat'+(a.failed?' bad up':a.uploading?' up':'')+'"><span class="ms-k">'+esc(MS_COPY.file)+'</span><span class="ms-ml">'+
+    h+='<div class="ms-mat'+(a.failed?' bad up':a.uploading?' up':String(a.fileName||'').length>14?' lg':'')+'"><span class="ms-k">'+esc(MS_COPY.file)+'</span><span class="ms-ml">'+
       (a.attachmentId&&!a.failed?'<button type="button" class="ms-matopen" onclick="openAttachment('+jsq(a.attachmentId)+',\'view\')">'+esc(a.fileName)+'</button>':esc(a.fileName))+'</span>'+
-      said+'<button type="button" class="ms-x" aria-label="'+esc(TCH_COPY.attachRemove)+'" title="'+esc(TCH_COPY.attachRemove)+'" onclick="attachRemove('+jsq(a.tempId)+')">✕</button></div>'+_upKeep(a)+
+      said+_attEditBtn(a)+'<button type="button" class="ms-x" aria-label="'+esc(TCH_COPY.attachRemove)+'" title="'+esc(TCH_COPY.attachRemove)+'" onclick="attachRemove('+jsq(a.tempId)+')">✕</button></div>'+_upKeep(a)+
       // ── [1.553] — the offer, under the file it is about ─────────────
       // **AC:** *"Add Blues Scale — Position 1.pdf to your library? / Add / No thanks"*, and *"ask every time"*.
       (a.uploading?'':_rAttKeep(a));
@@ -22345,6 +22381,7 @@ function sendStaffMessage(sendAt){
     render(); return;
   }
   var text=_composerPlain(html);
+  _attEditTake();   // [1.1192]
   var _att=_attTakeIds();   // [1.277]
   if(!text && !_att.length){ actFail('send', TCH_COPY.dayNoWords); return; }   // [1.947] — said beside Send, and never leaves Schedule Send's working state behind
   // [1.402] — as in sendFamilyMessage above, sendAt included.
@@ -22356,6 +22393,7 @@ function sendStaffMessage(sendAt){
     ? {conversationType:'teacher_admin', messageText:text, messageHtml:html}
     : {conversationType:'staff_staff', staffId2:t.otherId, messageText:text, messageHtml:html};
   reqData.attachmentIds=_att;   // [1.277]
+  reqData.attachmentNames=_attTakeNames();   // [1.1192]
   // BACKLOG 1.158 / [1.531] — a teacher no longer sends an email override at all.
   // Same optimistic path as sendFamilyMessage() above (BACKLOG 1.124 #2).
   var _sk=(t.contactType==='admin'?'admin:admin':'staff:'+t.otherId);   // [1.753] stage 4

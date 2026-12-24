@@ -4892,7 +4892,7 @@ var GUIDE_COPY={
         'Nothing is uploaded until you click {{Send}}. Then keep this page open until each file is listed under {{Sent}}. Click {{Cancel}} to send nothing.',
         'If a file says it was already sent, click {{Remove}} unless you mean to send it again.',
         'If what you are uploading is not listed, choose {{Other}} and describe it in the box.',
-        'Choose {{Add at least one student}} to select a student. Students with a lesson on the {{Lesson Date}} are listed first, then all your students. The student whose lesson is on now is already selected and marked {{Lesson now}}.',
+        'Choose {{Add at least one student}} to select a student. Students with a lesson on the {{Lesson Date}} are listed first, then all your students. A selected student whose lesson is on now is marked {{Lesson now}}.',
         'Choose {{No child}} for files that are not of one particular child, like a band performance or a tutorial.',
         'Each file is saved under the students’ names, the title and the date, as shown under {{Saved as:}}; a {{Lesson moment}} under your name and the students’ names. You don’t need to rename your files. Enter only the song title in {{Title}}: quotation marks are left out.',
         'The {{Lesson Date}} starts at today, or at the event’s date when you choose an event under {{From}}. Change it if it was on another day.',   // [1.1170] AC's label; "if it was" a PLACEHOLDER (was "if the performance was")
@@ -5418,16 +5418,15 @@ function _spNowStudent(now){
 }
 var SP_LAST_KEY='kl_social_last';
 function _spLast(){try{var v=JSON.parse(localStorage.getItem(SP_LAST_KEY)||'null');return v&&v.day===_spYmd(new Date())?v:null;}catch(e){return null;}}
-function _spKeepLast(b){try{localStorage.setItem(SP_LAST_KEY,JSON.stringify({day:_spYmd(new Date()),who:b.who,group:b.group,place:b.place,eventId:b.eventId,tag:b.tag}));}catch(e){}}
+function _spKeepLast(b){try{localStorage.setItem(SP_LAST_KEY,JSON.stringify({day:_spYmd(new Date()),place:b.place,eventId:b.eventId,tag:b.tag}));}catch(e){}}
 function _spBatchId(){var a='abcdefghijklmnopqrstuvwxyz0123456789',s='b';for(var i=0;i<16;i++)s+=a.charAt(Math.floor(Math.random()*a.length));return s;}
 function _spNewBatch(){
-  var last=_spLast(),now=_spNowStudent(),ev=(SP.data&&SP.data.events)||[],today=_spYmd(new Date());
-  var mine={};((SP.data&&SP.data.students)||[]).forEach(function(s){mine[s.studentId]=1;});
+  var last=_spLast(),ev=(SP.data&&SP.data.events)||[],today=_spYmd(new Date());
   var b={batchId:_spBatchId(),who:[],group:false,place:'lesson',eventId:'',tag:'',other:false,otherText:'',note:'',busy:false,err:'',
     title:'',day:today,dayAuto:true,composer:''};   // [1.1147] other: the teacher's own label; [1.1186] the title and the composer are always typed
-  // Who: the lesson on now; else the day's last choice, while those are still the teacher's students.
-  if(now)b.who=[now];
-  else if(last){b.who=(last.who||[]).filter(function(id){return mine[id];});b.group=!!last.group&&!b.who.length;}
+  // Who: no one; the teacher always chooses. [1.1189] AC, 24 December 2026: *"yes, start the students empty"*, then, on the lesson on
+  // now: *"teachers submit at different times based on their personal schedules, so auto populating students based on the time of day
+  // isn't helpful"*. It was the lesson on now, else the day's last choice; either could send a video to the wrong family.
   // Where: the day's last choice while that event is still open; else an event dated today; else a lesson.
   var open=function(id){return ev.some(function(e){return e.eventId===id;});};
   if(last&&last.place==='event'&&open(last.eventId)){b.place='event';b.eventId=last.eventId;}

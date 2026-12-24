@@ -4251,16 +4251,18 @@ function klAttachChosen(input){
   input.value='';   // so choosing the same file twice in a row still fires
   files.forEach(klAttachUpload);
 }
+// [1.1182], [1.1184] — a file refused before it is uploaded: listed with its reason, like one that failed.
+function _klAttRefuse(file, msg){
+  KL_ATT_PENDING.push({tempId:'k'+Date.now()+Math.random(), fileName:file.name, mimeType:file.type,
+                       sizeBytes:file.size, uploading:false, failed:true, error:msg, attachmentId:''});
+  render();
+}
 function klAttachUpload(file){
-  if(KL_ATT_PENDING.length >= KL_ATT_MAX_FILES){ showMsg(KL_ATT_TOO_MANY,'e'); return; }
+  if(KL_ATT_PENDING.length >= KL_ATT_MAX_FILES){ actFail('att',KL_ATT_TOO_MANY); return; }   // [1.1184] under the list, beside the message
   // [1.1182] — the reason is on the file's own row, beside the message. It used to show only at the top of the page, which
   // on a phone is out of sight of the message being written (AC, 24 December 2026: "Yes, fix it"). Nothing is uploaded, and
   // Send waits until the file is removed, as for any file that failed.
-  if(file.size > KL_ATT_MAX_BYTES){
-    KL_ATT_PENDING.push({tempId:'k'+Date.now()+Math.random(), fileName:file.name, mimeType:file.type,
-                         sizeBytes:file.size, uploading:false, failed:true, error:KL_ATT_TOO_BIG, attachmentId:''});
-    render(); return;
-  }
+  if(file.size > KL_ATT_MAX_BYTES){ _klAttRefuse(file,KL_ATT_TOO_BIG); return; }
   // [1.513] — and the case that opening the chooser to CLOUD files creates.
   //
   // A provider hands over a placeholder when the file is not downloaded yet —
@@ -4272,7 +4274,7 @@ function klAttachUpload(file){
   // this reason — "a teacher who picks a 40MB video is told at once instead of
   // after a minute of uploading" — and this is the same courtesy at the other
   // end of the scale. The wording is the SERVER'S OWN, not a new string.
-  if(!file.size){ showMsg(KL_ATT_EMPTY,'e'); return; }
+  if(!file.size){ _klAttRefuse(file,KL_ATT_EMPTY); return; }   // [1.1184] on its row, as above
   var rec={tempId:'k'+Date.now()+Math.random(), fileName:file.name, mimeType:file.type,
            sizeBytes:file.size, uploading:true, attachmentId:''};
   KL_ATT_PENDING.push(rec); KL_ATT_BUSY++; render();
@@ -4317,6 +4319,8 @@ function klAttachRemove(tempId){
   // message, and the server's sweep clears it a day later.
   KL_ATT_PENDING=KL_ATT_PENDING.filter(function(x){ return x.tempId!==tempId; });
   KL_ATT_BUSY=KL_ATT_PENDING.filter(function(x){ return x.uploading; }).length;
+  // [1.1184] — "Message send failed ... remove file" goes with the file it was about.
+  if(!_klAttAnyFailed() && ACT['send'] && ACT['send'].text===KL_STATE_COPY.sendBlocked) delete ACT['send'];
   render();
 }
 function _klAttTakeIds(){
@@ -4344,6 +4348,9 @@ function rKlAttachRow(){
           esc(KL_ATT_FORMATS)+'</button>'+
           (KL_ATT_FORMATS_OPEN?'<span class="att-formats-list">'+esc(_klAttFormatList())+'</span>':'')+
         '</div>';
+  // [1.1184] — "You can add 5 files" stays under the list for as long as it is true: once one is removed or the
+  // message goes, there is room again and it is dropped.
+  if(KL_ATT_PENDING.length<KL_ATT_MAX_FILES) delete ACT['att'];
   if(!KL_ATT_PENDING.length) return h;
   // ── [1.403] — the two states, said out loud ──────────────────────────
   //
@@ -4377,7 +4384,7 @@ function rKlAttachRow(){
              ' onclick="klAttachRemove('+jsq(a.tempId)+')">&#215;</button></div>';
        }).join('')+'</div>';
   }
-  return h;
+  return h+rAct('att');
 }
 function rKlAttachButton(){
   return '<button type="button" class="btn btn-s btn-attach" title="'+esc(KL_ATT_TIP)+'"'+

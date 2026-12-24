@@ -547,6 +547,10 @@ button:active:not(:disabled),
 .att-done-row.bad{color:var(--red)}
 .att-done-row.bad .att-tick{color:var(--red)}
 .att-err{font-size:11.5px;color:var(--red)}
+.att-done-row.bad{flex-wrap:wrap}   /* [1.1182] the reason goes under the file's name, not squeezed beside it */
+.att-done-row.bad .att-chip-name{flex:0 1 auto;max-width:calc(100% - 110px)}
+.att-done-row.bad .att-err{flex:1 0 100%;order:1}
+.att-done-row .att-size{white-space:nowrap}
 .act-note{display:flex;align-items:center;gap:6px;margin-top:6px;padding:6px 10px;
   border-radius:var(--r);font-size:12.5px;font-weight:600;line-height:1.35}
 .act-working{border:1px solid var(--blue);background:var(--bbg);color:var(--bt)}
@@ -4249,7 +4253,14 @@ function klAttachChosen(input){
 }
 function klAttachUpload(file){
   if(KL_ATT_PENDING.length >= KL_ATT_MAX_FILES){ showMsg(KL_ATT_TOO_MANY,'e'); return; }
-  if(file.size > KL_ATT_MAX_BYTES){ showMsg(KL_ATT_TOO_BIG,'e'); return; }
+  // [1.1182] — the reason is on the file's own row, beside the message. It used to show only at the top of the page, which
+  // on a phone is out of sight of the message being written (AC, 24 December 2026: "Yes, fix it"). Nothing is uploaded, and
+  // Send waits until the file is removed, as for any file that failed.
+  if(file.size > KL_ATT_MAX_BYTES){
+    KL_ATT_PENDING.push({tempId:'k'+Date.now()+Math.random(), fileName:file.name, mimeType:file.type,
+                         sizeBytes:file.size, uploading:false, failed:true, error:KL_ATT_TOO_BIG, attachmentId:''});
+    render(); return;
+  }
   // [1.513] — and the case that opening the chooser to CLOUD files creates.
   //
   // A provider hands over a placeholder when the file is not downloaded yet —

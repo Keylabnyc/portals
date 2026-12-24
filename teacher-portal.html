@@ -4829,7 +4829,7 @@ var GUIDE_COPY={
       ]},
       {n:'New template', k:'template templates create new write save',
        q:'Click {{New template}}, enter a {{Template name}}, write the message and click {{Save}}.', m:[
-        'Click the [studentFirst] or [parentFirst] button to add a name that fills in when you use the template.',
+        'Click the [studentFirst] or [parentsFirstNames] button to add a name that fills in when you use the template.',
         'Studio templates are marked {{KEYLAB}}. To change one, insert it in a message, edit it, and click {{Save as a new template}}.'
       ]},
       {n:'My tags', k:'tags custom add rename delete hide studio',
@@ -4894,7 +4894,7 @@ var GUIDE_COPY={
         'If what you are uploading is not listed, choose {{Other}} and describe it in the box.',
         'Choose {{Add at least one student}} to select a student. Students with a lesson on the {{Lesson Date}} are listed first, then all your students. The student whose lesson is on now is already selected and marked {{Lesson now}}.',
         'Choose {{No child}} for files that are not of one particular child, like a band performance or a tutorial.',
-        'Each file is saved under the students’ names, the title and the date, as shown under {{Saved as:}}; a {{Lesson moment}} under your name and the students’ names. The title is filled in when the file already has a name of its own, and quotation marks are left out.',
+        'Each file is saved under the students’ names, the title and the date, as shown under {{Saved as:}}; a {{Lesson moment}} under your name and the students’ names. You don’t need to rename your files. Enter only the song title in {{Title}}: quotation marks are left out.',
         'The {{Lesson Date}} starts at today, or at the event’s date when you choose an event under {{From}}. Change it if it was on another day.',   // [1.1170] AC's label; "if it was" a PLACEHOLDER (was "if the performance was")
         'The note is required. This note may be seen by parents.',   // [1.1170] AC's words (21 December 2026), after [1.1167]'s
         'When admin has opened an event to teachers, choose it or {{Lesson}} under {{From}}.',   // [1.1098] PLACEHOLDER: admin's tick, not the date
@@ -5221,7 +5221,7 @@ var SP_COPY={   // teacher-facing — [1.1029], written for AC's read; [1.1084] 
   tab:'Social media',   // AC, 16 November 2026
   intro:'Send photos, videos and audio from lessons and studio events for Keylab’s social media. Files are saved to the studio’s Google Drive, not your own. Only you and admin can see them, and admin may email them to the student’s family.',   // [1.1167] PLACEHOLDER: true again now admin can email them
   steps:['Click {{Take a photo or video}} or {{Upload}}.',
-    'Under {{New submission}}, select {{What are you uploading?}}, add the students (or {{No child}}), the {{Title}}, {{Composer Name}} and {{Lesson Date}}, and a note. A {{Lesson moment}} needs only the students and a note.',   // [1.1147] PLACEHOLDER, AC's to reword
+    'Under {{New submission}}, select {{What are you uploading?}}, add the students (or {{No child}}), the {{Title}}, {{Composer Name}} and {{Lesson Date}}, and a note. A {{Lesson moment}} needs only the students and a note. With more than one file, select {{Submit all files together?}} or {{Submit each file separately?}} first.',   // [1.1147] PLACEHOLDER, AC's to reword
     'Click {{Send}}. Files upload after you click it: keep this page open until each one is listed under {{Sent}}.'],
   // [1.1084] — AC, 4 December 2026: the tab "notes that they don't send documents here".
   other:'Photos, videos and audio only. To send a document, or any file to a family or admin, use {{Messages}}.',
@@ -5239,7 +5239,12 @@ var SP_COPY={   // teacher-facing — [1.1029], written for AC's read; [1.1084] 
   onDay:function(day){return 'Lessons on '+day;},allMine:'All your students',
   // [1.1147] AC's labels: *"Performance Title"*, *"Composer Name"*, *"Performance Date"* (they read Title, Composer and Date)
   // [1.1170] AC, 21 December 2026: *"It should say "Lesson Date" not performance date. It should day "Title" instead of "Performance Title""*
-  title:'Title',titlePh:'Song or exercise',date:'Lesson Date',savedAs:'Saved as:',   // [1.1084] AC: "[song or exercise title] [lesson date]"
+  title:'Title',titlePh:'Song or exercise',date:'Lesson Date',savedAs:'Saved as:',
+  // [1.1186] — AC, 24 December 2026: teachers "should see clear, simple instructions"; the lines are PLACEHOLDERS, his to word
+  noRename:'You don’t need to rename your files. We name them for you.',titleHelp:'Enter the song title only. Example: Minuet in G',
+  titleHas:'This looks like it includes a student’s name or a date.',titleUse:function(t){return 'Use "'+t+'"';},   // [1.1084] AC: "[song or exercise title] [lesson date]"
+  splitAll:'Submit all files together?',splitEach:'Submit each file separately?',   // AC's words
+  splitMore:function(n){return n===0?'Last file.':n===1?'1 more file after this one.':n+' more files after this one.';},splitPick:'Select how to submit these files.',
   composer:'Composer Name',composerPh:'Composer',noComposer:'Add the composer.',   // [1.1098] AC: "song title and composer" (noComposer: the server's words)
   recitalPick:'Select the virtual recital.',   // [1.1098] the server's words, with more than one virtual recital open
   // [1.1147] AC: *"Upload type: "What are you uploading?" - teacher sees dropdown with the options the admin sets"*, *"with an "other"
@@ -5281,7 +5286,7 @@ var SP_COPY={   // teacher-facing — [1.1029], written for AC's read; [1.1084] 
   kinds:{photo:'photos',video:'videos',audio:'audio files'},files:'files',   // [1.1084] "3 photos", "Video, 2 photos"
   one:{photo:'this photo',video:'this video',audio:'this audio file'},these:function(n,what){return 'these '+n+' '+what;},
 };
-var SP={data:null,loading:false,err:'',queue:[],seq:0,busy:false,delAsk:'',delBusy:'',delErr:{},
+var SP={data:null,loading:false,err:'',queue:[],more:[],seq:0,busy:false,delAsk:'',delBusy:'',delErr:{},
   rl:{add:{},err:{},seq:0,edit:null,ask:null},   // [1.1097] the recital list: a song being typed for each student, a refusal beside each; [1.1098] keyed by recital and student, the song being edited, and the same-title question
   sf:{q:'',stu:'',where:'',type:'',month:''},   // [1.1098] Sent's search and filters
   open:null,edit:null,   // [1.1026] — open: the new submission whose card is showing; edit: one from Sent being changed
@@ -5419,7 +5424,7 @@ function _spNewBatch(){
   var last=_spLast(),now=_spNowStudent(),ev=(SP.data&&SP.data.events)||[],today=_spYmd(new Date());
   var mine={};((SP.data&&SP.data.students)||[]).forEach(function(s){mine[s.studentId]=1;});
   var b={batchId:_spBatchId(),who:[],group:false,place:'lesson',eventId:'',tag:'',other:false,otherText:'',note:'',busy:false,err:'',
-    title:'',titleAuto:true,day:today,dayAuto:true,composer:'',composerAuto:true};   // [1.1084] filled in from the files until the teacher changes them; [1.1098] composer; [1.1147] other: the teacher's own label
+    title:'',day:today,dayAuto:true,composer:''};   // [1.1147] other: the teacher's own label; [1.1186] the title and the composer are always typed
   // Who: the lesson on now; else the day's last choice, while those are still the teacher's students.
   if(now)b.who=[now];
   else if(last){b.who=(last.who||[]).filter(function(id){return mine[id];});b.group=!!last.group&&!b.who.length;}
@@ -5434,24 +5439,7 @@ function _spNewBatch(){
   _spAuto(b);
   return b;
 }
-// ── [1.1084] The title, the date and the name each file is saved under ───────────────────────────────────────────────
-// AC, 4 December 2026: *"rename the file if it only has a string of numbers/letters like typical generic file names. This
-// could be something like "[song or exercise title] [lesson date]"*, then *"the file name should have the child's name
-// also"*. A phone's own name is a camera's when, apart from its date, its time, its counter and a code of letters and digits,
-// it holds only the words cameras, messaging apps and recorders put there (IMG, VID, PXL, WhatsApp, Recording…): the title
-// starts empty and the teacher types it. A name with any other word in it (Ethan Für Elise) is the teacher's own, and starts
-// the title, changeable.
-var SP_CAMERA_WORDS=' img imgp vid pxl dsc dscn dscf mvi mov gopr dji image images video videos photo photos picture pic pics trim whatsapp wa recording recordings new voice memo memos screen screenshot audio aud ptt fb received snapchat signal pano burst copy of untitled movie clip edited at on am pm file export camera cam mms ';
 function _spExt(name){var m=String(name||'').match(/\.[A-Za-z0-9]{1,8}$/);return m?m[0]:'';}
-function _spGeneric(name){
-  var b=String(name||'').replace(/\.[A-Za-z0-9]{1,8}$/,'').replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/ig,' ');
-  return !b.split(/[^0-9A-Za-zÀ-ɏ]+/).some(function(w){return w.length>1&&!/\d/.test(w)&&SP_CAMERA_WORDS.indexOf(' '+w.toLowerCase()+' ')<0;});
-}
-function _spNameTitle(name){
-  if(_spGeneric(name))return '';
-  return String(name).replace(/\.[A-Za-z0-9]{1,8}$/,'').replace(/(19|20)\d{2}[-_.]?\d{2}[-_.]?\d{2}/g,' ').replace(/_+/g,' ')
-    .replace(/\s+/g,' ').replace(/^[\s\-–·,.]+|[\s\-–·,.]+$/g,'').slice(0,120);
-}
 // The day a file was recorded, where the phone says so: a date in its name (20261125_153845.mp4, PXL_20261125…,
 // Recording 2026-11-16 8.36 PM.m4a); never a day still to come. [1.1147] Read only by Edit, for a submission sent with no date.
 function _spNameDay(name){
@@ -5495,21 +5483,15 @@ function _spSavedHtml(b){
   var n=_spSavedNames(b);
   return n.length?'<span class="sp-saved-l">'+esc(SP_COPY.savedAs)+'</span>'+(n.length>1?'<br>':' ')+n.map(esc).join('<br>'):'';   // several: one a line, under the label
 }
-// The title and the date fill themselves in from the files until the teacher changes them; an event's files start at its date.
+// The date fills itself in until the teacher changes it; an event's files start at its date.
 function _spAuto(b){
   var jobs=SP.queue.filter(function(j){return j.batchId===b.batchId&&!j.dead;}),mine=_spMine().filter(function(m){return m.batchId===b.batchId;});
   // [1.1098] — only a recital video goes to a virtual recital. A photo or audio picked after one (the day's last choice) is a
   // lesson's: From never offers a virtual recital, so the card could not have shown where it was going.
   if((jobs.length||mine.length)&&b.place==='event'&&_spIsRecEvent(b.eventId)&&!_spNeeds(b).recital){b.place='lesson';b.eventId='';}
-  if(b.titleAuto){var t='';jobs.map(function(j){return j.name;}).concat(mine.map(function(m){return m.fileName;})).some(function(nm){t=_spNameTitle(nm);return !!t;});b.title=t;}
-  // [1.1097] — a recital video: its title is the first of the child's songs with no video yet, until the teacher types or picks
-  // one; so it follows the category, the student, and a card that starts with the day's last recital choice.
-  // [1.1098] — and its composer, until the teacher types one
-  if(b.composerAuto)b.composer='';
-  if(b.titleAuto||!String(b.title||'').trim()){
-    var s=b.tag&&b.tag===(SP.data&&SP.data.recitalTag)?_spRecitalSongs(b).filter(function(x){return !x.sentAt;})[0]:null;
-    if(s){b.title=s.title;if(b.composerAuto||!b.composer){b.composer=s.composer||'';b.composerAuto=true;}}
-  }
+  // [1.1186] — AC, 24 December 2026: *"all submissions require typing in the song info. This will help avoid messes due to
+  // automation"*. The title came from the file's name (a renamed file put the student's name in it) and, with the composer,
+  // from the recital's list; both now start empty on every card.
   // [1.1147] AC: *"Performance Date: defaults to today's date"*, where it was the file's own date (a photo from 2018 started at
   // 2018); an event chosen under From still gives the event's own date, as before, until the teacher changes it
   if(b.dayAuto){var ev=b.place==='event'?((SP.data&&SP.data.events)||[]).filter(function(e){return e.eventId===b.eventId;})[0]:null;b.day=(ev&&ev.date)||_spYmd(new Date());}
@@ -5577,6 +5559,40 @@ function spAdd(files){
     SP.queue.push(j);
   });
   _spAuto(b);render();spRun();
+}
+// [1.1186] — several files on a new submission: AC, 24 December 2026, *"these should always be presented as questions: Submit all
+// files together? Submit each file separately?"*. Nothing is chosen for the teacher, so one child's video never goes under
+// another's name by accident. Separately: the files become submissions of one file each, filled in one after the other (SP.more
+// holds the ones still to come); the type, From and Lesson Date carry over to the next, where each can be changed.
+function _spLive(id){return SP.queue.filter(function(j){return j.batchId===id&&!j.dead;});}
+function _spAsksSplit(b){return SP.open===b&&!b.unfin&&(_spLive(b.batchId).length>1||SP.more.length>0);}
+function _spSplitOf(b){return _spLive(b.batchId).length>1?(b.split==='all'?'all':''):SP.more.length?'each':'';}
+function _spSplitHtml(b){
+  if(!_spAsksSplit(b))return '';
+  var C=SP_COPY,on=_spSplitOf(b),n=SP.more.length;
+  var q=function(k,l){return '<button type="button" class="day-chip'+(on===k?' on':'')+'" onclick="spSplit('+jsq(k)+')"'+(b.busy?' disabled':'')+'>'+esc(l)+'</button>';};
+  return '<div class="day-sec" id="sp-split"><div class="day-chips">'+q('all',C.splitAll)+q('each',C.splitEach)+'</div>'+
+    (on==='each'?'<div class="sp-note-who">'+esc(C.splitMore(n))+'</div>':'')+'</div>';
+}
+function spSplit(how){
+  var b=SP.open;if(!b||b.busy)return;b.err='';
+  if(how==='all'){
+    SP.more.forEach(function(x){SP.queue.forEach(function(j){if(j.batchId===x.batchId)j.batchId=b.batchId;});});
+    SP.more=[];b.split='all';
+  }else{
+    var L=_spLive(b.batchId).slice(1).map(function(j){j.batchId=_spBatchId();return {batchId:j.batchId};});
+    SP.more=L.concat(SP.more);b.split='';
+  }
+  render();
+}
+// The next file's card once this one is sent or cancelled.
+function _spNextFile(b){
+  while(!SP.open&&SP.more.length){
+    var x=SP.more.shift();if(!_spLive(x.batchId).length)continue;
+    SP.open={batchId:x.batchId,who:[],group:false,place:b.place,eventId:b.eventId,tag:b.tag,other:b.other,otherText:b.otherText,note:'',busy:false,err:'',
+      title:'',day:b.day,dayAuto:b.dayAuto,composer:''};
+    _spAuto(SP.open);
+  }
 }
 function _spBatch(id){return SP.open&&SP.open.batchId===id?SP.open:null;}
 function spRun(){
@@ -5753,7 +5769,7 @@ function spCancel(id){
 function _spCloseEmpty(){
   var b=SP.open;if(!b)return;
   var any=SP.queue.some(function(j){return j.batchId===b.batchId;})||_spMine().some(function(m){return m.batchId===b.batchId;});
-  if(!any)SP.open=null;
+  if(!any){SP.open=null;_spNextFile(b);}
 }
 function spDelete(id){
   if(SP.delBusy)return;
@@ -5820,16 +5836,29 @@ function _spRecitalSongs(b){
   });
   return out;
 }
-function _spSongOf(b,t){var k=_spClean(t).toLowerCase();return _spRecitalSongs(b).filter(function(x){return String(x.title).toLowerCase()===k;})[0]||null;}
-function spSong(t){var b=_spCard();if(!b)return;b.title=String(t||'');b.titleAuto=false;b.err='';var s=_spSongOf(b,t);if(s){b.composer=s.composer||'';b.composerAuto=false;}render();}   // [1.1098] its composer too
-function spComposer(v){var b=_spCard();if(!b)return;b.composer=String(v||'');b.composerAuto=false;}
+function spComposer(v){var b=_spCard();if(!b)return;b.composer=String(v||'');}
 function spOther(v){var b=_spCard();if(b)b.otherText=String(v||'');}   // [1.1147] typed into: kept, the caret stays put
 function spNote(v){var b=_spCard();if(b)b.note=String(v||'');}
 // [1.1084] Typed into: kept, and the Saved as line follows without drawing the page again (the caret stays put).
-function spTitle(v){var b=_spCard();if(!b)return;b.title=String(v||'');b.titleAuto=false;var el=document.getElementById('sp-saved');if(el)el.innerHTML=_spSavedHtml(b);
-  // [1.1098] a title typed that is one of the child's listed songs brings its composer, until the teacher types one
-  var s=_spNeeds(b).composer&&(b.composerAuto||!_spClean(b.composer))?_spSongOf(b,v):null,c=document.getElementById('sp-composer');
-  if(s&&s.composer){b.composer=s.composer;b.composerAuto=true;if(c)c.value=s.composer;}}
+function spTitle(v){var b=_spCard();if(!b)return;b.title=String(v||'');var el=document.getElementById('sp-saved');if(el)el.innerHTML=_spSavedHtml(b);
+  el=document.getElementById('sp-title-w');if(el)el.innerHTML=_spTitleWarn(b);}
+// [1.1186] — a title holding a student's name or a date, said beside it with the title alone offered; never a refusal, and
+// nothing is changed until the teacher clicks it. The admin page's batch list reads a title the same way (a check holds both).
+function _socTitleOnly(title,names,all){
+  var word=function(v){return String(v||'').toLowerCase().split(/[^0-9a-z\u00C0-\u024F]+/).filter(function(w){return w.length>1;});},known={};
+  (names||[]).forEach(function(n){word(n).forEach(function(w){known[w]=1;});});
+  var t=String(title||'').replace(/\s+/g,' ').trim(),bare=t.replace(/\b(19|20)\d{2}[-_.\/]\d{1,2}[-_.\/]\d{1,2}\b|\b\d{1,2}[-_.\/]\d{1,2}[-_.\/](?:19|20)?\d{2}\b/g,' ');
+  var parts=bare.split(/\s+[-\u2013\u2014]+\s+|\s+[-\u2013\u2014]+$|^[-\u2013\u2014]+\s+/).map(function(x){return x.replace(/\s+/g,' ').trim();}).filter(Boolean);
+  var full={};(all||[]).forEach(function(n){var w=word(n);if(w.length>1)full[w.join(' ')]=1;});
+  var isName=function(x){var W=word(x).filter(function(w){return w!=='and';});return W.length>0&&(!!full[W.join(' ')]||W.every(function(w){return known[w];})||(parts.length>1&&W.length<6&&W.some(function(w){return known[w];})));};
+  var keep=parts.filter(function(x){return !isName(x);}),hit=bare!==t||keep.length<parts.length;
+  return {has:hit,title:hit?keep.join(' - '):t,who:parts.filter(isName)};
+}
+function _spTitleWarn(b){
+  var T=_socTitleOnly(b.title,b.group?[]:b.who.map(_spStuName),((SP.data&&SP.data.students)||[]).map(function(s){return s.name;}))   /* any student's full name counts, picked or not */;
+  return T.has?'<span class="sp-err">'+esc(SP_COPY.titleHas)+'</span>'+(T.title?' <button type="button" class="btn btn-s" onclick="spTitleUse('+jsq(T.title)+')">'+esc(SP_COPY.titleUse(T.title))+'</button>':''):'';
+}
+function spTitleUse(t){var b=_spCard();if(!b)return;b.title=String(t||'');render();}
 function spDay(v){var b=_spCard();if(!b)return;b.day=String(v||'');b.dayAuto=false;b.err='';render();}
 // [1.1084] — Send saves the card first, then lets each file's last piece go, so every file lands already named and
 // described; until then Drive has made nothing. Save, on a submission already sent, renames its files in Drive.
@@ -5846,10 +5875,11 @@ function spSave(over){
     if(b.group||!b.who.length)err=C.recitalWho;
     else if(!_spCardRec(b)&&!_spIsRecEvent(b.eventId)&&_spRecs().length>1)err=C.recitalPick;
   }
+  if(_spAsksSplit(b)&&!_spSplitOf(b))err=C.splitPick;   // [1.1186]
   if(err){b.err=err;render();return;}
   if(SP.open===b)SP.queue=SP.queue.filter(function(j){return !(j.batchId===b.batchId&&j.dead);});   // refused on the phone: never on its way
   var jobs=SP.queue.filter(function(j){return j.batchId===b.batchId;}),mineB=_spMine().filter(function(m){return m.batchId===b.batchId;});
-  if(!jobs.length&&!mineB.length){if(SP.open===b)SP.open=null;render();return;}
+  if(!jobs.length&&!mineB.length){if(SP.open===b){SP.open=null;_spNextFile(b);}render();return;}
   b.busy=true;b.err='';b.title=title;render();
   // [1.1045] files: how many the submission has, those still on their way too, so the office's email waits for the last
   api({action:'teacherSocialDetails',data:{teacherToken:TOKEN,batchId:b.batchId,studentIds:b.who.slice(),group:b.group,kinds:kinds,
@@ -5862,9 +5892,10 @@ function spSave(over){
     SP.queue.forEach(function(j){if(j.batchId===b.batchId&&!j.uploadId)j.at={place:b.place,eventId:b.eventId};});
     if(SP.queue.some(function(j){return j.batchId===b.batchId;}))
       SP.sent[b.batchId]={who:b.who.slice(),group:b.group,place:b.place,eventId:b.eventId,tag:tag,other:T.other,note:b.note,title:title,day:day,composer:composer};
-    if(SP.edit===b)SP.edit=null;else SP.open=null;
+    if(SP.edit===b)SP.edit=null;else{SP.open=null;_spNextFile(b);}
     _spRelease(b.batchId);
     _spReopen();render();
+    var nx=SP.open&&typeof document!=='undefined'&&document.getElementById('sp-new');if(nx&&nx.scrollIntoView)nx.scrollIntoView({block:'start'});   // the next file's card, from its top
   });
 }
 // [1.1098] Save as new: the question goes and the title is ready to be changed; Cancel: the question goes, nothing saved.
@@ -5879,7 +5910,7 @@ function spDiscard(){
     j.state='cancel';if(j.xhr){try{j.xhr.abort();}catch(e){}j.xhr=null;}
   });
   SP.queue=SP.queue.filter(function(j){return j.batchId!==b.batchId;});
-  SP.open=null;render();spRun();
+  SP.open=null;_spNextFile(b);render();spRun();
 }
 // [1.1045] — files sent without their details (by the build before [1.1084], which sent each file the moment it was picked):
 // the card opens again at the top, the newest first, until the details and the note are in. Files added while it is open
@@ -5890,7 +5921,7 @@ function _spReopen(){
   var m=_spMine().filter(function(x){return !x.detailsAt&&!busy[x.batchId];}).sort(function(a,b){return b.uploadedAt-a.uploadedAt;})[0];
   if(m){
     SP.open={batchId:m.batchId,who:[],group:false,place:m.place,eventId:m.place==='event'?m.eventId:'',tag:'',other:false,otherText:'',note:'',
-      title:'',titleAuto:true,day:'',dayAuto:true,busy:false,err:'',unfin:true,composer:'',composerAuto:true};
+      title:'',day:'',dayAuto:true,busy:false,err:'',unfin:true,composer:''};
     _spAuto(SP.open);
   }
 }
@@ -5899,11 +5930,11 @@ function spEdit(batchId){
   if(!m&&!s)return;
   SP.delAsk='';
   if(m&&(m.detailsAt||!s))SP.edit={batchId:batchId,who:m.studentIds.slice(),group:!!m.detailsAt&&!m.studentIds.length,place:m.place,eventId:m.eventId,
-    tag:m.tag,note:String(m.note||''),title:m.title||(m.tag&&m.tag===(SP.data&&SP.data.momentTag)?'':_spNameTitle(m.fileName)),titleAuto:false,   // [1.1147] a Lesson moment's name is no title
+    tag:m.tag,note:String(m.note||''),title:m.title||'',   // [1.1186] never the file's name
     day:m.takenOn||_spNameDay(m.fileName)||(m.uploadedAt?_spYmd(new Date(m.uploadedAt)):''),dayAuto:false,busy:false,err:'',
-    composer:String(m.composer||''),composerAuto:false};   // [1.1098]
+    composer:String(m.composer||'')};   // [1.1098]
   else SP.edit={batchId:batchId,who:s.who.slice(),group:s.group,place:s.place,eventId:s.eventId,tag:s.tag,note:s.note,
-    title:s.title,titleAuto:false,day:s.day||_spYmd(new Date()),dayAuto:false,busy:false,err:'',composer:s.composer||'',composerAuto:false};
+    title:s.title,day:s.day||_spYmd(new Date()),dayAuto:false,busy:false,err:'',composer:s.composer||''};
   // [1.1147] a type no longer on admin's list (renamed or deleted since), or the teacher's own: Other, with its words in the box
   var E=SP.edit;E.other=false;E.otherText='';
   if(E.tag&&_spTypes(E).indexOf(E.tag)<0){E.other=true;E.otherText=E.tag;E.tag='';}
@@ -5913,6 +5944,7 @@ function _spCardHtml(b){
   var C=SP_COPY,S=(SP.data&&SP.data.students)||[],today=_spYmd(new Date()),now=b.day===today?_spNowStudent():'',h='';
   var chip=function(on,click,label,sub){return '<button type="button" class="day-chip'+(on?' on':'')+'" onclick="'+click+'">'+esc(label)+(sub?' <b>'+esc(sub)+'</b>':'')+'</button>';};
   var need=_spNeeds(b);
+  h+=_spSplitHtml(b);   // [1.1186]
   // [1.1147] — AC, 19 December 2026, top to bottom: What are you uploading? (admin's list, then Other, which opens a box for the
   // teacher's own label), the students, the Performance Title, Composer Name and Performance Date, then the note; a Lesson
   // moment asks only for the students and the note. From stays where it was, after the files' names.
@@ -5940,14 +5972,10 @@ function _spCardHtml(b){
   // [1.1147] Performance Title, then Composer Name and Performance Date side by side; none of them for a Lesson moment.
   if(need.title){
     h+='<div class="day-sec"><label class="sp-fld"><span class="day-lbl">'+esc(C.title)+'</span>'+
-      '<input type="text" id="sp-title" class="sp-in" maxlength="120" autocomplete="off" placeholder="'+esc(C.titlePh)+'" value="'+esc(b.title)+'" oninput="spTitle(this.value)"></label>';
-    // [1.1097] a recital video: the child's songs on the list, one tap to choose; a new one typed in the title is added to it
+      '<input type="text" id="sp-title" class="sp-in" maxlength="120" autocomplete="off" placeholder="'+esc(C.titlePh)+'" value="'+esc(b.title)+'" oninput="spTitle(this.value)"></label><div class="sp-note-who">'+esc(C.titleHelp)+'</div><div id="sp-title-w">'+_spTitleWarn(b)+'</div>';
+    // [1.1097] a recital video: the child's songs on the list, to type from ([1.1186]: they were buttons); a new one typed is added to it
     var songs=need.recital?_spRecitalSongs(b):[];
-    if(songs.length){
-      var cur=_spClean(b.title).toLowerCase();
-      h+='<div class="sp-songs"><span class="sp-songs-l">'+esc(C.recital.onList)+'</span>'+songs.map(function(x){
-        return chip(String(x.title).toLowerCase()===cur,'spSong('+jsq(x.title)+')',x.title);}).join('')+'</div>';
-    }
+    if(songs.length)h+='<div class="sp-songs"><span class="sp-songs-l">'+esc(C.recital.onList)+' '+esc(songs.map(function(x){return x.title+(x.composer?' \u00b7 '+x.composer:'');}).join(', '))+'</span></div>';
     h+='</div>';
   }
   if(need.composer||need.date)h+='<div class="day-sec sp-td">'+
@@ -6226,7 +6254,7 @@ function rSocialPhotos(){
   // The open card: its files, then the details. [1.1084] Nothing of it is sent until Send.
   if(SP.open){
     var b=SP.open,mineB=_spMine().filter(function(m){return m.batchId===b.batchId;});
-    h+='<div class="card sp-sub sp-new">'+(b.unfin?'<p class="sp-unfin">'+_guideText(C.unfinished)+'</p>':'<div class="sp-sub-hd"><span>'+esc(C.newSub)+'</span></div>')+   // [1.1045]
+    h+='<div class="card sp-sub sp-new" id="sp-new">'+(b.unfin?'<p class="sp-unfin">'+_guideText(C.unfinished)+'</p>':'<div class="sp-sub-hd"><span>'+esc(C.newSub)+'</span></div><div class="sp-note-who">'+esc(C.noRename)+'</div>')+   // [1.1045]
       _spRows(SP.queue.filter(function(j){return j.batchId===b.batchId;}),true)+_spRowsMine(mineB)+_spCardHtml(b)+'</div>';
   }
   h+=_spRecitalHtml();   // [1.1097]
@@ -18207,7 +18235,7 @@ function _ttplLeaveEditor(){
 // What the server wrote, into the one list. The row being edited stays as typed, where it is.
 function _tplsFromServer(rows){
   // [1.824] — a template whose delete is still to go stays off; the delete question stays on its own template.
-  rows=(rows||[]).filter(function(t){ return !_tplGoing[String(t.templateId||'')]; });
+  rows=_msgTplNames(rows).filter(function(t){ return !_tplGoing[String(t.templateId||'')]; });
   var asked=(TSET.tpls||[])[TSET.tplDel], askedId=asked?String(asked.templateId||''):'';
   SAVED_TPLS=rows.slice(); _savedTplsLoaded=true; _savedTplsInFlight=false;
   var i=TSET.tplEdit, cur=(TSET.tpls||[])[i];
@@ -18290,7 +18318,7 @@ function loadSavedTpls(){
   function fin(e){ if(tok!==TOKEN) return; if(e) lost=true; if(++done===2){ _savedTplsInFlight=false; _savedTplsLoaded=!lost; if(!lost) _savedTplsHad=true; render(); } }
   api({action:'getTeacherTemplates', data:{teacherToken:TOKEN}}, function(e,r){
     if(tok!==TOKEN) return;   // [1.954] — signed out while it came
-    SAVED_TPLS=(!e&&r&&r.ok&&r.templates)||[];
+    SAVED_TPLS=_msgTplNames((!e&&r&&r.ok&&r.templates)||[]);
     if(!e&&r&&r.ok&&r.templates&&!TSET.tplsAt&&TSET.tplEdit<0) _tplsFromServer(r.templates);   // [1.823] — and the Library's, if it has none yet
     fin(e);
   });
@@ -18298,7 +18326,7 @@ function loadSavedTpls(){
     if(tok!==TOKEN) return;   // [1.954]
     // Only the ones AC marked for teachers ever reach here — the filter is on
     // the server, so an admin-only template is not in this payload at all.
-    STUDIO_TPLS=(!e&&r&&r.ok&&r.templates)||[]; fin(e);
+    STUDIO_TPLS=_msgTplNames((!e&&r&&r.ok&&r.templates)||[]); fin(e);
   });
 }
 // [1.794] — one open thing under the row at a time: Templates closes Add file and Add link.
@@ -18453,18 +18481,23 @@ function _tplWorthSaving(id){
 // teacher is offered only two below: a template written by admin can carry any
 // of these, and a teacher using one must have it filled in rather than sent to
 // a family with [instrument] still in it.
-var TPL_TAGS = ['studentFirst','parentFirst','instrument','day','time','teacher'];
+// [1.1186] — AC, 24 December 2026: *"the merge tags here differ from merge tags in the comms area but they should be the same to avoid
+// problems"*. Messages' [parentFirst] is Comms' [parentsFirstNames] and its [teacher], a first name, is [teacherFirst]. The old
+// names still fill, and every template is shown by the new ones; saving it stores them.
+var TPL_TAGS = ['studentFirst','parentsFirstNames','instrument','day','time','teacherFirst'];
+function _msgTagNames(h){return String(h==null?'':h).split('[parentFirst]').join('[parentsFirstNames]').split('[teacher]').join('[teacherFirst]');}
+function _msgTplNames(L){return (L||[]).map(function(t){return t&&t.body?Object.assign({},t,{body:_msgTagNames(t.body)}):t;});}
 // ── [1.434] — the two a TEACHER is offered ───────────────────────────────
 //
 // AC, asked directly on 8 September 2026: student first name and parent first
 // name. Not instrument, day, time or teacher — those are facts a teacher
 // already knows and would be writing ABOUT, while the two names are what make
 // a message read as written for that family. Admin keeps all six.
-var TPL_TAGS_OFFERED = ['studentFirst','parentFirst'];
+var TPL_TAGS_OFFERED = ['studentFirst','parentsFirstNames'];
 // What a person sees on the pill. "[studentFirst]" is what goes IN the text,
 // and it is what the substitution matches, so it is shown as well — a teacher
 // who has seen the pill can then type it.
-var TPL_TAG_LABELS = {studentFirst:'Student first name', parentFirst:'Parent first name'};
+var TPL_TAG_LABELS = {studentFirst:'Student first name', parentsFirstNames:'Parents’ first names', teacherFirst:'Teacher first name'};
 function _tplFirstName(n){ return String(n||'').trim().split(/\s+/)[0]||''; }
 // What this conversation actually knows. A staff thread knows almost nothing,
 // and says so by resolving almost nothing.
@@ -18482,14 +18515,14 @@ function _tplFirstName(n){ return String(n||'').trim().split(/\s+/)[0]||''; }
 // deliberately left UNFILLED rather than guessed, and a single child needs no
 // choosing. Those are [1.351]'s and [1.454]'s rules and there is one of each.
 function _tplValuesFor(t, stuId){
-  var v={ teacher:_tplFirstName(TEACHER_NAME) };
+  var v={ teacherFirst:_tplFirstName(TEACHER_NAME) };
   if(!t) return v;
   // [1.794] — the parents ticked to receive it, as the assignment's greeting names them ("Hi Amy
   // and Ben"). It named the first parent on file whoever was ticked. With one ticked, that one;
   // with none ticked (no email to anyone), the first, as before.
   var _p1=_tplFirstName(t.parent1Name), _p2=_tplFirstName(t.parent2Name);
   var _picked=(t.parent1Name&&t.parent2Name)?[t.notifyP1!==false?_p1:'', t.notifyP2!==false?_p2:''].filter(Boolean):[];
-  v.parentFirst=_picked.length?_picked.join(' and '):_p1;
+  v.parentsFirstNames=_picked.length?_picked.join(' and '):_p1;
   var st=null;
   (t.students||[]).forEach(function(x){ if(x.studentId===stuId) st=x; });
   // No child chosen and more than one on the family: nothing is filled in
@@ -18512,14 +18545,14 @@ function _tplValues(){
   // parents ticked to receive it.
   if(HOME_TAB==='students' && MS.asg && MS.card && document.getElementById(MST_CID)){
     var s=_mstStu(MS.cardStu);
-    return { teacher:_tplFirstName(TEACHER_NAME), parentFirst:mstPicked(s,MS.asg.to).map(_tplFirstName).join(' and '),
+    return { teacherFirst:_tplFirstName(TEACHER_NAME), parentsFirstNames:mstPicked(s,MS.asg.to).map(_tplFirstName).join(' and '),
       studentFirst:_tplFirstName(s.studentName), instrument:String(s.instrument||''), day:String(s.day||''), time:String(s.time||'') };
   }
   var t=(_openKind()==='family') ? ACTIVE_THREAD : null;   // [1.782]
   return _tplValuesFor(t, t?_threadStudentId(t):'');
 }
 function _tplMergeWith(html, v){
-  return String(html||'').replace(/\[([A-Za-z]+)\]/g, function(whole, tag){
+  return _msgTagNames(html).replace(/\[([A-Za-z]+)\]/g, function(whole, tag){
     if(TPL_TAGS.indexOf(tag)===-1) return whole;
     var val=v[tag];
     return (val===undefined || val==='') ? whole : esc(val);
@@ -18542,7 +18575,7 @@ function _tplMerge(html){
 // directly above the composer.
 function _tplUnfilledTags(html){
   var out=[], seen={};
-  String(html||'').replace(/\[([A-Za-z]+)\]/g, function(whole, tag){
+  _msgTagNames(html).replace(/\[([A-Za-z]+)\]/g, function(whole, tag){
     if(TPL_TAGS.indexOf(tag)>-1 && !seen[tag]){ seen[tag]=1; out.push(tag); }
     return whole;
   });
@@ -18640,6 +18673,7 @@ function tplUse(id, templateId){
 function _tplUnmerge(html, sourceBody){
   var v=_tplValues(), out=String(html||'');
   var all=(sourceBody===null || sourceBody===undefined || sourceBody==='');
+  sourceBody=_msgTagNames(sourceBody);   // [1.1186]
   TPL_TAGS.forEach(function(tag){
     // Only if the template it came from actually used this tag.
     if(!all && String(sourceBody).indexOf('['+tag+']')===-1) return;

@@ -2450,6 +2450,7 @@ select.cmp-lsel{font:inherit;font-size:13.5px;font-weight:700;padding:6px 8px;bo
 .sp-unfin{margin:0 0 .6rem;font-size:14px;color:var(--red)}
 .sp-note{resize:vertical;width:100%;margin-top:.5rem;font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--border2);border-radius:var(--r);box-sizing:border-box}
 .sp-note-who{font-size:12.5px;color:var(--text3);margin-top:3px}   /* [1.1167] who reads the note */
+.sp-note-see{background:var(--bbg);color:var(--bt);border:1px solid var(--blue);border-radius:var(--r);padding:8px 12px;font-size:14px;font-weight:700;margin:.4rem 0}   /* [1.1190] the same line, made easy to see */
 .sp-save{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:.9rem}.sp-save .btn{width:auto}
 .sp-taken .btn{width:auto}.sp-rl-stu .sp-taken{padding:4px 0 0 26px}.sp-rl-stu .sp-taken .sp-err{display:inline;padding:0}   /* [1.1098] the same-title question */
 .sp-sf{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 .5rem}.sp-sf .sp-in{flex:1 1 140px;min-width:0;width:auto}.sp-sf #sp-sf-q{flex:1 1 100%}   /* [1.1098] Sent's search */
@@ -2468,7 +2469,6 @@ select.cmp-lsel{font:inherit;font-size:13.5px;font-weight:700;padding:6px 8px;bo
 .sp-line .sp-subnote{margin:.2rem 0 0}.sp-line .sp-ask{margin-top:.4rem}
 /* [1.1097] the time a submission was sent, the formats taken, the recital's songs on the card, and the virtual recital's list */
 .sp-when{font-size:12.5px;color:var(--text4);margin-top:.2rem}
-.sp-songs{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:.5rem}.sp-songs-l{font-size:12.5px;color:var(--text4)}
 .sp-rl-hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:14px;font-weight:600}
 .sp-rl-n{font-size:12.5px;font-weight:400;color:var(--text3)}
 .sp-rl-stu{padding:10px 0;border-top:1px solid var(--border2)}
@@ -4894,10 +4894,11 @@ var GUIDE_COPY={
         'Nothing is uploaded until you click {{Send}}. Then keep this page open until each file is listed under {{Sent}}. Click {{Cancel}} to send nothing.',
         'If a file says it was already sent, click {{Remove}} unless you mean to send it again.',
         'If what you are uploading is not listed, choose {{Other}} and describe it in the box.',
-        'Choose {{Add at least one student}} to select a student. Students with a lesson on the {{Lesson Date}} are listed first, then all your students. A selected student whose lesson is on now is marked {{Lesson now}}.',
+        'Choose {{Add at least one student}} to select a student. Students with a lesson on the {{Lesson Date}} are listed first, then all your students.',
+        'Under {{Recent songs}}, click a song to fill in its title, and its composer if it was saved with that student’s song. To add another song, type its title and composer.',   // [1.1190] PLACEHOLDER
         'Choose {{No child}} for files that are not of one particular child, like a band performance or a tutorial.',
         'Each file is saved under the students’ names, the title and the date, as shown under {{Saved as:}}; a {{Lesson moment}} under your name and the students’ names. You don’t need to rename your files. Enter only the song title in {{Title}}: quotation marks are left out.',
-        'The {{Lesson Date}} starts at today, or at the event’s date when you choose an event under {{From}}. Change it if it was on another day.',   // [1.1170] AC's label; "if it was" a PLACEHOLDER (was "if the performance was")
+        'The {{Lesson Date}} starts at the student’s most recent lesson, or at the event’s date when you choose an event under {{From}}. You can change it to any date.',   // [1.1170] AC's label; "if it was" a PLACEHOLDER (was "if the performance was")
         'The note is required. This note may be seen by parents.',   // [1.1170] AC's words (21 December 2026), after [1.1167]'s
         'When admin has opened an event to teachers, choose it or {{Lesson}} under {{From}}.',   // [1.1098] PLACEHOLDER: admin's tick, not the date
         'Your last choices are kept for the rest of the day.'
@@ -4907,7 +4908,7 @@ var GUIDE_COPY={
       // [1.1098] — and a title already on the list asked about: Overwrite, Save as new, Cancel (AC, 13 December 2026)
       {n:'Add a song', k:'virtual recital list songs song titles composer edit correct opt out untick december march performance video checklist program same title already overwrite save as new duplicate',
        q:'When admin opens a virtual recital, its list is on this tab under the recital’s name: every one of your students, with the date its videos are due. Untick a student who is not taking part. Add each student’s songs with their composers under {{Add a song}}, or send the video with its title and composer and the song is added for you.', m:[
-        'Send each song as its own video, choosing {{Virtual Recital Performance}} under {{What are you uploading?}}. Choose its title from the student’s songs, or type a new title and composer.',   // [1.1147] PLACEHOLDER: it read "with the category"
+        'Send each song as its own video, choosing {{Virtual Recital Performance}} under {{What are you uploading?}}. Click its title under {{Recent songs}}, or type a new title and composer.',   // [1.1147] PLACEHOLDER: it read "with the category"
         'Click {{Edit}} beside a song to correct its title or composer. Its video is corrected with it.',
         'Each song says who sent its video and when, or {{No video yet}}.',
         'If the student already has a song with that title, click {{Overwrite}} to replace it, {{Save as new}} to give this one another title, or {{Cancel}}. No video is deleted.'
@@ -5206,7 +5207,7 @@ var TT={showArch:false,asked:false,loading:false,data:null,guideOpen:false,ans:{
 // carries who is in it and what it is ("the admin will need context also, so there needs to be a way to link it to a
 // student and include context info"), as quickly as it can be done ("make it as useful as possible, and as quick and easy
 // as possible for teachers"). So: three buttons and nothing to fill first; the files start sending at once; one small card
-// asks Who (the student whose lesson is on now already picked), Where (a lesson, or an event open now) and What (one tap,
+// asks Who (the teacher selects them, [1.1189]), Where (a lesson, or an event open now) and What (one tap,
 // and a note), remembered for the rest of the day; files from a lesson as well as an event.
 // ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 // [1.1029] AC, 17 November 2026: "rewrite the photos tab for teachers". Every line below is written for a teacher, in the
@@ -5237,7 +5238,7 @@ var SP_COPY={   // teacher-facing — [1.1029], written for AC's read; [1.1084] 
   // band performance or a tutorial" (it read No student, his word of 25 November).
   // [1.1147] AC, 19 December 2026: *"Change button to "Add at least one student", place that button first. Get rid of the no child
   // button and put that as the 1st option in the student dropdown list."*
-  who:'Students',group:'No child',lessonNow:'Lesson now',addWho:'Add at least one student',unpick:'Remove',
+  who:'Students',group:'No child',addWho:'Add at least one student',unpick:'Remove',
   onDay:function(day){return 'Lessons on '+day;},allMine:'All your students',
   // [1.1147] AC's labels: *"Performance Title"*, *"Composer Name"*, *"Performance Date"* (they read Title, Composer and Date)
   // [1.1170] AC, 21 December 2026: *"It should say "Lesson Date" not performance date. It should day "Title" instead of "Performance Title""*
@@ -5247,6 +5248,7 @@ var SP_COPY={   // teacher-facing — [1.1029], written for AC's read; [1.1084] 
   titleHas:'This looks like it includes a student’s name or a date.',titleUse:function(t){return 'Use "'+t+'"';},   // [1.1084] AC: "[song or exercise title] [lesson date]"
   splitAll:'Submit all files together?',splitEach:'Submit each file separately?',   // AC's words
   splitMore:function(n){return n===0?'Last file.':n===1?'1 more file after this one.':n+' more files after this one.';},splitPick:'Select how to submit these files.',
+  songs:'Recent songs',   // [1.1190] the label AC was shown, 24 December 2026
   composer:'Composer Name',composerPh:'Composer',noComposer:'Add the composer.',   // [1.1098] AC: "song title and composer" (noComposer: the server's words)
   recitalPick:'Select the virtual recital.',   // [1.1098] the server's words, with more than one virtual recital open
   // [1.1147] AC: *"Upload type: "What are you uploading?" - teacher sees dropdown with the options the admin sets"*, *"with an "other"
@@ -5281,7 +5283,7 @@ var SP_COPY={   // teacher-facing — [1.1029], written for AC's read; [1.1084] 
     songPh:'Song title',composerPh:'Composer',add:'Add a song',del:function(t){return 'Remove '+t;},
     edit:'Edit',save:'Save',cancel:'Cancel',noTitle:'Add a title.',
     sent:function(by,w){return 'Sent by '+(by||'a teacher')+' on '+w;},none:'No video yet',noSongs:'No songs listed',
-    onList:'Songs on the recital list:',failed:'Not saved. Try again.'},
+    failed:'Not saved. Try again.'},
   recitalWho:'Select the student in this video.',
   offline:'Not sent. Check your connection and try again.',readFailed:'This file could not be read from your device.',
   kind:{photo:'Photo',video:'Video',audio:'Audio'},
@@ -5413,11 +5415,6 @@ function _spOnDay(ymd){
     return t==null?null:{s:s,start:t,end:t+(Number(s.minutes)||30)};
   }).filter(Boolean).sort(function(a,b){return a.start-b.start;});
 }
-function _spToday(now){return _spOnDay(_spYmd(now||new Date()));}
-function _spNowStudent(now){
-  var d=now||new Date(),m=d.getHours()*60+d.getMinutes(),on=_spToday(d).filter(function(x){return m>=x.start-10&&m<=x.end+15;});
-  return on.length?on[on.length-1].s.studentId:'';   // two overlapping: the one that started last
-}
 var SP_LAST_KEY='kl_social_last';
 function _spLast(){try{var v=JSON.parse(localStorage.getItem(SP_LAST_KEY)||'null');return v&&v.day===_spYmd(new Date())?v:null;}catch(e){return null;}}
 function _spKeepLast(b){try{localStorage.setItem(SP_LAST_KEY,JSON.stringify({day:_spYmd(new Date()),place:b.place,eventId:b.eventId,tag:b.tag}));}catch(e){}}
@@ -5495,7 +5492,52 @@ function _spAuto(b){
   // from the recital's list; both now start empty on every card.
   // [1.1147] AC: *"Performance Date: defaults to today's date"*, where it was the file's own date (a photo from 2018 started at
   // 2018); an event chosen under From still gives the event's own date, as before, until the teacher changes it
-  if(b.dayAuto){var ev=b.place==='event'?((SP.data&&SP.data.events)||[]).filter(function(e){return e.eventId===b.eventId;})[0]:null;b.day=(ev&&ev.date)||_spYmd(new Date());}
+  // [1.1190] AC, 24 December 2026: from a lesson it starts at the last lesson of the students picked, today only when they have had
+  // none (*"should not be constrained to the student's regular schedule, and should be freely updatable by the teacher to any date"*:
+  // once the teacher changes it, nothing here does).
+  if(b.dayAuto){var ev=b.place==='event'?((SP.data&&SP.data.events)||[]).filter(function(e){return e.eventId===b.eventId;})[0]:null;b.day=(ev&&ev.date)||_spLastLesson(b.who)||_spYmd(new Date());}
+}
+// [1.1190] — the latest lesson that has begun, of the students given: a lesson later today is not the one a video is from.
+function _spLastLesson(who){
+  var L=(SP.data&&SP.data.lessons)||{},d=new Date(),today=_spYmd(d),m=d.getHours()*60+d.getMinutes(),best='';
+  (who||[]).forEach(function(id){(L[id]||[]).forEach(function(x){
+    var t=_spMin(x.t);if(x.d>today||(x.d===today&&t!=null&&t>m))return;
+    if(x.d>best)best=x.d;
+  });});
+  return best;
+}
+// [1.1190] — Recent songs: the picked students' own, the ones they share first; a recital video's are led by its list. A title
+// saved with the student's name in it (they were filled from file names before [1.1186]) is offered without it.
+var SP_SONGS_MAX=8;
+function _spSongs(b){
+  if(b.group||!b.who.length)return [];
+  var D=(SP.data&&SP.data.songs)||{},all=((SP.data&&SP.data.students)||[]).map(function(s){return s.name;}),names=b.who.map(_spStuName),by={},out=[],named={};
+  var add=function(id,t,c,e){
+    t=_socTitleOnly(t,names,all).title;if(!t)return;
+    var k=t.toLowerCase()+'|'+String(c||'').toLowerCase(),x=by[k];
+    if(!x){x=by[k]={t:t,c:c||'',ids:{},e:'',i:out.length};out.push(x);}
+    x.ids[id]=1;if(e)x.e=e;if(c)named[t.toLowerCase()]=1;
+  };
+  var R=_spNeeds(b).recital?_spCardRec(b):null;
+  if(R)b.who.forEach(function(id){var st=(R.students||[]).filter(function(x){return x.studentId===id;})[0];if(st&&!st.out)st.songs.forEach(function(x){add(id,x.title,x.composer,R.eventId);});});
+  b.who.forEach(function(id){(D[id]||[]).forEach(function(x){add(id,x.t,x.c,'');});});
+  var n=function(x){return Object.keys(x.ids).length;};
+  return out.filter(function(x){return x.c||!named[x.t.toLowerCase()];})
+    .sort(function(x,y){return (y.e?1:0)-(x.e?1:0)||n(y)-n(x)||x.i-y.i;}).slice(0,SP_SONGS_MAX);
+}
+function _spSongsHtml(b){
+  var L=_spSongs(b);if(!L.length)return '';
+  var on=function(x){return x.t===String(b.title||'').trim()&&(!x.c||x.c===String(b.composer||'').trim());};
+  return '<div class="day-sec" id="sp-recent"><div class="day-lbl">'+esc(SP_COPY.songs)+'</div><div class="day-chips">'+
+    L.map(function(x){return '<button type="button" class="day-chip'+(on(x)?' on':'')+'" onclick="spSong('+jsq(x.t)+','+jsq(x.c)+')">'+esc(x.t+(x.c?' \u00b7 '+x.c:''))+'</button>';}).join('')+'</div></div>';
+}
+// Clicked: its title, and the composer saved with it. A song with none saved leaves what the teacher typed, but not the composer
+// another song brought.
+function spSong(t,c){
+  var b=_spCard();if(!b)return;b.err='';b.title=String(t||'');
+  if(c){b.composer=String(c);b.songComposer=b.composer;}
+  else if(b.songComposer&&b.composer===b.songComposer){b.composer='';b.songComposer='';}
+  render();
 }
 function _spDayShow(ymd){return _spDate(ymd)?fmtDay(ymd):'';}   // [1.1009] the page's one way of writing a day: "Tue Nov 25"
 // [1.1097] — the kinds of file on a card.
@@ -5828,15 +5870,6 @@ function spWhat(tag){
   _spAuto(b);render();
   if(b.other){var el=document.getElementById('sp-other');if(el&&el.focus){try{el.focus();}catch(e){}}}   // [1.1147] Other: straight into its box
 }
-// [1.1097] — the card's songs on the recital list: each picked child's, in order, once each.
-function _spRecitalSongs(b){
-  var R=_spCardRec(b),out=[],seen={};if(!R||b.group)return out;
-  b.who.forEach(function(id){
-    var st=(R.students||[]).filter(function(x){return x.studentId===id;})[0];
-    if(st&&!st.out)st.songs.forEach(function(x){var k=String(x.title).toLowerCase();if(!seen[k]){seen[k]=1;out.push(x);}});
-  });
-  return out;
-}
 function spComposer(v){var b=_spCard();if(!b)return;b.composer=String(v||'');}
 function spOther(v){var b=_spCard();if(b)b.otherText=String(v||'');}   // [1.1147] typed into: kept, the caret stays put
 function spNote(v){var b=_spCard();if(b)b.note=String(v||'');}
@@ -5942,7 +5975,7 @@ function spEdit(batchId){
   render();
 }
 function _spCardHtml(b){
-  var C=SP_COPY,S=(SP.data&&SP.data.students)||[],today=_spYmd(new Date()),now=b.day===today?_spNowStudent():'',h='';
+  var C=SP_COPY,S=(SP.data&&SP.data.students)||[],h='';
   var chip=function(on,click,label,sub){return '<button type="button" class="day-chip'+(on?' on':'')+'" onclick="'+click+'">'+esc(label)+(sub?' <b>'+esc(sub)+'</b>':'')+'</button>';};
   var need=_spNeeds(b);
   h+=_spSplitHtml(b);   // [1.1186]
@@ -5961,7 +5994,7 @@ function _spCardHtml(b){
   // students A to Z; No child chosen is a chip too.
   var picked={},whoChips=b.who.map(function(id){picked[id]=1;
     return '<button type="button" class="day-chip on" aria-label="'+esc(C.unpick+' '+(_spStuName(id)||''))+'" onclick="spWho('+jsq(id)+')">'+esc(_spStuName(id)||id)+
-      (id===now?' <b>'+esc(C.lessonNow)+'</b>':'')+'<span class="sp-x">×</span></button>';}).join('');
+      '<span class="sp-x">×</span></button>';}).join('');
   if(b.group)whoChips+='<button type="button" class="day-chip on" aria-label="'+esc(C.unpick+' '+C.group)+'" onclick="spWho(\'group\')">'+esc(C.group)+'<span class="sp-x">×</span></button>';
   var onDay=_spOnDay(b.day).filter(function(x){return !picked[x.s.studentId];}),rest=S.filter(function(s){return !picked[s.studentId];});
   var opt=function(s,t){return '<option value="'+esc(s.studentId)+'">'+esc(s.name+(t?' · '+t:''))+'</option>';};
@@ -5972,11 +6005,9 @@ function _spCardHtml(b){
   h+='<div class="day-sec"><div class="day-lbl">'+esc(C.who)+'</div><div class="day-chips">'+add+whoChips+'</div></div>';
   // [1.1147] Performance Title, then Composer Name and Performance Date side by side; none of them for a Lesson moment.
   if(need.title){
+    h+=_spSongsHtml(b);   // [1.1190]
     h+='<div class="day-sec"><label class="sp-fld"><span class="day-lbl">'+esc(C.title)+'</span>'+
       '<input type="text" id="sp-title" class="sp-in" maxlength="120" autocomplete="off" placeholder="'+esc(C.titlePh)+'" value="'+esc(b.title)+'" oninput="spTitle(this.value)"></label><div class="sp-note-who">'+esc(C.titleHelp)+'</div><div id="sp-title-w">'+_spTitleWarn(b)+'</div>';
-    // [1.1097] a recital video: the child's songs on the list, to type from ([1.1186]: they were buttons); a new one typed is added to it
-    var songs=need.recital?_spRecitalSongs(b):[];
-    if(songs.length)h+='<div class="sp-songs"><span class="sp-songs-l">'+esc(C.recital.onList)+' '+esc(songs.map(function(x){return x.title+(x.composer?' \u00b7 '+x.composer:'');}).join(', '))+'</span></div>';
     h+='</div>';
   }
   if(need.composer||need.date)h+='<div class="day-sec sp-td">'+
@@ -6000,8 +6031,8 @@ function _spCardHtml(b){
   else if(evs.length)h+='<div class="day-sec"><div class="day-lbl">'+esc(C.where)+'</div><div class="day-chips">'+chip(b.place==='lesson',"spWhere('lesson')",C.lesson)+
     evs.map(function(e){return chip(b.place==='event'&&b.eventId===e.eventId,"spWhere('event',"+jsq(e.eventId)+')',e.name);}).join('')+'</div></div>';
   // [1.1045] the note, required: its own label, as Students and From have
-  h+='<div class="day-sec"><div class="day-lbl">'+esc(C.note)+'</div><div class="sp-note-who">'+esc(C.noteWho)+'</div>'+   // [1.1167] who reads it
-    '<textarea class="sp-note" id="sp-note" rows="2" maxlength="500" placeholder="'+esc(C.notePh)+'" oninput="spNote(this.value)">'+esc(b.note)+'</textarea></div>';
+  h+='<div class="day-sec"><div class="day-lbl">'+esc(C.note)+'</div><div class="sp-note-see" id="sp-note-see">'+esc(C.noteWho)+'</div>'+   // [1.1167] who reads it; [1.1190] AC: *"Make sure the warning that the messages are visible to families is shown for the notes field"*
+    '<textarea class="sp-note" id="sp-note" aria-describedby="sp-note-see" rows="2" maxlength="500" placeholder="'+esc(C.notePh)+'" oninput="spNote(this.value)">'+esc(b.note)+'</textarea></div>';
   var isEdit=SP.edit===b,isNew=!isEdit&&!b.unfin;
   h+='<div class="sp-save"><button type="button" class="btn btn-p" onclick="spSave()"'+(b.busy?' disabled':'')+'>'+
       esc(b.busy?(isNew?C.sendBusy:C.saving):(isNew?C.send:C.save))+'</button>'+

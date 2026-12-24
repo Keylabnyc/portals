@@ -2438,6 +2438,8 @@ select.cmp-lsel{font:inherit;font-size:13.5px;font-weight:700;padding:6px 8px;bo
 .sp-meta{color:var(--text4);white-space:nowrap}.sp-row .btn,.sp-ask .btn,.sp-sub-hd .btn{width:auto;padding:6px 10px;font-size:12px}
 .sp-bar{flex:0 0 100%;height:6px;border-radius:3px;background:var(--border2);overflow:hidden}
 .sp-bar>span{display:block;height:100%;background:#1a4fc4}
+.ms-mat.up{flex-wrap:wrap}.ms-mat.up .ms-ml{flex:1 1 140px}   /* a long name keeps its width; the progress goes under it when there is no room */
+.ms-upkeep{font-size:12px;color:var(--text3);padding:0 0 3px}
 .sp-err{color:var(--red)}.sp-keep{font-size:13px;color:var(--text3);margin:.75rem 0 0}
 .sp-ask{flex:0 0 100%;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .sp-sub .day-sec{margin:.9rem 0 0}.sp-new{border-color:#1a4fc4}
@@ -2985,7 +2987,7 @@ function _ktToSignIn(){
   _ktClearSession(); TOKEN=''; TEACHER_ID=''; TEACHER_NAME='';
   API_KEEP={}; API_KEEP_AT={};
   // [1.823] — as signing out does: the next teacher on this page must not find these files or templates
-  _attClear(); ATT_OWNER='';
+  _attBigCancelAll(); _attClear(); ATT_OWNER='';
   TSET.tpls=null; TSET.tplsAt=0; TSET.tplEdit=-1; TSET.tplDel=-1; TSET.tplBackup=null; TSET._delUndo=null;
   SAVED_TPLS=[]; STUDIO_TPLS=[]; _savedTplsLoaded=false; _savedTplsInFlight=false;
   _libWorkClear();   // [1.824]
@@ -4621,7 +4623,7 @@ var GUIDE_COPY={
         // [1.897] — PLACEHOLDER sentence for AC to read.
         'The files and links in the lesson summary are listed under {{Materials}}, unticked. Tick the ones to send with the assignment, or click {{Select all}}.',
         'Use the formatting buttons, {{Templates}} and {{Add link}} as in a message. Fill in any template field in brackets, such as [studentFirst], before sending.',
-        'Click {{Add file}} under the assignment to add up to 10 files, 10 MB each. They are listed under {{Materials}}. The family is asked to share them with the student.',   // [1.905]
+        'Click {{Add file}} under the assignment to add up to 10 files, 1 GB each, videos included. They are listed under {{Materials}}. The family is asked to share them with the student.',   // [1.905]
         // [1.907] — PLACEHOLDER sentence for AC to read.
         'Tick {{Reply needed}} above the {{Send to}} button to keep the conversation open and list the assignment under {{Reply needed}} on the {{Students}} tab. Unticked, sending ends the conversation, unless the family has asked something you have not answered or a message in it is saved for review.',   // [1.960]
         'Each parent you tick receives an email with the assignment and its materials. Files open in the family portal, not as email attachments. The assignment also appears in the family\u2019s conversation on {{Messages}}. You do not need to send a separate message.',
@@ -4702,7 +4704,7 @@ var GUIDE_COPY={
         'Clear the flag when you are done. When you reply to a message, your message queue is cleared, but messages saved for review are not.'
       ]},
       {n:'Add file', k:'attachment attach upload photo picture image pdf document video size limit save keep library',
-       q:'Click {{Add file}} under the message box to attach up to 10 files, 10 MB each. They are listed under {{Attached files}}. You can also drag and drop or paste files into a message.', m:[   // [1.905] — under the box, beside Add link
+       q:'Click {{Add file}} under the message box to attach up to 10 files, 1 GB each, videos included. They are listed under {{Attached files}}. You can also drag and drop or paste files into a message.', m:[   // [1.905] — under the box, beside Add link
         // [1.898] [1.904] — PLACEHOLDER sentences for AC to read: one panel everywhere.
         'Click {{Add from your device}}, or tick a file in the list under it: your files and the {{Keylab Master Library}}\u2019s, each once. Click {{Accepted file types}} to see supported formats.',
         'Type in the search box, or click {{Tags}}, to find a file. Click a file\u2019s name to open it, tick it to add it, untick it to take it out, and click {{Done}} when finished. In a lesson summary or an assignment, the files used with the student come first.',
@@ -5299,7 +5301,72 @@ function loadSocialPhotos(){
 }
 // [1.1097] — files go up only after Send, so leaving the page while one is on its way stops it: the browser asks first.
 function _spGoing(){return SP.queue.some(function(j){return SP.go[j.batchId]&&(j.state==='wait'||j.state==='send');});}
-if(typeof window!=='undefined'&&window.addEventListener)window.addEventListener('beforeunload',function(e){if(!_spGoing())return;e.preventDefault();e.returnValue='';return '';});
+if(typeof window!=='undefined'&&window.addEventListener)window.addEventListener('beforeunload',function(e){if(!_spGoing()&&!_attBigGoing())return;e.preventDefault();e.returnValue='';return '';});
+// ── [1.1181] — a large file attached to a message, an assignment or the Library ────────────────────────────────────────
+// AC, 23 December 2026: *"yes, build the larger teacher videos with the 1 GB limit"*. A file over 10 MB goes up the way a
+// Social media file does — the same _spGo, _spDirect, _spAsk and _spPiece, 16 MB pieces straight to Drive with the server
+// recording the file at the end — under its own two actions and in its own line, one file at a time. Social's queue, its
+// card and its Sent list never see it.
+//   row  the thing on the screen the file belongs to: it carries up, the upload's number, while the file is on its way.
+//   h    what happens then: done(attachment), fail(reason).
+var ATTUP={q:[],cur:null,seq:0,away:[]};
+function _attBig(file,extra,row,h){
+  var j={id:++ATTUP.seq,att:true,act:'attachUploadPiece',file:file,name:file.name||'File',size:file.size,sent:0,state:'wait',err:'',uploadId:'',extra:extra||{},row:row,h:h};
+  ATTUP.q.push(j);row.up=j.id;_attBigRun();return j;
+}
+function _attBigRun(){
+  if(ATTUP.cur)return;
+  var j=ATTUP.q.filter(function(x){return x.state==='wait';})[0];if(!j)return;
+  ATTUP.cur=j;j.state='send';j.err='';
+  if(j.uploadId){if(j.drive&&SP.direct!==false)_spAsk(j,0);else _spPiece(j,j.sent,0);return;}
+  api({action:'attachUploadStart',data:Object.assign({fileName:j.name,mimeType:j.file.type||'',sizeBytes:j.size,teacherId:TEACHER_ID,teacherToken:TOKEN},j.extra)},function(e,r){
+    if(j.state!=='send'){if(r&&r.ok&&r.uploadId){j.uploadId=r.uploadId;_attBigTell(j);}return;}   // taken off while it was being opened
+    if(e||!r){_spFail(j,SP_COPY.offline);return;}
+    if(!r.ok){_spFail(j,r.error);return;}
+    j.uploadId=r.uploadId;j.piece=r.pieceBytes;j.sent=r.next||0;j.drive=r.driveUrl||'';j.dpiece=r.directBytes||0;j.dfrom=null;j.dwhy='';
+    _spGo(j);
+  });
+}
+function _attBigEnd(j){ATTUP.q=ATTUP.q.filter(function(x){return x!==j;});if(ATTUP.cur===j)ATTUP.cur=null;}
+function _attBigDone(j,a){
+  _attBigEnd(j);j.state='done';delete j.row.up;
+  if(a)j.h.done(a);else j.h.fail(SP_COPY.offline);
+  _attBigRun();
+}
+function _attBigFail(j,msg){
+  j.state='fail';j.err=String(msg||SP_COPY.offline).replace(/^Error:\s*/,'');if(ATTUP.cur===j)ATTUP.cur=null;
+  j.h.fail(j.err);_attBigRun();
+}
+// Try again: from where Drive has got to, or from the start when the upload has ended on the server's side.
+function _attBigAgain(j){if(j.state!=='fail'&&j.state!=='cancel')return;if(j.state==='cancel'){j.uploadId='';j.sent=0;j.drive='';}j.dfrom=null;j.dwhy='';j.dfail=0;j.state='wait';j.err='';if(ATTUP.q.indexOf(j)<0)ATTUP.q.push(j);j.row.up=j.id;_attBigRun();}
+function _attBigTell(j){if(j.uploadId)api({action:'attachUploadPiece',data:{teacherToken:TOKEN,uploadId:j.uploadId,cancel:true}},function(){});}
+// Taken off while it was going up: it stops at once, and the server lets go of what had arrived.
+function _attBigCancel(id){
+  var j=ATTUP.q.filter(function(x){return x.id===id;})[0];if(!j)return;
+  j.state='cancel';if(j.xhr){try{j.xhr.abort();}catch(e){}j.xhr=null;}
+  _attBigEnd(j);delete j.row.up;_attBigTell(j);_attBigRun();
+}
+function _attBigCancelAll(){ATTUP.away=[];ATTUP.q.slice().forEach(function(j){_attBigCancel(j.id);});}
+function _attBigGoing(){return ATTUP.q.some(function(j){return j.state==='wait'||j.state==='send';});}
+function _attBigPct(id){var j=ATTUP.q.filter(function(x){return x.id===id;})[0];return j&&j.size?Math.min(100,Math.floor(j.sent*100/j.size)):0;}
+// How far it has got, on its own row and without drawing the page again: a message is being typed beside it.
+function _attBigBar(j){
+  if(j.h.bar)j.h.bar(_attBigPct(j.id));
+  if(!document.querySelectorAll)return;
+  [].slice.call(document.querySelectorAll('[data-up="'+j.id+'"]')).forEach(function(el){el.textContent=_attBigPct(j.id)+'%';});
+}
+// A file's row while it goes up, and once it did not: said, with Try again. The same for every size and every list.
+var _upAgain={},_upAgainN=0;
+function _upCan(fn){_upAgain[++_upAgainN]=fn;return _upAgainN;}
+function upAgain(n){var f=_upAgain[n];if(f)f();}
+function _upSaid(m){
+  if(m.uploading)return '<span class="lib-said working"><span class="spin">&#8635;</span> '+esc(TCH_COPY.attachOne)+(m.up?' <span data-up="'+m.up+'">'+_attBigPct(m.up)+'%</span>':'')+'</span>';
+  return '<span class="lib-said bad">'+esc(m.error||TCH_COPY.attachFailed)+'</span>'+
+    (m.again?'<button type="button" class="ms-matedit" onclick="upAgain('+m.again+')">'+esc(TCH_COPY.attachRetry)+'</button>':'');
+}
+function _upKeep(m){return m.uploading&&m.up?'<div class="ms-upkeep">'+esc(TCH_COPY.attachKeepOpen)+'</div>':'';}
+// The first of these files that did not go up, as the reason a send stops.
+function _upWhy(list){var b=(list||[]).filter(function(m){return m.upFailed;})[0];return b?(b.label?b.label+': ':'')+(b.error||TLIB_COPY.attachFailed):'';}
 // [1.1098] — every time on this tab is the messages area's, fmtMsgTime: AC, 13 December 2026, *"You can use the time format
 // from the messages area. Submissions are something the admin and teachers need to be able to see for clarity and to
 // eliminate misundertandings"* (his long form, built first, withdrawn). Admin's page writes the same.
@@ -5561,6 +5628,7 @@ function _spPut(j,off,end,buf){
   var fin=function(st,why){
     if(done)return;done=true;clearInterval(dog);j.xhr=null;
     // Cancelled, but Drive had every byte: ask the server to record it, so it is listed under You sent, where it can be deleted.
+    if(j.att&&j.state!=='send')return;   // [1.1181] an attached file taken off: _attBigCancel has told the server
     if(j.state!=='send'){if(st===200||st===201)api({action:'teacherSocialPiece',data:{teacherToken:TOKEN,uploadId:j.uploadId,check:true}},function(e,r){if(r&&r.ok&&r.done&&r.media){_spLanded(r.media);render();}});return;}
     if(st===200||st===201){SP.directOk=true;j.dfail=0;j.sent=j.size;_spAsk(j,0);return;}
     var m=st===308&&String(x.getResponseHeader('Range')||'').match(/bytes=0-(\d+)/);
@@ -5580,7 +5648,7 @@ function _spAsk(j,tries){
   if(j.state!=='send')return;
   var q={teacherToken:TOKEN,uploadId:j.uploadId,check:true};
   if(j.dwhy){q.why=j.dwhy;q.from=j.dfrom;q.browser=String((navigator&&navigator.userAgent)||'').slice(0,200);}   // [1.1053]
-  api({action:'teacherSocialPiece',data:q},function(e,r){
+  api({action:j.act||'teacherSocialPiece',data:q},function(e,r){   // [1.1181] j.act, j.att: a file attached to a message or an assignment (_attBig)
     if(j.state!=='send'){if(r&&r.ok&&r.done&&r.media){_spLanded(r.media);render();}return;}
     if(_spTransient(e,r)){
       if(tries<3){setTimeout(function(){_spAsk(j,tries+1);},[2000,5000,10000][tries]);return;}
@@ -5588,6 +5656,7 @@ function _spAsk(j,tries){
     }
     if(!r.ok){if(r.ended){j.uploadId='';j.sent=0;j.drive='';}_spFail(j,r.error);return;}
     if(r.done){
+      if(j.att){_attBigDone(j,r.attachment);return;}   // [1.1181]
       SP.queue=SP.queue.filter(function(x){return x!==j;});
       _spLanded(r.media);
       SP.busy=false;render();spRun();return;
@@ -5611,6 +5680,7 @@ function _spAsk(j,tries){
 }
 // How far a file has got, between pieces, without drawing the page again (a note being typed keeps its place).
 function _spBar(j){
+  if(j.att){_attBigBar(j);return;}   // [1.1181]
   var el=document.getElementById('sp-j-'+j.id);if(!el)return;
   var pct=j.size?Math.floor(j.sent*100/j.size):0,t=el.querySelector('.sp-st'),bar=el.querySelector('.sp-bar span');
   if(t)t.textContent=SP_COPY.sending(pct);if(bar)bar.style.width=pct+'%';
@@ -5641,7 +5711,7 @@ function _spPiece(j,off,tries){
   rd.onerror=function(){j.dead=true;_spFail(j,SP_COPY.readFailed);};
   rd.onload=function(){
     var b=String(rd.result||'');b=b.slice(b.indexOf(',')+1);
-    api({action:'teacherSocialPiece',data:{teacherToken:TOKEN,uploadId:j.uploadId,offset:off,dataBase64:b}},function(e,r){
+    api({action:j.act||'teacherSocialPiece',data:{teacherToken:TOKEN,uploadId:j.uploadId,offset:off,dataBase64:b}},function(e,r){
       // Cancelled while this piece was on its way. Had it been the last, the file is in the folder after all, so it is listed
       // under You sent, where it can be deleted; nothing else about the uploads moves.
       if(j.state!=='send'){if(r&&r.ok&&r.done&&r.media){_spLanded(r.media);render();}return;}
@@ -5653,6 +5723,7 @@ function _spPiece(j,off,tries){
       // carries on from where it got to once the teacher is signed in again.
       if(!r.ok){if(r.ended){j.uploadId='';j.sent=0;j.drive='';}_spFail(j,r.error);return;}
       if(r.done){
+        if(j.att){_attBigDone(j,r.attachment);return;}   // [1.1181]
         SP.queue=SP.queue.filter(function(x){return x!==j;});
         _spLanded(r.media);
         SP.busy=false;render();spRun();return;
@@ -5663,7 +5734,7 @@ function _spPiece(j,off,tries){
   };
   rd.readAsDataURL(j.file.slice(off,end));
 }
-function _spFail(j,msg){j.state='fail';j.err=String(msg||SP_COPY.offline).replace(/^Error:\s*/,'');SP.busy=false;render();spRun();}
+function _spFail(j,msg){if(j.att){_attBigFail(j,msg);return;}j.state='fail';j.err=String(msg||SP_COPY.offline).replace(/^Error:\s*/,'');SP.busy=false;render();spRun();}
 // [1.1097] — Send: the submission's files start, one at a time, in the order they were added.
 function _spRelease(batchId){SP.go[batchId]=true;spRun();}
 function spRetry(id){SP.queue.forEach(function(j){if(j.id===id&&j.state==='fail'&&!j.dead){j.state='wait';j.err='';}});render();spRun();}
@@ -8149,7 +8220,7 @@ function mstEditDraft(id,d){
   var x=_mstDraft(id,d);if(!x)return;
   if(MS.cardDate!==d){MS.cardDate=d;MS.cardTime=x.lessonTime||'';}
   // [1.806] — a file still uploading stays the same object, so what waits for it sees it arrive.
-  MS.asg={date:d,time:x.lessonTime||'',html:x.html,to:mstTo(x.notifyParents),mats:(x.materials||[]).map(function(m){return m.uploading?m:Object.assign({},m);}),fromDraft:true,reply:!!x.replyNeeded};
+  MS.asg={date:d,time:x.lessonTime||'',html:x.html,to:mstTo(x.notifyParents),mats:(x.materials||[]).map(function(m){return m.uploading||m.upFailed?m:Object.assign({},m);}),fromDraft:true,reply:!!x.replyNeeded};
   _mstFormOpened();
   if(x.failed){MST.err=x.failed;render();}   // [1.805] — why it is not saved (or [1.806] sent), beside Save Draft
 }
@@ -8179,7 +8250,7 @@ function mstResend(d,id){
 }
 function _mstFormOpened(){delete _cmpLinkSel[MST_CID];_mstFormReset();MS.asg.sendKey='';loadLibrary();loadSavedTpls();render();setTimeout(mstToAsg,30);}
 function mstSetTo(slot,on){mstSyncHtml();MS.asg.to[slot]=on;MS.asg.html=_mstStarterApply(MS.asg.html,_mstStu(MS.cardStu),MS.asg);render();}   // [1.807] — the greeting follows the ticks
-function mstMatRemove(i){mstSyncHtml();MS_MATEDIT=null;MS.asg.mats.splice(i,1);render();}
+function mstMatRemove(i){mstSyncHtml();MS_MATEDIT=null;var m=MS.asg.mats.splice(i,1)[0];render();_upOff(m);}
 // [1.897] — the lesson summary's files and links, as they stand (being edited, or saved), and the links written into its notes.
 function _mstOffered(d){
   var ed=MS.edits[_msEditKey(d)],n=_msNoteOf(d),l=((ed?ed.materials:n&&n.materials)||[]).concat(_msNotesLinks(ed?ed.notesHtml:n&&n.notesHtml));
@@ -8209,7 +8280,7 @@ function mstForm(){
   var re=!!a.resendOf;   // [1.865] — Resend: no draft of its own, so none of the draft's buttons
   var dr=re?null:_mstDraft(MS.cardStu,a.date);
   var libTag=function(m){
-    if(m.kind==='book'||m.uploading||m.libNo)return '';   // [1.806] — on a shelf once it has arrived; [1.904] — not for one said No thanks to
+    if(m.kind==='book'||m.uploading||m.upFailed||m.libNo)return '';   // [1.806] — on a shelf once it has arrived; [1.904] — not for one said No thanks to
     var sh=_msLibShelf(m)||(m.kind==='link'&&_libStudioUnkept(m.url)?'studio':'');   // [1.949] — a Master Library link not kept is still Keylab's
     return '<span class="ms-lib'+(sh?'':' new')+'">'+esc(sh==='studio'?TLIB_COPY.studio:sh?MS_COPY.inLib:MS_COPY.willAdd)+'</span>';
   };
@@ -8303,7 +8374,7 @@ function _mstPickTime(v){
   if(at>Date.now()+14*24*60*60*1000&&!confirm(TCH_COPY.scheduleFar))return 0;
   return at;
 }
-function mstAsgClose(){_mstFormReset();LINK_OFFER=null;MS.asg=null;render();}
+function mstAsgClose(){var was=MS.asg&&MS.asg.mats;_mstFormReset();LINK_OFFER=null;MS.asg=null;render();_upOffAll(was);}
 // What the composer holds, as the server takes it: cleaned the composer's way.
 function _mstCleanHtml(html){
   var el=document.getElementById(MST_CID);
@@ -8322,7 +8393,7 @@ function mstSaveDraft(){
   mstSyncHtml();
   if(MS_MATEDIT&&MS_MATEDIT.k==='asg'&&!msMatEditDone(true))return;   // [1.949] — as Send
   var stu=MS.cardStu,s=_mstStu(stu),html=_mstCleanHtml(),key=stu+'|'+a.date;
-  var data={teacherToken:TOKEN,studentId:stu,lessonDate:a.date,lessonTime:a.time,html:html,notifyParents:mstNotify(s,a.to),materials:_mstDraftMats(a.mats),replyNeeded:!!a.reply};
+  var data={teacherToken:TOKEN,studentId:stu,lessonDate:a.date,lessonTime:a.time,html:html,notifyParents:mstNotify(s,a.to),materials:_mstDraftMats(_upArrived(a.mats)),replyNeeded:!!a.reply};
   var done=function(d){_mstRosterPatch(function(R){R.drafts=R.drafts.filter(function(x){return _mstDraftKey(x)!==key;}).concat([d]);});};
   // [1.805] — nothing in it: the server says so, in the form, as before; there is nothing to show at once.
   if(!_mstHasWords(html)&&!a.mats.length){
@@ -8342,14 +8413,18 @@ function mstSaveDraft(){
     notifyParents:data.notifyParents||null,html:html,materials:mats.slice(),savedAt:0,pending:true,replyNeeded:!!a.reply};
   _mstMine();_mstLocal[key]=mine;done(mine);
   _mstFormReset();LINK_OFFER=null;MS.asg=null;render();
+  _mstKeepWords({s:s,date:a.date,time:a.time,html:html,notify:data.notifyParents,mats:mats,reply:a.reply});   // [1.1181]
   _seqRun('asg:'+key,function(next){
     _upWhenReady(mats,function(){
+    var bad=mats.filter(function(m){return m.upFailed;});   // [1.1181]
     data.materials=_mstDraftMats(_upArrived(mats));mine.materials=data.materials;
     api({action:'teacherSaveAsgDraft',data:data},function(e,r){
       next();
       if(_mstLocal[key]!==mine)return;   // saved again, sent or deleted since: that is what counts now
-      if(!e&&r&&r.ok&&r.draft){delete _mstLocal[key];done(r.draft);return;}
-      mine.pending=false;mine.failed=(r&&r.error)||MST_COPY.failed;done(mine);
+      if(!e&&r&&r.ok&&r.draft&&!bad.length){delete _mstLocal[key];done(r.draft);return;}
+      // [1.1181] — the words are saved but a file did not go up: the draft stays Not saved, with that file and its reason in it
+      if(bad.length)mine.materials=mine.materials.concat(bad);
+      mine.pending=false;mine.failed=(r&&r.error)||_upWhy(bad)||MST_COPY.failed;done(mine);
       var back=!MS.asg&&MS.cardStu===stu;
       if(back)mstEditDraft(stu,mine.lessonDate);
       if(!back||!_mstOnStudent(stu))showMsg(MST_COPY.draftNotSaved(s.studentName||''),'e');
@@ -8400,7 +8475,7 @@ function mstPreview(){
   var a=MS.asg,s=_mstStu(MS.cardStu);
   MST.preview=true;MST.previewHtml='';render();
   api({action:'teacherAsgPreview',data:{teacherToken:TOKEN,familyId:s.familyId,notifyParents:mstNotify(s,a.to),
-    assignment:{studentId:MS.cardStu,lessonDate:a.date,lessonTime:a.time,html:_mstCleanHtml(),materials:_mstDraftMats(a.mats)}}},function(e,r){
+    assignment:{studentId:MS.cardStu,lessonDate:a.date,lessonTime:a.time,html:_mstCleanHtml(),materials:_mstDraftMats(a.mats.filter(function(m){return !m.upFailed;}))}}},function(e,r){
     if(!MST.preview)return;
     if(e||!r||!r.ok){MST.preview=false;MST.err=(r&&r.error)||MST_COPY.failed;render();return;}
     MST.previewHtml=r.html;render();
@@ -8468,7 +8543,7 @@ function mstSend(at){
   if(MS_MATEDIT&&MS_MATEDIT.k==='asg'&&!msMatEditDone(true))return;   // [1.949] — a Materials address the rule refuses is said beside it, not sent as the old one
   var stu=MS.cardStu,s=_mstStu(stu);if(!mstWho(s,a.to))return;
   var html=_mstCleanHtml(),key=stu+'|'+a.date;
-  var why=_tplUnfilledTags(html).length?MST_COPY.unfilled:a.mats.filter(function(m){return m.kind==='file';}).length>ATT_MAX_FILES?TCH_COPY.attachTooMany:'';
+  var why=_tplUnfilledTags(html).length?MST_COPY.unfilled:a.mats.filter(function(m){return m.kind==='file';}).length>ATT_MAX_FILES?TCH_COPY.attachTooMany:_upWhy(a.mats)?TCH_COPY.sendBlocked:'';   // [1.1181] — a file that did not go up is tried again or taken off first
   if(why){MST.err=why;MST.errFor='';render();return;}
   var o={s:s,date:a.date,time:a.time,html:html,mats:a.mats,notify:mstNotify(s,a.to),at:at,resendOf:a.resendOf||'',reply:!!a.reply};
   if(!_mstHasWords(html)&&!a.mats.length){
@@ -8483,7 +8558,16 @@ function mstSend(at){
     return;
   }
   _mstFormReset();LINK_OFFER=null;MS.asg=null;
+  _mstKeepWords(o);
   _mstFire(o,_mstMark(o),false,function(err){if(!err)_mstAfterSend([stu],!!at);});
+}
+// [1.1181] — a large file can take minutes, and Send or Save Draft waits for it. The words, and the files already in, are saved as
+// the lesson's draft first, so a page that closes meanwhile loses the file and not the assignment; the send takes the draft
+// away as it always has. A small file is in within seconds and needs none of this.
+function _mstKeepWords(o){
+  if(o.resendOf||!o.mats.some(function(m){return m.uploading&&m.up;}))return;
+  var data={teacherToken:TOKEN,studentId:o.s.studentId,lessonDate:o.date,lessonTime:o.time,html:o.html,notifyParents:o.notify,materials:_mstDraftMats(_upArrived(o.mats)),replyNeeded:!!o.reply};
+  _seqRun('asg:'+o.s.studentId+'|'+o.date,function(next){api({action:'teacherSaveAsgDraft',data:data},function(){next();});});
 }
 // On its way: off Drafts, and on its lesson as it will be — sent (green) or in Scheduled (blue) — with no stamp
 // and no Cancel Send until the server has answered. A list or card fetched meanwhile keeps it (_mstKeepLocal,
@@ -8508,16 +8592,19 @@ function _mstMark(o){
 function _mstFire(o,x,many,then){
   var stu=o.s.studentId,key=stu+'|'+o.date;
   _upWhenReady(o.mats,function(){
-    var mats=_upArrived(o.mats);
+    var mats=_upArrived(o.mats),bad=o.mats.filter(function(m){return m.upFailed;});
     x.materials=mats.slice();
-    _mstSendOne(Object.assign({},o,{mats:mats.map(function(m){return Object.assign({},m);})}),function(err,r){
+    // [1.1181] — a file that did not go up: nothing is sent without it. The assignment comes back as a refused one does, the
+    // file still in Materials with its reason and Try again.
+    var go=bad.length?function(q,fin){fin({error:_upWhy(bad)});}:_mstSendOne;
+    go(Object.assign({},o,{mats:mats.map(function(m){return Object.assign({},m);})}),function(err,r){
       if(_mstOut[key]&&_mstOut[key].x===x)delete _mstOut[key];
       if(err&&o.resendOf){
         // [1.865] — a resend refused or lost is not a draft: the editor comes back with the reason, if the teacher is
         // still on that student with nothing else open; otherwise it is said, and Resend is still on the card.
         _mstUnshow(x);
         if(!many&&!MS.asg&&MS.cardStu===stu&&_mstOnStudent(stu)){
-          MS.asg={date:o.date,time:o.time,html:o.html,to:mstTo(o.notify),mats:o.mats.map(function(m){return Object.assign({},m);}),resendOf:o.resendOf,reply:!!o.reply};
+          MS.asg={date:o.date,time:o.time,html:o.html,to:mstTo(o.notify),mats:o.mats.map(function(m){return m.upFailed?m:Object.assign({},m);}),resendOf:o.resendOf,reply:!!o.reply};
           _mstFormOpened();MST.err=err.error||MST_COPY.failed;MST.errFor='';render();
         }else showMsg((err.error||MST_COPY.failed),'e');
         return then(err);
@@ -8525,7 +8612,7 @@ function _mstFire(o,x,many,then){
       if(err){
         _mstUnshow(x);
         _mstLocal[key]={draftKey:'',studentId:stu,studentName:x.studentName,familyId:x.familyId,lessonDate:o.date,lessonTime:o.time,
-          notifyParents:x.notifyParents,html:o.html,materials:_mstDraftMats(mats),savedAt:0,failed:err.error||MST_COPY.failed,notSent:true,replyNeeded:!!o.reply};
+          notifyParents:x.notifyParents,html:o.html,materials:_mstDraftMats(mats).concat(bad),savedAt:0,failed:err.error||MST_COPY.failed,notSent:true,replyNeeded:!!o.reply};
         _mstRosterPatch(function(R){R.scheduled=R.scheduled.filter(function(y){return y!==x;});_mstKeepLocal(R);});
         if(!many){
           var back=!MS.asg&&MS.cardStu===stu;
@@ -8664,10 +8751,12 @@ function _msNotesLinks(html){
   return out;
 }
 function msEditCancel(d){
+  var was=MS.edits[_msEditKey(d)];
   delete MS.edits[_msEditKey(d)];
   if(MS.pick&&MS.pick.target==='les:'+d)MS.pick=null;
   _msNotesOfferDone(d);
   render();
+  _upOffAll(was&&was.materials);   // [1.1181]
 }
 // [1.902] — the notes' "Add … to your library?" goes with the notes it was asked under, as Create Assignment's does.
 function _msNotesOfferDone(d){if(LINK_OFFER&&LINK_OFFER.composerId==='ms-notes-'+String(d).replace(/-/g,''))LINK_OFFER=null;}
@@ -8712,15 +8801,23 @@ function msEditSave(d){
   if(MS.pick&&MS.pick.target==='les:'+d)MS.pick=null;
   _msNotesOfferDone(d);
   actClear('les:'+k);render();
+  // [1.1181] — a large file takes minutes: the words are saved first, and again with the file once it is in
+  var put=function(list,cb){api({action:'teacherSaveLessonNote',data:{teacherToken:TOKEN,studentId:stu,lessonDate:d,lessonTime:time,activities:act,notesHtml:html||null,materials:list}},cb);};
+  if(mats.some(function(m){return m.uploading&&m.up;}))_seqRun('les:'+k,function(next){put(_mstDraftMats(_upArrived(mats)),function(){next();});});
   _seqRun('les:'+k,function(next){
     _upWhenReady(mats,function(){   // [1.806] — a file still uploading is saved once it has arrived
-    var sent=_mstDraftMats(_upArrived(mats));
-    api({action:'teacherSaveLessonNote',data:{teacherToken:TOKEN,studentId:stu,lessonDate:d,lessonTime:time,activities:act,notesHtml:html||null,materials:sent}},function(e,r){
+    var sent=_mstDraftMats(_upArrived(mats)),bad=mats.filter(function(m){return m.upFailed;});
+    put(sent,function(e,r){
       next();
       var good=!e&&r&&r.ok;
       if(good){_msNoteOk[k]={activities:act,notesHtml:html,materials:sent,had:true};_msSavedAt[k]=Date.now();}   // what the server now has
       if(seq!==_msNoteSeq[k])return;   // a newer save of this lesson follows, and its answer is the one that counts
       delete _msNotePend[k];
+      if(good&&bad.length&&!MS.edits[k]){   // [1.1181] — the notes are saved; the file that did not go up is back in the box, with its reason
+        MS.edits[k]={activities:act,notesHtml:html,materials:mats.filter(function(m){return !m.upGone;}),busy:false,err:''};
+        if(!_mstOnStudent(stu))showMsg(_upWhy(bad),'e');
+        render();return;
+      }
       if(good){actDone('les:'+k,MS_COPY.saved);return;}
       var why=(r&&r.error)||MS_COPY.saveFail,ok=_msNoteOk[k];
       // The held card has the words the server does not: dropped, so the next open asks afresh.
@@ -8736,15 +8833,15 @@ function msEditSave(d){
 }
 function _msYmdOf(ms){return _nyYmdOf(Number(ms)||0);}   // [1.762] — the New York day it was sent
 function _msMatRow(m,tail,head){
-  if(m.upFailed)return '';   // [1.806] — an upload that failed is not in the list
+  if(m.upFailed&&!tail)return '';   // [1.806] — an upload that failed is not in the list; [1.1181] — where the list can be changed, it stays with its reason, Try again and ✕
   var k={book:MS_COPY.book,link:MS_COPY.link,file:MS_COPY.file}[m.kind]||'';
   // [1.899] — AC: *"In the materials list, any files or links should be clickable to open them up for easy access for the
   // teacher."* A file's name opens it, as a link's always has.
-  return '<div class="ms-mat">'+(head||'')+'<span class="ms-k">'+esc(k)+'</span><span class="ms-ml">'+
+  return '<div class="ms-mat'+(m.upFailed?' bad up':m.uploading?' up':'')+'">'+(head||'')+'<span class="ms-k">'+esc(k)+'</span><span class="ms-ml">'+
     (m.kind==='link'?'<a href="'+esc(m.url)+'" target="_blank" rel="noopener noreferrer">'+esc(m.label||m.url)+'</a>'
       :m.kind==='file'&&m.attachmentId&&!m.uploading?'<button type="button" class="ms-matopen" title="'+esc(MST_COPY.openFile)+'" onclick="openAttachment('+jsq(m.attachmentId)+',\'view\')">'+esc(m.label)+'</button>'
       :esc(m.label))+'</span>'+
-    (m.uploading?'<span class="lib-said working"><span class="spin">&#8635;</span> '+esc(TCH_COPY.attachOne)+'</span>':'')+(tail||'')+'</div>';
+    (m.uploading||m.upFailed?_upSaid(m):'')+(tail||'')+'</div>'+_upKeep(m);
 }
 // ── [1.790] Add file and Add link: the composer's picker, into the materials ──
 // AC, 6 October 2026: "Teachers need to be able to add links or files from their
@@ -8876,7 +8973,7 @@ function msPickAllTags(){if(MS.pick){MS.pick.allTags=!MS.pick.allTags;_pickRedra
 // with Save Summary, or with the assignment's Save Draft or Send — no call of its own. The file keeps its Library name.
 var MS_MATEDIT=null;   // {k:'les:<date>'|'asg', i, was:{label,url}}
 function _msMatEditing(k,i){return !!(MS_MATEDIT&&MS_MATEDIT.k===k&&MS_MATEDIT.i===i);}
-function _msMatEditBtn(k,i,m){return m.uploading||m.kind==='book'?'':'<button type="button" class="ms-matedit" onclick="msMatEdit('+jsq(k)+','+i+')">'+esc(MS_COPY.edit)+'</button>';}
+function _msMatEditBtn(k,i,m){return m.uploading||m.upFailed||m.kind==='book'?'':'<button type="button" class="ms-matedit" onclick="msMatEdit('+jsq(k)+','+i+')">'+esc(MS_COPY.edit)+'</button>';}
 function _msMatEdited(){var e=MS_MATEDIT;return e?(_msMatList(e.k)||[])[e.i]:null;}
 function msMatEdit(k,i){
   var m=(_msMatList(k)||[])[i];if(!m)return;
@@ -9038,7 +9135,14 @@ function msPickDevice(){
 var _upWaiters=[];
 function _upWhenReady(list,fn){if(!(list||[]).some(function(m){return m.uploading;}))return fn();_upWaiters.push({list:list,fn:fn});}
 function _upSettled(){var w=_upWaiters;_upWaiters=[];w.forEach(function(x){_upWhenReady(x.list,x.fn);});}
-function _upArrived(list){return (list||[]).filter(function(m){return !m.upFailed&&!m.uploading;});}
+function _upArrived(list){return (list||[]).filter(function(m){return !m.upFailed&&!m.uploading&&!m.upGone;});}
+// [1.1181] — a large file taken off the list while it was going up: it stops, and a save or send waiting for it goes without it.
+function _upOff(m){
+  if(!m||!m.up)return;
+  var id=m.up;m.uploading=false;m.upGone=true;_attBigCancel(id);_upSettled();
+}
+// [1.1181] — closed with Cancel: its large files stop too, unless a save or send is waiting for them.
+function _upOffAll(list){(list||[]).slice().forEach(function(m){if(m.up&&!_upWaiters.some(function(w){return w.list.indexOf(m)>-1;}))_upOff(m);});}
 function _msPickUpload(file){
   var p=MS.pick;if(!p)return;
   _msUploadTo(p.target,file,p);
@@ -9057,28 +9161,36 @@ function _msUploadTo(target,file,p){
   var m={kind:'file',label:file.name,uploading:true};if(target==='asg')m.on=true;
   if(dv)dv.m=m;
   list.push(m);if(p)p.err='';render();
-  var reader=new FileReader();
+  // [1.1181] — a file that did not go up stays in the list, with the reason, Try again and ✕ on its row. It used to leave the
+  // list with a line said once, and an assignment already waiting for it was then sent without it. Whatever is waiting is
+  // told: a send comes back to Drafts, not sent; saved words are kept.
   var fail=function(msg){
-    msg=msg||TLIB_COPY.attachFailed;m.uploading=false;m.upFailed=true;
-    var i=list.indexOf(m);if(i>-1)list.splice(i,1);
+    m.uploading=false;m.upFailed=true;m.error=String(msg||TLIB_COPY.attachFailed);
+    if(!m.again)m.again=_upCan(function(){if(!m.upFailed)return;m.upFailed=false;m.upGone=false;m.uploading=true;m.error='';go();render();});
     var ed=target==='asg'?null:MS.edits[_msEditKey(String(target).slice(4))];
-    if(p&&MS.pick===p)dv.err=msg;   // [1.869] — on the file's own line
-    else if(MS.asg&&MS.asg.mats===list){MST.err=msg;MST.errFor='';}
-    else if(ed&&ed.materials===list)ed.err=msg;
-    else showMsg(msg,'e');
+    if(!(MS.asg&&MS.asg.mats.indexOf(m)>-1)&&!(ed&&ed.materials.indexOf(m)>-1)&&!_upWaiters.some(function(w){return w.list.indexOf(m)>-1;}))showMsg(_upWhy([m]),'e');
     render();_upSettled();
   };
-  reader.onerror=function(){fail();};
-  reader.onload=function(){
-    var b64=String(reader.result||'');b64=b64.slice(b64.indexOf(',')+1);
-    api({action:'uploadAttachment',data:{fileName:file.name,mimeType:file.type,dataBase64:b64,toLibrary:true,teacherId:TEACHER_ID,teacherToken:TOKEN}},function(e,r){
-      if(e||!r||!r.ok||!r.attachment){fail(r&&r.error);return;}
-      m.attachmentId=r.attachment.attachmentId;m.label=r.attachment.fileName;delete m.uploading;
-      _matTagOpen(m);   // [1.868] — filed into My Library: "Assign tags?"
-      loadLibrary(true,true);render();_upSettled();
-    });
+  var landed=function(a){
+    m.attachmentId=a.attachmentId;m.label=a.fileName;delete m.uploading;delete m.upFailed;
+    if(m.again){delete _upAgain[m.again];delete m.again;}
+    _matTagOpen(m);   // [1.868] — filed into My Library: "Assign tags?"
+    loadLibrary(true,true);render();_upSettled();
   };
-  reader.readAsDataURL(file);
+  var job=null,go=function(){
+    if(file.size>ATT_ONE_BYTES){if(job)_attBigAgain(job);else job=_attBig(file,{toLibrary:true},m,{done:landed,fail:fail});return;}   // [1.1181]
+    var reader=new FileReader();
+    reader.onerror=function(){fail();};
+    reader.onload=function(){
+      var b64=String(reader.result||'');b64=b64.slice(b64.indexOf(',')+1);
+      api({action:'uploadAttachment',data:{fileName:file.name,mimeType:file.type,dataBase64:b64,toLibrary:true,teacherId:TEACHER_ID,teacherToken:TOKEN}},function(e,r){
+        if(e||!r||!r.ok||!r.attachment){fail(r&&r.error);return;}
+        landed(r.attachment);
+      });
+    };
+    reader.readAsDataURL(file);
+  };
+  go();render();
 }
 // Which shelf a material is on: 'mine', 'studio', or '' when it is not in the library yet.
 function _msLibShelf(m){
@@ -9091,7 +9203,7 @@ function _msLibShelf(m){
   var f=_libLinkFind(m.url);if(!f||!f.on)return '';
   return _libIsStudio(f.item)?'studio':'mine';
 }
-function msMatRemove(d,i){var ed=MS.edits[_msEditKey(d)];if(!ed)return;MS_MATEDIT=null;ed.materials.splice(i,1);render();}   // [1.774] — the copy, until Save
+function msMatRemove(d,i){var ed=MS.edits[_msEditKey(d)];if(!ed)return;MS_MATEDIT=null;var m=ed.materials.splice(i,1)[0];render();_upOff(m);}   // [1.774] — the copy, until Save
 // Typing never redraws; the words go to the server a moment after typing stops.
 // ── [1.849] — to the student it was typed for, in order ──────────────────
 // The pre-launch review ([1.796] 4), rechecked 9 October 2026: the save read whichever card was open when it
@@ -14858,7 +14970,7 @@ function pickOpenItem(id){
     try{ window.open(it.url,'_blank','noopener,noreferrer'); }catch(e){}   // [1.949] — every link opens one way: new tab, no opener, no referrer
     return;
   }
-  openAttachment(it.attachmentId||id, _attCanView(it.mimeType, it.fileName)?'view':'download');
+  openAttachment(it.attachmentId||id, _attCanView(it.mimeType, it.fileName)?'view':'download', Number(it.sizeBytes)>ATT_ONE_BYTES);
 }
 // [1.790] — `all` returns the teacher's links unfiltered, for a caller that
 // filters by its own search (the materials picker) or not at all.
@@ -15230,7 +15342,7 @@ function libOpenItem(id){
   // [1.417]'s rule, not a second copy of it: the tool does the likely thing for
   // the type in one press, and a file a browser cannot render downloads rather
   // than opening a tab that shows nothing.
-  openAttachment(id, _attCanView(f.mimeType, f.fileName)?'view':'download');
+  openAttachment(id, _attCanView(f.mimeType, f.fileName)?'view':'download', Number(f.sizeBytes)>ATT_ONE_BYTES);
 }
 function libOpenLink(id){
   var it=_libFind(id); if(!it || !it.url) return;
@@ -15804,6 +15916,12 @@ function libAddChosen(input){
 // watching it. The press at the end is one round trip — shelve, rename and tag
 // in one write ([1.553] server side) — and it can be pressed before the upload
 // lands, in which case it fires the moment it does.
+// [1.1181] — how far a large file has got, on the Library's own status line (its text changes; the page is not drawn again).
+function _libBigSaid(key, words, n){
+  var a=ACT[key]; if(!a || a.state!=='working') return;
+  var was=a.text; a.text=words+' '+n+'% · '+TCH_COPY.attachKeepOpen;
+  [].slice.call(document.querySelectorAll('.act-note.act-working')).forEach(function(el){ var t=el.lastChild; if(t && t.nodeType===3 && String(t.nodeValue).trim()===was) t.nodeValue=' '+a.text; });
+}
 function libAddFileOne(file){
   if(file.size > ATT_MAX_BYTES){ showMsg(TCH_COPY.attachTooBig,'e'); return; }
   // [1.513] — a cloud placeholder arrives as zero bytes. Refused here, in the
@@ -15812,12 +15930,34 @@ function libAddFileOne(file){
   libAddOpen({kind:'file', at:'lib', name:file.name, uploading:true});
   var mine=LIBADD.seq, key=LIBADD.key;
   actStart(key, TLIB_COPY.addingOne);
+  var landed=function(a){
+      // Cancelled, or a different card opened while this was in flight. The
+      // upload is orphaned on purpose rather than shelved behind their back.
+      if(!LIBADD || LIBADD.seq!==mine) return;
+      LIBADD.attachmentId=a.attachmentId;
+      LIBADD.fileName=a.fileName;
+      LIBADD.uploading=false;
+      // **The upload's own busy state is cleared FIRST**, before the queued
+      // press is fired. Without this the press hits `actBusy` — still 'working'
+      // from the upload that has just finished — and is swallowed. That is
+      // [1.539] exactly, on a path written the same evening the rule was:
+      // *a state that disables a control must be cleared on every path out.*
+      actClear(key);
+      if(LIBADD.waiting){ LIBADD.waiting=false; libAddGo(); return; }
+      _libAddRedraw();
+  };
   var reader=new FileReader();
   var stop=function(msg){
     // [1.947] — the card goes and the reason stays in its place, as when several files fail: its Add had nothing to add
     if(LIBADD && LIBADD.seq===mine) LIBADD=null;
     actFail(key, msg);
   };
+  // [1.1181] — a large file: the card's own line says how far it has got, and closing the card stops it
+  if(file.size>ATT_ONE_BYTES){
+    var said=function(n){ _libBigSaid(key, TLIB_COPY.addingOne, n); };
+    _attBig(file, {}, LIBADD, {done:landed, fail:stop, bar:said}); said(0);
+    return;
+  }
   reader.onerror=function(){ stop(TLIB_COPY.addFailed); };
   reader.onload=function(){
     var b64=String(reader.result||'');
@@ -15830,20 +15970,7 @@ function libAddFileOne(file){
     api({action:'uploadAttachment', data:{fileName:file.name, mimeType:file.type,
          dataBase64:b64, teacherId:TEACHER_ID, teacherToken:TOKEN}}, function(e,r){
       if(e||!r||!r.ok||!r.attachment){ stop((r&&r.error)||TLIB_COPY.addFailed); return; }
-      // Cancelled, or a different card opened while this was in flight. The
-      // upload is orphaned on purpose rather than shelved behind their back.
-      if(!LIBADD || LIBADD.seq!==mine) return;
-      LIBADD.attachmentId=r.attachment.attachmentId;
-      LIBADD.fileName=r.attachment.fileName;
-      LIBADD.uploading=false;
-      // **The upload's own busy state is cleared FIRST**, before the queued
-      // press is fired. Without this the press hits `actBusy` — still 'working'
-      // from the upload that has just finished — and is swallowed. That is
-      // [1.539] exactly, on a path written the same evening the rule was:
-      // *a state that disables a control must be cleared on every path out.*
-      actClear(key);
-      if(LIBADD.waiting){ LIBADD.waiting=false; libAddGo(); return; }
-      _libAddRedraw();
+      landed(r.attachment);
     });
   };
   reader.readAsDataURL(file);
@@ -15880,6 +16007,7 @@ var LIBADD=null;
 //  url, text, name, tags:[], priv:[], attachmentId, tempId}
 var _LIBADD_SEQ=0;
 function libAddOpen(o){
+  if(LIBADD && LIBADD.up) _attBigCancel(LIBADD.up);   // [1.1181] — the card it was for is being replaced
   LIBADD={kind:'link', at:'lib', url:'', text:'', name:'', tags:[], priv:[],
           // [1.601] — the card opens ASKING. AC: the tag list should not just
           // be there; the question comes first and No is a real answer.
@@ -15907,7 +16035,7 @@ function libAddOpen(o){
   var el=document.getElementById(LIBADD.kind==='link'?'libadd-url':'libadd-name');
   if(el) _focusNoScroll(el);
 }
-function libAddClose(){ var k=LIBADD?LIBADD.key:'libadd'; LIBADD=null; actClear(k); _libAddRedraw(); }
+function libAddClose(){ var k=LIBADD?LIBADD.key:'libadd', up=LIBADD&&LIBADD.up; LIBADD=null; actClear(k); _libAddRedraw(); if(up) _attBigCancel(up); }   // [1.1181] — a large file still going up stops
 // The panel redraws itself in place and keeps its focus and scroll; anywhere
 // else it is the whole page. One function, so no caller has to know which.
 function _libAddRedraw(){
@@ -16227,6 +16355,25 @@ function libAddUpload(file){
   if(!file.size){ showMsg(TCH_COPY.attachEmpty,'e'); return; }
   LIB_UP++;
   actStart('libadd', TLIB_COPY.adding);
+  var landed=function(e,r){
+      LIB_UP--;
+      if(e||!r||!r.ok){ actFail('libadd',(r&&r.error)||TLIB_COPY.addFailed); _libRefresh(); return; }
+      // **Suggested, never applied silently.** The rule is kept and its place
+      // has moved: every tag a filename put on a file is drawn on that file's
+      // own row in the batch below, one press to take off.
+      if(r.attachment){
+        LIB_ADDED.push({attachmentId:r.attachment.attachmentId, fileName:r.attachment.fileName});
+        LIB_ADD_SEL[r.attachment.attachmentId]=true;   // lands ticked: "all" is the resting state
+      }
+      if(!LIB_UP) actDone('libadd', TLIB_COPY.added);
+      _libRefresh();
+  };
+  if(file.size>ATT_ONE_BYTES){   // [1.1181]
+    var said=function(n){ _libBigSaid('libadd', TLIB_COPY.adding, n); };
+    _attBig(file, {toLibrary:true, tags:_libSuggest([file.name])}, {}, {bar:said,
+      done:function(a){ landed(null,{ok:true,attachment:a}); }, fail:function(msg){ landed(null,{ok:false,error:msg}); }});
+    said(0); return;
+  }
   var reader=new FileReader();
   reader.onerror=function(){ LIB_UP--; actFail('libadd', TLIB_COPY.addFailed); };
   reader.onload=function(){
@@ -16239,17 +16386,7 @@ function libAddUpload(file){
     api({action:'uploadAttachment', data:{fileName:file.name, mimeType:file.type,
          dataBase64:b64, toLibrary:true, tags:_libSuggest([file.name]),
          teacherId:TEACHER_ID, teacherToken:TOKEN}}, function(e,r){
-      LIB_UP--;
-      if(e||!r||!r.ok){ actFail('libadd',(r&&r.error)||TLIB_COPY.addFailed); _libRefresh(); return; }
-      // **Suggested, never applied silently.** The rule is kept and its place
-      // has moved: every tag a filename put on a file is drawn on that file's
-      // own row in the batch below, one press to take off.
-      if(r.attachment){
-        LIB_ADDED.push({attachmentId:r.attachment.attachmentId, fileName:r.attachment.fileName});
-        LIB_ADD_SEL[r.attachment.attachmentId]=true;   // lands ticked: "all" is the resting state
-      }
-      if(!LIB_UP) actDone('libadd', TLIB_COPY.added);
-      _libRefresh();
+      landed(e,r);
     });
   };
   reader.readAsDataURL(file);
@@ -19178,7 +19315,7 @@ var TCH_COPY={
   // wrong-type one is BUILT from the allowlist, on his instruction to "display
   // list of file types accepted", so it cannot drift from what is accepted.
   attach:'Add file',
-  attachHint:'Send a file. 10 MB limit. Maximum 10 files.',
+  attachHint:'Send a file. 1 GB limit. Maximum 10 files.',   // [1.1181] the staff limit; a family's own page still says 10 MB
   // [1.1026] under a message's attach, the way to the Social media tab; [1.1029] written for teachers, for AC's read
   socialHintA:'To send photos, videos or audio for social media, use the',socialHintB:'tab.',
   attachKeptGone:'This file was removed after a day unsent. Add it again.',   // [1.904] PLACEHOLDER — AC's to word
@@ -19243,7 +19380,9 @@ var TCH_COPY={
   // [1.513] — the SERVER's own wording for this case, reused rather than
   // invented: one sentence for one fact, wherever it is refused.
   attachEmpty:'That file is empty.',
-  attachTooBig:'File limit 10 MB',
+  attachTooBig:'File limit 1 GB',   // [1.1181]
+  attachKeepOpen:'Keep this page open until your file is added.',attachRetry:'Try again',   // [1.1181] PLACEHOLDER, AC's to word
+  attachSaving:'Your file is downloading.',attachSavingSub:'You can close this tab once the download has started.',   // [1.1181] PLACEHOLDER
   // [1.823] — a file pasted or dropped where it cannot go. PLACEHOLDER wording, AC's to write.
   attachNoTpl:'Templates hold words only. Add files to the message when you send it.',
   attachNotHere:'Files cannot be added here.',
@@ -19929,7 +20068,8 @@ function rComposer(id,draft,onInput,sendBtn,opts){
 var ATT_THUMBS = {};        // attachmentId -> data: URI, '' while in flight, false if there is none
 var ATT_PENDING = [];       // uploaded but not yet sent — the chips under the composer
 var ATT_BUSY = 0;           // uploads in flight, so Send can wait for them
-var ATT_MAX_BYTES = 10*1024*1024;
+var ATT_MAX_BYTES = 1024*1024*1024;   // [1.1181] AC, 23 December 2026: "build the larger teacher videos with the 1 GB limit"
+var ATT_ONE_BYTES = 10*1024*1024;     // [1.1181] over this a file goes up in pieces, and is opened and saved from Drive
 // Ten files to a message (AC, 6 September). The server drops anything past
 // this when the send claims them; refusing here as well is the courtesy —
 // a teacher finds out when they pick the eleventh, not when it vanishes.
@@ -19999,11 +20139,11 @@ function rAttachments(m){
     // Download sits beside it only when the tile views. A file a browser
     // cannot render has no pair: its tile downloads, and offering View on it
     // would be offering a choice that is not one.
-    var _canView=_attCanView(a.mimeType, a.fileName);
+    var _canView=_attCanView(a.mimeType, a.fileName), _big=Number(a.sizeBytes)>ATT_ONE_BYTES?',true':'';   // [1.1181]
     var _tile='<button type="button" class="att-tile'+_cls+'" title="'+esc(a.fileName)+'"'+
       (_st&&_st.state==='working'?' disabled':'')+
       ' onclick="event.stopPropagation();openAttachment('+jsq(a.attachmentId)+',\''+
-        (_canView?'view':'download')+'\')">'+
+        (_canView?'view':'download')+'\''+_big+')">'+
       art+
       '<span class="att-meta"><span class="att-name">'+esc(a.fileName)+'</span>'+
       '<span class="att-size">'+_foot+'</span></span></button>';
@@ -20026,7 +20166,7 @@ function rAttachments(m){
     return '<span class="att-wrap">'+_tile+
       '<button type="button" class="att-dl" title="'+esc(TCH_COPY.attachDownload)+'"'+
         (_st&&_st.state==='working'?' disabled':'')+
-        ' onclick="event.stopPropagation();openAttachment('+jsq(a.attachmentId)+',\'download\')">'+
+        ' onclick="event.stopPropagation();openAttachment('+jsq(a.attachmentId)+',\'download\''+_big+')">'+
         esc(TCH_COPY.attachDownload)+'</button>'+_keep+'</span>';
   }).join('')+'</div>'+
   // [1.868] — Save's step, under the files it is about.
@@ -20035,13 +20175,13 @@ function rAttachments(m){
 // The slow path, and a deliberate act: the whole file, base64, through the
 // same authenticated request everything else uses. A blob URL rather than a
 // data: URI so a 10MB PDF is not put through the address bar.
-function openAttachment(id, mode){
+function openAttachment(id, mode, big){   // [1.1181] big: a file over 10 MB, whose Download opens a tab on the tap too
   // [1.417] — keyed by the file, so two tiles pressed in a row cannot show
   // each other's state, and drawn by the tile itself rather than by a toast
   // in the corner. [1.404]'s mechanism, on the action it was never applied to.
   if(actBusy('att:'+id)) return;
   actStart('att:'+id, TCH_COPY.attachOpening);
-  if(mode!=='download') _attPreopen(id);   // [1.753] — on the tap, see _attPreopen
+  if(mode!=='download' || big) _attPreopen(id);   // [1.753] — on the tap, see _attPreopen
   // [1.504] — a save needs the BYTES; a cross-origin link cannot download.
   api({action:'getAttachment', data:{attachmentId:id, wantBytes:(mode==='download'), teacherId:TEACHER_ID, teacherToken:TOKEN}}, function(e,r){
     // [1.463] — a LINK is the fast answer and the bytes are the fallback, so
@@ -20050,7 +20190,7 @@ function openAttachment(id, mode){
     // already does and the held-file offer still applies.
     if(!e && r && r.ok && r.url){
       actClear('att:'+id);
-      _attOpenUrl_(r.url, r.fileName, id, mode);
+      _attOpenUrl_(r.url, r.fileName, id, mode, r.downloadUrl);
       return;
     }
     if(e||!r||!r.ok||!r.dataBase64){
@@ -20151,13 +20291,13 @@ var ATT_PREOPEN={};
 // AC, 9 October 2026: "it goes to a screen that say 'getting your file....' but there is no indication anything is
 // happening and a parent could easily click away thinking it's not working, as it takes around 10 seconds to
 // download. It needs an indication it's working." The same page in all three portals (check.js holds them alike).
-function _attWaitHtml(t, sub){
+function _attWaitHtml(t, sub, still){   // [1.1181] still: no turning ring, for a page with nothing left to wait for
   return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(t)+'</title>'+
     '<style>body{margin:0;font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#1f2937;background:#F5F7FA;'+
     'display:flex;align-items:center;justify-content:center;min-height:100vh}.w{text-align:center;padding:24px;max-width:340px}'+
     '.r{width:44px;height:44px;margin:0 auto 18px;border:4px solid #C9D6EA;border-top-color:#1E3A6E;border-radius:50%;animation:s .9s linear infinite}'+
     '@keyframes s{to{transform:rotate(360deg)}}.t{font-size:18px;font-weight:600;margin:0 0 6px}.s{font-size:14px;color:#5B6270;margin:0}</style></head>'+
-    '<body><div class="w"><div class="r" role="status" aria-label="'+esc(t)+'"></div><p class="t">'+esc(t)+'</p><p class="s">'+esc(sub)+'</p></div></body></html>';
+    '<body><div class="w">'+(still?'':'<div class="r" role="status" aria-label="'+esc(t)+'"></div>')+'<p class="t">'+esc(t)+'</p><p class="s">'+esc(sub)+'</p></div></body></html>';
 }
 function _attPreopen(id){
   try{
@@ -20177,7 +20317,19 @@ function _attSendTo(id, url){
   if(!w) return window.open(url,'_blank');
   try{ w.opener=null; w.location.href=url; return w; }catch(e){ try{ w.close(); }catch(_e){} return window.open(url,'_blank'); }
 }
-function _attOpenUrl_(url, fileName, id, mode){
+function _attOpenUrl_(url, fileName, id, mode, saveUrl){
+  // [1.1181] — a large file is saved from Drive, never through the server whole. The tab opened on the tap says so and goes to
+  // Drive's save address: over about 100 MB Google asks "Download anyway" there first, which this page must not be replaced by.
+  if(mode==='download' && saveUrl){
+    var sv=_attTakePreopen(id);
+    if(sv){
+      try{
+        sv.document.open(); sv.document.write(_attWaitHtml(TCH_COPY.attachSaving, TCH_COPY.attachSavingSub, true)); sv.document.close();
+        sv.opener=null; sv.location.href=saveUrl; return;
+      }catch(e){ try{ sv.close(); }catch(_e){} }
+    }
+    url=saveUrl;
+  }
   if(mode==='download'){
     var dl=document.createElement('a');
     dl.href=url; dl.download=fileName||'attachment';
@@ -20197,6 +20349,7 @@ function _attCanView(mimeType, fileName){
   var m=String(mimeType||'').toLowerCase();
   if(m.indexOf('image/')===0) return true;
   if(m.indexOf('audio/')===0) return true;
+  if(m.indexOf('video/')===0) return true;   // [1.1181] — it plays on Drive's page
   if(m==='application/pdf') return true;
   if(m==='text/plain') return true;
   // A row written before mimeType was stored, or a browser that sent nothing:
@@ -20204,7 +20357,7 @@ function _attCanView(mimeType, fileName){
   if(!m){
     var ext=String(fileName||'').toLowerCase().split('.').pop();
     return ['jpg','jpeg','png','gif','webp','heic','heif','pdf','txt',
-            'mp3','m4a','wav','aac','ogg'].indexOf(ext)>-1;
+            'mp3','m4a','wav','aac','ogg','mp4','mov','m4v','3gp','webm'].indexOf(ext)>-1;
   }
   return false;
 }
@@ -20373,6 +20526,7 @@ function attachUpload(file){
   var rec={tempId:'t'+Date.now()+Math.random(), fileName:file.name, mimeType:file.type,
            sizeBytes:file.size, uploading:true, attachmentId:''};
   ATT_PENDING.push(rec); ATT_BUSY++; render();
+  if(file.size>ATT_ONE_BYTES){ _attachBig(rec, file); return; }   // [1.1181]
   var reader=new FileReader();
   reader.onerror=function(){ _attFail(rec,'That file could not be read.'); };
   reader.onload=function(){
@@ -20393,6 +20547,28 @@ function attachUpload(file){
 // [1.402] — a failed file STAYS, marked. AC's blocked-send copy says "remove
 // file and reattach", which needs something to remove; and a teacher with
 // several files needs to see WHICH one failed. See the family portal's twin.
+// [1.1181] — a large file on a message. It belongs to the conversation it was added in: opening another one leaves it going, and it
+// is there, or its reason is, when this one is opened again.
+function _attachBig(rec, file){
+  rec.owner=ATT_OWNER; ATTUP.away.push(rec);
+  var off=function(){ ATTUP.away=ATTUP.away.filter(function(x){ return x!==rec; }); };
+  var job=_attBig(file, {}, rec, {
+    done:function(a){
+      off(); rec.uploading=false; rec.attachmentId=a.attachmentId; rec.fileName=a.fileName; rec.at=Date.now();
+      if(rec.again){ delete _upAgain[rec.again]; delete rec.again; }
+      ATT_BUSY=ATT_PENDING.filter(function(x){ return x.uploading; }).length;
+      if(ATT_PENDING.indexOf(rec)>-1) _attKeep(ATT_OWNER);
+      else if(rec.owner){ var all=_attKeptLoad(); all[rec.owner]=(all[rec.owner]||[]).concat([{attachmentId:rec.attachmentId,fileName:rec.fileName,mimeType:rec.mimeType||'',sizeBytes:rec.sizeBytes||0,fromLibrary:'',at:rec.at}]); _attKeptSave(all); }
+      render();
+    },
+    fail:function(msg){
+      rec.again=rec.again||_upCan(function(){ if(!rec.failed) return; rec.failed=false; rec.error=''; rec.uploading=true; ATT_BUSY++; _attBigAgain(job); render(); });
+      _attFail(rec, msg);
+      ATT_BUSY=ATT_PENDING.filter(function(x){ return x.uploading; }).length;
+    }
+  });
+  render();
+}
 function _attFail(rec, msg){
   rec.uploading=false;
   rec.failed=true;
@@ -20421,6 +20597,8 @@ function _attAnyFailed(){ return ATT_PENDING.some(function(x){ return x.failed; 
 // leave a queued send firing from a control the teacher can no longer see.
 
 function attachRemove(tempId){
+  var off=ATT_PENDING.filter(function(x){ return x.tempId===tempId; })[0];
+  if(off && off.owner){ ATTUP.away=ATTUP.away.filter(function(x){ return x!==off; }); if(off.up) _attBigCancel(off.up); }   // [1.1181] — a large one still going up, or one that failed, stops
   // Only from the composer. The upload itself is left alone: an id that is
   // never sent is never bound to a message, and the server's sweep removes it
   // a day later. Deleting it here would need a second endpoint to do what
@@ -20466,8 +20644,8 @@ function _attKeptBack(key){
     var gone=now-(Number(a.at)||0)>ATT_KEPT_MS;
     return {tempId:'t'+a.attachmentId,fileName:a.fileName,mimeType:a.mimeType,sizeBytes:a.sizeBytes,uploading:false,
       attachmentId:a.attachmentId,fromLibrary:a.fromLibrary||undefined,at:a.at,failed:gone,error:gone?TCH_COPY.attachKeptGone:''};
-  });
-  ATT_BUSY=0;
+  }).concat(ATTUP.away.filter(function(x){return x.owner===key;}));   // [1.1181] — a large file still going up, or one that failed
+  ATT_BUSY=ATT_PENDING.filter(function(x){return x.uploading;}).length;
 }
 function _attForThread(key, wasEditing){
   if(ATT_OWNER && ATT_OWNER!==key && !wasEditing) _attKeep(ATT_OWNER);   // [1.904] — the files go with the draft they belong to
@@ -20496,10 +20674,10 @@ var ATT_TYPES=[
   {m:'audio/wav',x:'WAV'}, {m:'audio/x-wav',x:'WAV'},
   {m:'audio/aac',x:'AAC'},
   {m:'audio/ogg',x:'OGG'},
-  {m:'audio/aiff',x:'AIFF'}, {m:'audio/x-aiff',x:'AIFF'}   // [1.815]
-  // No video: AC, 6 September, "videos have to be sent via a link." 10MB is
-  // thirty seconds of phone video, and a file served through the portal has to
-  // travel whole. The Link button in the composer is the route for those.
+  {m:'audio/aiff',x:'AIFF'}, {m:'audio/x-aiff',x:'AIFF'},   // [1.815]
+  // [1.1181] — video, for teachers and admin (AC, 23 December 2026). His 6 September rule, "videos have to be sent via a
+  // link", still holds for a family: their page's list has none, and the server refuses theirs.
+  {m:'video/mp4',x:'MP4'}, {m:'video/quicktime',x:'MOV'}, {m:'video/x-m4v',x:'M4V'}, {m:'video/3gpp',x:'3GP'}, {m:'video/webm',x:'WEBM'}
 ];
 // ── [1.513] — the chooser must accept files from iCloud and Drive too ────
 //
@@ -20562,12 +20740,11 @@ function rAttachRow(id){
   if(!ATT_PENDING.length&&!p) return h;
   h+='<div class="mst-mats msg-att cz"><div class="ms-lab">'+esc(TCH_COPY.attachedHead)+'</div>';
   ATT_PENDING.forEach(function(a){
-    var said=a.uploading?'<span class="lib-said working"><span class="spin">&#8635;</span> '+esc(TCH_COPY.attachOne)+'</span>'
-      :a.failed?'<span class="lib-said bad">'+esc(a.error||TCH_COPY.attachFailed)+'</span>'
+    var said=a.uploading||a.failed?_upSaid(a)   // [1.1181]
       :'<span class="lib-said">&#10003; '+esc(TLIB_COPY.fileAttached)+'</span>';
-    h+='<div class="ms-mat'+(a.failed?' bad':'')+'"><span class="ms-k">'+esc(MS_COPY.file)+'</span><span class="ms-ml">'+
+    h+='<div class="ms-mat'+(a.failed?' bad up':a.uploading?' up':'')+'"><span class="ms-k">'+esc(MS_COPY.file)+'</span><span class="ms-ml">'+
       (a.attachmentId&&!a.failed?'<button type="button" class="ms-matopen" onclick="openAttachment('+jsq(a.attachmentId)+',\'view\')">'+esc(a.fileName)+'</button>':esc(a.fileName))+'</span>'+
-      said+'<button type="button" class="ms-x" aria-label="'+esc(TCH_COPY.attachRemove)+'" title="'+esc(TCH_COPY.attachRemove)+'" onclick="attachRemove('+jsq(a.tempId)+')">✕</button></div>'+
+      said+'<button type="button" class="ms-x" aria-label="'+esc(TCH_COPY.attachRemove)+'" title="'+esc(TCH_COPY.attachRemove)+'" onclick="attachRemove('+jsq(a.tempId)+')">✕</button></div>'+_upKeep(a)+
       // ── [1.553] — the offer, under the file it is about ─────────────
       // **AC:** *"Add Blues Scale — Position 1.pdf to your library? / Add / No thanks"*, and *"ask every time"*.
       (a.uploading?'':_rAttKeep(a));
@@ -22197,7 +22374,7 @@ function sendStaffMessage(sendAt){
       t.scheduled=(t.scheduled||[]).filter(function(m){ return m!==pending; });
       t.draft=html;
       ATT_PENDING=_attRows.map(function(a){ return {tempId:'t'+a.attachmentId, fileName:a.fileName,   // [1.277]
-        mimeType:a.mimeType, sizeBytes:a.sizeBytes, uploading:false, attachmentId:a.attachmentId, at:Date.now()}; });
+        mimeType:a.mimeType, sizeBytes:a.sizeBytes, uploading:false, attachmentId:a.attachmentId, at:Date.now()}; }).concat(ATT_PENDING.filter(function(x){ return x.up; }));   // [1.1181] a large file already going up for the next one stays
       ATT_BUSY=0; _attKeep(ATT_OWNER);   // [1.904]
       showMsg((r&&r.error)||'Could not send message.','e');
       render();
@@ -22373,7 +22550,7 @@ function doSignOut(){
   TSET.loaded=false; TSET.awayEnabled=false; TSET.absentUntil=''; TSET.saving=false; actClear('away');   // [1.947] — the next teacher on this page does not see this one's Away, or its note
   SAVED_TPLS=[]; STUDIO_TPLS=[]; _savedTplsLoaded=false; _savedTplsInFlight=false;
   _libWorkClear();   // [1.824]
-  _attClear(); ATT_OWNER='';
+  _attBigCancelAll(); _attClear(); ATT_OWNER='';
   if(_pollTimer){ clearTimeout(_pollTimer); _pollTimer=null; }
   TT={asked:false,loading:false,data:null,guideOpen:false,ans:{},timer:{},sending:{},err:{},open:{},miss:{}};   // [1.731]
   MS={edits:{},asked:false,roster:null,rosterAsked:false,rosterLoading:false,card:null,cardStu:'',cardDate:'',cardTime:'',cardLoading:false,

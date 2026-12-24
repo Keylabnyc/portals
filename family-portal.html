@@ -3670,6 +3670,7 @@ var KL_STATE_COPY = {
   // tab was blocked. Distinct from the ordinary Download beside a tile
   // because this one costs nothing: the file is already in memory.
   attachDownloadHeld:'Download file',
+  attachSaving:'Your file is downloading.',attachSavingSub:'You can close this tab once the download has started.',   // [1.1181] PLACEHOLDER
   attachPopupBlocked:'Your browser blocked the new tab \u2014 try Download',
   // AC's wording, 9 September 2026, settled after asking what other software
   // calls these. The composer button is "Delete Draft" rather than "Cancel",
@@ -4489,11 +4490,11 @@ function rKlAttachments(m){
     // Download sits beside it only when the tile views. This is the portal the
     // arrangement was chosen FOR: a parent on a phone tapping a photo of sheet
     // music gets it opened, in one tap, with no menu in the way.
-    var _canView=_attCanView(a.mimeType, a.fileName);
+    var _canView=_attCanView(a.mimeType, a.fileName), _big=Number(a.sizeBytes)>KL_ATT_MAX_BYTES?',true':'';   // [1.1181] a teacher's or admin's large file
     var _tile='<button type="button" class="att-tile'+_cls+'" title="'+esc(a.fileName)+'"'+
       (_st&&_st.state==='working'?' disabled':'')+
       ' onclick="event.stopPropagation();klOpenAttachment('+jsq(a.attachmentId)+',\''+
-        (_canView?'view':'download')+'\')">'+
+        (_canView?'view':'download')+'\''+_big+')">'+
       art+
       '<span class="att-meta"><span class="att-name">'+esc(a.fileName)+'</span>'+
       '<span class="att-size">'+_foot+'</span></span></button>';
@@ -4510,7 +4511,7 @@ function rKlAttachments(m){
     return '<span class="att-wrap">'+_tile+
       '<button type="button" class="att-dl" title="'+esc(KL_STATE_COPY.attachDownload)+'"'+
         (_st&&_st.state==='working'?' disabled':'')+
-        ' onclick="event.stopPropagation();klOpenAttachment('+jsq(a.attachmentId)+',\'download\')">'+
+        ' onclick="event.stopPropagation();klOpenAttachment('+jsq(a.attachmentId)+',\'download\''+_big+')">'+
         esc(KL_STATE_COPY.attachDownload)+'</button></span>';
   }).join('')+'</div>';
 }
@@ -4601,13 +4602,13 @@ var ATT_PREOPEN={};
 // AC, 9 October 2026: "it goes to a screen that say 'getting your file....' but there is no indication anything is
 // happening and a parent could easily click away thinking it's not working, as it takes around 10 seconds to
 // download. It needs an indication it's working." The same page in all three portals (check.js holds them alike).
-function _attWaitHtml(t, sub){
+function _attWaitHtml(t, sub, still){   // [1.1181] still: no turning ring, for a page with nothing left to wait for
   return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(t)+'</title>'+
     '<style>body{margin:0;font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#1f2937;background:#F5F7FA;'+
     'display:flex;align-items:center;justify-content:center;min-height:100vh}.w{text-align:center;padding:24px;max-width:340px}'+
     '.r{width:44px;height:44px;margin:0 auto 18px;border:4px solid #C9D6EA;border-top-color:#1E3A6E;border-radius:50%;animation:s .9s linear infinite}'+
     '@keyframes s{to{transform:rotate(360deg)}}.t{font-size:18px;font-weight:600;margin:0 0 6px}.s{font-size:14px;color:#5B6270;margin:0}</style></head>'+
-    '<body><div class="w"><div class="r" role="status" aria-label="'+esc(t)+'"></div><p class="t">'+esc(t)+'</p><p class="s">'+esc(sub)+'</p></div></body></html>';
+    '<body><div class="w">'+(still?'':'<div class="r" role="status" aria-label="'+esc(t)+'"></div>')+'<p class="t">'+esc(t)+'</p><p class="s">'+esc(sub)+'</p></div></body></html>';
 }
 function _attPreopen(id){
   try{
@@ -4627,7 +4628,19 @@ function _attSendTo(id, url){
   if(!w) return window.open(url,'_blank');
   try{ w.opener=null; w.location.href=url; return w; }catch(e){ try{ w.close(); }catch(_e){} return window.open(url,'_blank'); }
 }
-function _attOpenUrl_(url, fileName, id, mode){
+function _attOpenUrl_(url, fileName, id, mode, saveUrl){
+  // [1.1181] — a large file is saved from Drive, never through the server whole. The tab opened on the tap says so and goes to
+  // Drive's save address: over about 100 MB Google asks "Download anyway" there first, which this page must not be replaced by.
+  if(mode==='download' && saveUrl){
+    var sv=_attTakePreopen(id);
+    if(sv){
+      try{
+        sv.document.open(); sv.document.write(_attWaitHtml(KL_STATE_COPY.attachSaving, KL_STATE_COPY.attachSavingSub, true)); sv.document.close();
+        sv.opener=null; sv.location.href=saveUrl; return;
+      }catch(e){ try{ sv.close(); }catch(_e){} }
+    }
+    url=saveUrl;
+  }
   if(mode==='download'){
     // ── [1.504] — this branch should now be unreachable for a real save ───
     //
@@ -4655,6 +4668,7 @@ function _attCanView(mimeType, fileName){
   var m=String(mimeType||'').toLowerCase();
   if(m.indexOf('image/')===0) return true;
   if(m.indexOf('audio/')===0) return true;
+  if(m.indexOf('video/')===0) return true;   // [1.1181] — it plays on Drive's page
   if(m==='application/pdf') return true;
   if(m==='text/plain') return true;
   // A row written before mimeType was stored, or a browser that sent nothing:
@@ -4662,16 +4676,16 @@ function _attCanView(mimeType, fileName){
   if(!m){
     var ext=String(fileName||'').toLowerCase().split('.').pop();
     return ['jpg','jpeg','png','gif','webp','heic','heif','pdf','txt',
-            'mp3','m4a','wav','aac','ogg'].indexOf(ext)>-1;
+            'mp3','m4a','wav','aac','ogg','mp4','mov','m4v','3gp','webm'].indexOf(ext)>-1;
   }
   return false;
 }
 
-function klOpenAttachment(id, mode){
+function klOpenAttachment(id, mode, big){   // [1.1181] big: a teacher's or admin's file over 10 MB, whose Download opens a tab on the tap too
   // [1.417] — keyed by the file; see the teacher portal's note.
   if(actBusy('att:'+id)) return;
   actStart('att:'+id, KL_ATT_OPENING);
-  if(mode!=='download') _attPreopen(id);   // [1.753] — on the tap, see _attPreopen
+  if(mode!=='download' || big) _attPreopen(id);   // [1.753] — on the tap, see _attPreopen
   // [1.504] — a save needs the BYTES; a cross-origin link cannot download.
   fapi('getAttachment', {attachmentId:id, wantBytes:(mode==='download')}, function(e,r){
     // [1.463] — a LINK is the fast answer and the bytes are the fallback, so
@@ -4679,7 +4693,7 @@ function klOpenAttachment(id, mode){
     // is the reader who waits longest for a file to come through the tool.
     if(!e && r && r.ok && r.url){
       actClear('att:'+id);
-      _attOpenUrl_(r.url, r.fileName, id, mode);
+      _attOpenUrl_(r.url, r.fileName, id, mode, r.downloadUrl);
       return;
     }
     if(e||!r||!r.ok||!r.dataBase64){

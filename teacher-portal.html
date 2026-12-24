@@ -2453,6 +2453,7 @@ select.cmp-lsel{font:inherit;font-size:13.5px;font-weight:700;padding:6px 8px;bo
 .sp-note-see{background:var(--bbg);color:var(--bt);border:1px solid var(--blue);border-radius:var(--r);padding:8px 12px;font-size:14px;font-weight:700;margin:.4rem 0}   /* [1.1190] the same line, made easy to see */
 .sp-save{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:.9rem}.sp-save .btn{width:auto}
 .sp-taken .btn{width:auto}.sp-rl-stu .sp-taken{padding:4px 0 0 26px}.sp-rl-stu .sp-taken .sp-err{display:inline;padding:0}   /* [1.1098] the same-title question */
+.sp-nm{display:inline-flex;gap:6px;align-items:center;flex:0 1 260px;min-width:200px;max-width:100%}.sp-nm .sp-other{flex:1 1 auto;min-width:0;width:100%}.sp-nm .btn{flex:0 0 auto;width:auto}   /* [1.1194] */
 .sp-sf{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 .5rem}.sp-sf .sp-in{flex:1 1 140px;min-width:0;width:auto}.sp-sf #sp-sf-q{flex:1 1 100%}   /* [1.1098] Sent's search */
 .sp-none{font-size:13px;color:var(--text3);padding:.25rem 0}
 /* [1.1084] the card's Title and Date, Saved as, a picked student's ×, and Sent one line a submission */
@@ -4896,6 +4897,7 @@ var GUIDE_COPY={
         'If what you are uploading is not listed, choose {{Other}} and describe it in the box.',
         'Choose {{Add at least one student}} to select a student. Students with a lesson on the {{Lesson Date}} are listed first, then all your students.',
         'Under {{Recent songs}}, click a song to fill in its title, and its composer if it was saved with that student’s song. To add another song, type its title and composer.',   // [1.1190] PLACEHOLDER
+        'To add someone who is not in the list, type their name in {{Add a name}} and click {{Add}}.',   // [1.1194] PLACEHOLDER
         'Choose {{No child}} for files that are not of one particular child, like a band performance or a tutorial.',
         'Each file is saved under the students’ names, the title and the date, as shown under {{Saved as:}}; a {{Lesson moment}} under your name and the students’ names. You don’t need to rename your files. Enter only the song title in {{Title}}: quotation marks are left out.',
         'The {{Lesson Date}} starts at the student’s most recent lesson, or at the event’s date when you choose an event under {{From}}. You can change it to any date.',   // [1.1170] AC's label; "if it was" a PLACEHOLDER (was "if the performance was")
@@ -5239,6 +5241,7 @@ var SP_COPY={   // teacher-facing — [1.1029], written for AC's read; [1.1084] 
   // [1.1147] AC, 19 December 2026: *"Change button to "Add at least one student", place that button first. Get rid of the no child
   // button and put that as the 1st option in the student dropdown list."*
   who:'Students',group:'No child',addWho:'Add at least one student',unpick:'Remove',
+  addName:'Add a name',addBtn:'Add',   // [1.1194] admin's Email families' words for the same box
   onDay:function(day){return 'Lessons on '+day;},allMine:'All your students',
   // [1.1147] AC's labels: *"Performance Title"*, *"Composer Name"*, *"Performance Date"* (they read Title, Composer and Date)
   // [1.1170] AC, 21 December 2026: *"It should say "Lesson Date" not performance date. It should day "Title" instead of "Performance Title""*
@@ -5455,6 +5458,8 @@ function _spKindOf(f){
 // "and 2 more", none for No child; " (1)", " (2)" when the submission has more than one file; the file's own extension.
 // [1.1097] photos have no title; with No child as well, the event's name or "Lesson" (alt) stands first.
 // [1.1147] a Lesson moment (moment: {teacher}): "[teacher] - [students] lesson moment", AC's; quotation marks out of a title.
+// [1.1194] — everyone on a card: its students, then the names typed.
+function _spWhoAll(b){return b.group?[]:b.who.map(_spStuName).concat(b.names||[]);}
 function _spWhoName(names){names=(names||[]).filter(Boolean);return names.length>3?names.slice(0,3).join(', ')+' and '+(names.length-3)+' more':names.join(', ');}
 function _spTitleClean(v){
   var s=String(v==null?'':v).replace(/["\u201C\u201D\u201E\u201F\u00AB\u00BB]/g,'').replace(/\s+/g,' ').trim();
@@ -5472,7 +5477,7 @@ function _spFileName(names,title,ymd,ext,k,alt,moment){
 function _spSavedNames(b){
   var need=_spNeeds(b),t=need.title?_spTitleClean(b.title):'';if(need.title&&!t)return [];
   var mo=need.moment?{teacher:(SP.data&&SP.data.me)||''}:null;   // [1.1147]
-  var names=b.group?[]:b.who.map(_spStuName),day=need.date&&_spDate(b.day)?b.day:'',alt=b.place==='lesson'?SP_COPY.lesson:_spEventName(b.eventId);
+  var names=_spWhoAll(b),day=need.date&&_spDate(b.day)?b.day:'',alt=b.place==='lesson'?SP_COPY.lesson:_spEventName(b.eventId);
   var list=_spMine().filter(function(m){return m.batchId===b.batchId;}).sort(function(x,y){return x.uploadedAt-y.uploadedAt;}).map(function(m){return m.fileName;})
     .concat(SP.queue.filter(function(j){return j.batchId===b.batchId&&!j.dead;}).map(function(j){return j.name;}));
   return list.map(function(nm,i){return _spFileName(names,t,day,_spExt(nm),list.length>1?i+1:0,alt,mo);});
@@ -5511,7 +5516,7 @@ function _spLastLesson(who){
 var SP_SONGS_MAX=8;
 function _spSongs(b){
   if(b.group||!b.who.length)return [];
-  var D=(SP.data&&SP.data.songs)||{},all=((SP.data&&SP.data.students)||[]).map(function(s){return s.name;}),names=b.who.map(_spStuName),by={},out=[],named={};
+  var D=(SP.data&&SP.data.songs)||{},all=((SP.data&&SP.data.students)||[]).map(function(s){return s.name;}),names=_spWhoAll(b),by={},out=[],named={};
   var add=function(id,t,c,e){
     t=_socTitleOnly(t,names,all).title;if(!t)return;
     var k=t.toLowerCase()+'|'+String(c||'').toLowerCase(),x=by[k];
@@ -5855,9 +5860,21 @@ function spDeleteBatch(id){
 // ── The card: Students, Title, Date, From, Category, the note ─────────────────────────────────────────────────────────
 function _spCard(){return SP.edit||SP.open;}
 function spWho(id){var b=_spCard();if(!b)return;b.err='';
-  if(id==='group'){b.group=!b.group;if(b.group)b.who=[];}
+  if(id==='group'){b.group=!b.group;if(b.group){b.who=[];b.names=[];b.nameText='';}}
   else{b.group=false;var i=b.who.indexOf(id);if(i>-1)b.who.splice(i,1);else b.who.push(id);}
   _spAuto(b);render();}
+// [1.1194] — AC, 24 December 2026: *"The admin and teacher need to be able to add any name they want, not restricted to Keylab
+// students."* A name typed becomes a chip like a student's; the whole name of one of the teacher's own students is that student.
+function _spTakeName(b){
+  var n=_spClean(b.nameText).slice(0,80),k=n.toLowerCase();b.nameText='';if(!n)return;
+  var hit=((SP.data&&SP.data.students)||[]).filter(function(s){return _spClean(s.name).toLowerCase()===k;});
+  b.group=false;b.names=b.names||[];
+  if(hit.length===1){if(b.who.indexOf(hit[0].studentId)<0)b.who.push(hit[0].studentId);}
+  else if(!b.names.some(function(x){return x.toLowerCase()===k;}))b.names.push(n);
+}
+function spNameText(v){var b=_spCard();if(b)b.nameText=String(v||'');}
+function spName(){var b=_spCard();if(!b)return;b.err='';_spTakeName(b);_spAuto(b);render();var el=document.getElementById('sp-addname');if(el&&el.focus){try{el.focus();}catch(e){}}}
+function spNameOff(i){var b=_spCard();if(!b||!b.names)return;b.err='';b.names.splice(i,1);_spAuto(b);render();}
 function spWhere(place,id){var b=_spCard();if(!b)return;b.err='';b.place=place;b.eventId=place==='event'?id:'';_spAuto(b);render();}
 // [1.1147] What are you uploading?: one of the list, or Other (OTHER), which opens the box for the teacher's own label.
 var SP_OTHER='-other-';   // never a type's name: a leading dash is taken off every name the server keeps
@@ -5889,7 +5906,7 @@ function _socTitleOnly(title,names,all){
   return {has:hit,title:hit?keep.join(' - '):t,who:parts.filter(isName)};
 }
 function _spTitleWarn(b){
-  var T=_socTitleOnly(b.title,b.group?[]:b.who.map(_spStuName),((SP.data&&SP.data.students)||[]).map(function(s){return s.name;}))   /* any student's full name counts, picked or not */;
+  var T=_socTitleOnly(b.title,_spWhoAll(b),((SP.data&&SP.data.students)||[]).map(function(s){return s.name;}))   /* any student's full name counts, picked or not */;
   return T.has?'<span class="sp-err">'+esc(SP_COPY.titleHas)+'</span>'+(T.title?' <button type="button" class="btn btn-s" onclick="spTitleUse('+jsq(T.title)+')">'+esc(SP_COPY.titleUse(T.title))+'</button>':''):'';
 }
 function spTitleUse(t){var b=_spCard();if(!b)return;b.title=String(t||'');render();}
@@ -5899,14 +5916,15 @@ function spDay(v){var b=_spCard();if(!b)return;b.day=String(v||'');b.dayAuto=fal
 function spSave(over){
   var C=SP_COPY,b=_spCard();if(!b||b.busy)return;
   b.ask=null;   // [1.1098] the question answered (Overwrite), or the card sent again
+  if(_spClean(b.nameText)){_spTakeName(b);_spAuto(b);}   // [1.1194] a name typed and not added yet is not lost
   // [1.1147] checked in the card's order, as the server checks it: the type, the students, the title, the composer, the date, the note
   var need=_spNeeds(b),kinds=_spCardKinds(b),T=_spTagOf(b),tag=T.tag,title=need.title?_spTitleClean(b.title):'';
   var composer=need.composer?_spClean(b.composer):'',day=need.date?b.day:'';   // [1.1098]
-  var err=!tag?(b.other?C.noOther:C.noWhat):!b.who.length&&!b.group?C.noWho:need.title&&!title?C.noTitle:need.composer&&!composer?C.noComposer:need.date&&!_spDate(b.day)?C.noDate:!String(b.note||'').trim()?C.noNote:'';   // [1.1045] the note
+  var err=!tag?(b.other?C.noOther:C.noWhat):!_spWhoAll(b).length&&!b.group?C.noWho:need.title&&!title?C.noTitle:need.composer&&!composer?C.noComposer:need.date&&!_spDate(b.day)?C.noDate:!String(b.note||'').trim()?C.noNote:'';   // [1.1045] the note
   // [1.1097] — a recital video is of a student; [1.1098] with more than one recital open, the one chosen (the server's words).
   // Nothing need be listed first: Send adds the song.
   if(!err&&tag&&tag===SP.data.recitalTag){
-    if(b.group||!b.who.length)err=C.recitalWho;
+    if(!_spWhoAll(b).length)err=C.recitalWho;
     else if(!_spCardRec(b)&&!_spIsRecEvent(b.eventId)&&_spRecs().length>1)err=C.recitalPick;
   }
   if(_spAsksSplit(b)&&!_spSplitOf(b))err=C.splitPick;   // [1.1186]
@@ -5916,7 +5934,7 @@ function spSave(over){
   if(!jobs.length&&!mineB.length){if(SP.open===b){SP.open=null;_spNextFile(b);}render();return;}
   b.busy=true;b.err='';b.title=title;render();
   // [1.1045] files: how many the submission has, those still on their way too, so the office's email waits for the last
-  api({action:'teacherSocialDetails',data:{teacherToken:TOKEN,batchId:b.batchId,studentIds:b.who.slice(),group:b.group,kinds:kinds,
+  api({action:'teacherSocialDetails',data:{teacherToken:TOKEN,batchId:b.batchId,studentIds:b.who.slice(),names:(b.names||[]).slice(),group:b.group,kinds:kinds,
       place:b.place,eventId:b.eventId,tag:tag,other:T.other,note:b.note,title:title,composer:composer,takenOn:day,files:jobs.length+mineB.length,overwrite:over===true}},function(e,r){
     b.busy=false;
     if(!e&&r&&r.conflict){b.ask=r.conflict;render();return;}   // [1.1098] another song of this title: nothing saved, the teacher says
@@ -5925,7 +5943,7 @@ function spSave(over){
     // Files of it not yet started start where the card now says.
     SP.queue.forEach(function(j){if(j.batchId===b.batchId&&!j.uploadId)j.at={place:b.place,eventId:b.eventId};});
     if(SP.queue.some(function(j){return j.batchId===b.batchId;}))
-      SP.sent[b.batchId]={who:b.who.slice(),group:b.group,place:b.place,eventId:b.eventId,tag:tag,other:T.other,note:b.note,title:title,day:day,composer:composer};
+      SP.sent[b.batchId]={who:b.who.slice(),names:(b.names||[]).slice(),group:b.group,place:b.place,eventId:b.eventId,tag:tag,other:T.other,note:b.note,title:title,day:day,composer:composer};
     if(SP.edit===b)SP.edit=null;else{SP.open=null;_spNextFile(b);}
     _spRelease(b.batchId);
     _spReopen();render();
@@ -5963,11 +5981,11 @@ function spEdit(batchId){
   var mine=_spMine().filter(function(x){return x.batchId===batchId;}),m=mine.filter(function(x){return x.detailsAt;})[0]||mine[0],s=SP.sent[batchId];
   if(!m&&!s)return;
   SP.delAsk='';
-  if(m&&(m.detailsAt||!s))SP.edit={batchId:batchId,who:m.studentIds.slice(),group:!!m.detailsAt&&!m.studentIds.length,place:m.place,eventId:m.eventId,
+  if(m&&(m.detailsAt||!s))SP.edit={batchId:batchId,who:m.studentIds.slice(),names:(m.names||[]).slice(),group:!!m.detailsAt&&!m.studentIds.length&&!(m.names||[]).length,place:m.place,eventId:m.eventId,
     tag:m.tag,note:String(m.note||''),title:m.title||'',   // [1.1186] never the file's name
     day:m.takenOn||_spNameDay(m.fileName)||(m.uploadedAt?_spYmd(new Date(m.uploadedAt)):''),dayAuto:false,busy:false,err:'',
     composer:String(m.composer||'')};   // [1.1098]
-  else SP.edit={batchId:batchId,who:s.who.slice(),group:s.group,place:s.place,eventId:s.eventId,tag:s.tag,note:s.note,
+  else SP.edit={batchId:batchId,who:s.who.slice(),names:(s.names||[]).slice(),group:s.group,place:s.place,eventId:s.eventId,tag:s.tag,note:s.note,
     title:s.title,day:s.day||_spYmd(new Date()),dayAuto:false,busy:false,err:'',composer:s.composer||''};
   // [1.1147] a type no longer on admin's list (renamed or deleted since), or the teacher's own: Other, with its words in the box
   var E=SP.edit;E.other=false;E.otherText='';
@@ -5995,6 +6013,7 @@ function _spCardHtml(b){
   var picked={},whoChips=b.who.map(function(id){picked[id]=1;
     return '<button type="button" class="day-chip on" aria-label="'+esc(C.unpick+' '+(_spStuName(id)||''))+'" onclick="spWho('+jsq(id)+')">'+esc(_spStuName(id)||id)+
       '<span class="sp-x">×</span></button>';}).join('');
+  whoChips+=(b.names||[]).map(function(n,i){return '<button type="button" class="day-chip on" aria-label="'+esc(C.unpick+' '+n)+'" onclick="spNameOff('+i+')">'+esc(n)+'<span class="sp-x">×</span></button>';}).join('');   // [1.1194]
   if(b.group)whoChips+='<button type="button" class="day-chip on" aria-label="'+esc(C.unpick+' '+C.group)+'" onclick="spWho(\'group\')">'+esc(C.group)+'<span class="sp-x">×</span></button>';
   var onDay=_spOnDay(b.day).filter(function(x){return !picked[x.s.studentId];}),rest=S.filter(function(s){return !picked[s.studentId];});
   var opt=function(s,t){return '<option value="'+esc(s.studentId)+'">'+esc(s.name+(t?' · '+t:''))+'</option>';};
@@ -6002,7 +6021,9 @@ function _spCardHtml(b){
     (b.group?'':'<option value="group">'+esc(C.group)+'</option>')+
     (onDay.length?'<optgroup label="'+esc(C.onDay(SP_DAYS[_spDate(b.day).getDay()]))+'">'+onDay.map(function(x){return opt(x.s,x.s.trialDate?x.s.trialTime:x.s.time);}).join('')+'</optgroup>':'')+
     (rest.length?'<optgroup label="'+esc(C.allMine)+'">'+rest.map(function(s){return opt(s,'');}).join('')+'</optgroup>':'')+'</select>';
-  h+='<div class="day-sec"><div class="day-lbl">'+esc(C.who)+'</div><div class="day-chips">'+add+whoChips+'</div></div>';
+  h+='<div class="day-sec"><div class="day-lbl">'+esc(C.who)+'</div><div class="day-chips">'+add+
+    '<span class="sp-nm"><input type="text" id="sp-addname" class="sp-other" maxlength="80" autocomplete="off" aria-label="'+esc(C.addName)+'" placeholder="'+esc(C.addName)+'" value="'+esc(b.nameText||'')+'" oninput="spNameText(this.value)" onkeydown="if(event.key===\'Enter\'){event.preventDefault();spName();}">'+
+    '<button type="button" class="btn btn-s" onclick="spName()">'+esc(C.addBtn)+'</button></span>'+whoChips+'</div></div>';
   // [1.1147] Performance Title, then Composer Name and Performance Date side by side; none of them for a Lesson moment.
   if(need.title){
     h+=_spSongsHtml(b);   // [1.1190]
@@ -6198,8 +6219,8 @@ function _spSentHtml(){
   var info={};
   order.forEach(function(id){
     var list=by[id],js=jobs[id]||[],m=list.filter(function(x){return x.detailsAt;})[0],s=SP.sent[id],d=null;
-    if(m)d={title:m.title,composer:m.composer,ids:m.studentIds,tag:m.tag,place:m.place,evId:m.eventId,ev:m.eventName||_spEventName(m.eventId),note:m.note,day:m.takenOn};
-    else if(s)d={title:s.title,composer:s.composer,ids:s.group?[]:s.who,tag:s.tag,place:s.place,evId:s.eventId,ev:_spEventName(s.eventId),note:s.note,day:s.day};
+    if(m)d={title:m.title,composer:m.composer,ids:m.studentIds,names:m.names||[],tag:m.tag,place:m.place,evId:m.eventId,ev:m.eventName||_spEventName(m.eventId),note:m.note,day:m.takenOn};
+    else if(s)d={title:s.title,composer:s.composer,ids:s.group?[]:s.who,names:s.names||[],tag:s.tag,place:s.place,evId:s.eventId,ev:_spEventName(s.eventId),note:s.note,day:s.day};
     var kinds=list.map(function(x){return x.kind;}).concat(js.map(function(j){return j.kind;}));
     var types=kinds.map(function(k){return k==='video'?(d&&d.tag)||'video':k;}).filter(function(v,i,a){return a.indexOf(v)===i;});
     var day=(d&&d.day)||(list[0]?_spYmd(new Date(list[0].uploadedAt)):'');
@@ -6214,7 +6235,7 @@ function _spSentHtml(){
     var d=info[id].d,kinds=info[id].kinds;
     // [1.1097] — AC: *"The categories themselves describe what is sent"*: a video's category stands in for "Video"
     var L=_spLead(d?d.tag:'',kinds);
-    var parts=d?[d.title,d.composer,d.ids.length?d.ids.map(_spStuName).filter(Boolean).join(', '):C.group,d.place==='event'?d.ev:'',L.tag,_spDayShow(d.day)]   // [1.1098] the composer after the title
+    var parts=d?[d.title,d.composer,d.ids.length||d.names.length?d.ids.map(_spStuName).filter(Boolean).concat(d.names).join(', '):C.group,d.place==='event'?d.ev:'',L.tag,_spDayShow(d.day)]   // [1.1098] the composer after the title
       :[C.noDetails,list[0]?_spDayShow(_spYmd(new Date(list[0].uploadedAt))):''];
     var k='b:'+id,ask=SP.delAsk===k,busy=SP.delBusy===k,err=SP.delErr[k];
     // [1.1097] — AC: *"a timestamp on submissions is needed in the teacher portal"*: when its last file landed, as admin shows it
@@ -6238,7 +6259,7 @@ function _spSentHtml(){
 function _spSentMatch(I){
   var F=SP.sf,d=I.d||{},q=_spClean(F.q).toLowerCase();
   if(q&&[d.title,d.composer,d.note].join(' ').toLowerCase().indexOf(q)<0)return false;
-  if(F.stu&&(d.ids||[]).indexOf(F.stu)<0)return false;
+  if(F.stu&&(d.ids||[]).indexOf(F.stu)<0&&!(d.names||[]).some(function(n){return 'n:'+n.toLowerCase()===F.stu;}))return false;   // [1.1194]
   if(F.where&&(F.where==='lesson'?d.place!=='lesson':!(d.place==='event'&&d.evId===F.where)))return false;
   if(F.type&&I.types.indexOf(F.type)<0)return false;
   if(F.month&&I.month!==F.month)return false;
@@ -6248,6 +6269,7 @@ function _spSentFilters(order,info){
   var C=SP_COPY.sf,F=SP.sf,stu={},evs={},types={},months={};
   order.forEach(function(id){var I=info[id],d=I.d||{};
     (d.ids||[]).forEach(function(s){var n=_spStuName(s);if(n)stu[s]=n;});
+    (d.names||[]).forEach(function(n){stu['n:'+n.toLowerCase()]=n;});
     if(d.place==='event'&&d.evId&&d.ev)evs[d.evId]=d.ev;
     I.types.forEach(function(t){types[t]=t==='photo'||t==='audio'||t==='video'?C.types[t]:t;});
     if(I.month)months[I.month]=_klMonthName(I.month.slice(5))+' '+I.month.slice(0,4);});

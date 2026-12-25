@@ -1007,6 +1007,14 @@ input[type=checkbox]{width:13px;height:13px;padding:0;margin:0;border:0;border-r
    A tile, not a link: there is no URL to give anybody. Pressing one asks the
    server for the file by id and the server decides, from the conversation it
    was sent to, whether to answer. */
+/* [1.1209] AC, 24 December 2026: "files should be colored by type: audio amber, photo blue, video red, document grey". One rule for every
+   place a file is shown. It wins over the surface it sits on, so a file is the same color in a message, a list and a form. */
+.fk-audio{background:#FAEABB!important;border-color:#7A5000!important;color:#4A2E00!important}
+.fk-photo{background:#D0E2F8!important;border-color:#1C4A82!important;color:#0C2A52!important}
+.fk-video{background:#FAD4D4!important;border-color:#962020!important;color:#560A0A!important}
+.fk-doc{background:#DADADA!important;border-color:#666!important;color:#2E2E2E!important}
+.fk .att-size,.fk .att-glyph{color:inherit!important}.fk .att-glyph{background:rgba(255,255,255,.55)!important}
+.sp-th.fk,.sp-tw.fk{border:2px solid;box-sizing:border-box}.sp-att-f.fk{border:1px solid}.sp-att-f.fk .sp-att-p{color:inherit}.sp-pill{display:inline-block;padding:2px 8px;border:1px solid;border-radius:999px;font-size:12px;font-weight:600}
 .att-strip{display:flex;flex-wrap:wrap;gap:6px;margin:.45rem 0 .1rem}
 .att-tile{display:flex;align-items:center;gap:8px;max-width:100%;padding:5px 9px 5px 5px;
   border:1px solid var(--border2);border-radius:var(--rl);background:#fff;
@@ -1036,8 +1044,10 @@ input[type=checkbox]{width:13px;height:13px;padding:0;margin:0;border:0;border-r
    a phone. Never grey — [1.404]'s rule applies here too. */
 .att-tile.att-busy{border-color:var(--blue);background:var(--bbg);color:var(--bt);cursor:progress}
 .att-tile.att-busy .att-size{color:var(--bt);font-weight:600}
-.att-tile.att-bad{border-color:var(--red);background:rgba(220,38,38,.08);color:var(--red)}
-.att-tile.att-bad .att-size{color:var(--red);font-weight:600}
+/* [1.1209] white with a solid red !, in every bubble: a video is red now, and must not look like a file that failed */
+.att-tile.att-bad{border:2px solid var(--red)!important;background:#fff!important;color:var(--red)!important}
+.att-tile.att-bad .att-size{color:var(--red)!important;font-weight:600}
+.att-tile.att-bad .att-warn{background:var(--red)!important;color:#fff!important;font-size:22px}
 .bubble.mine .att-tile{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.45);color:#fff}
 .bubble.mine .att-tile:hover{background:rgba(255,255,255,.28)}
 .att-thumb{width:46px;height:46px;object-fit:cover;border-radius:var(--r);flex:0 0 auto;background:var(--bg4)}
@@ -5808,6 +5818,7 @@ function _spSendAll(){
 }
 // A small picture of each file, made on the phone, so one IMG_1234 can be told from another. One at a time; a file the browser
 // cannot show keeps the word for what it is.
+function _fkKind(k){return ' fk fk-'+({video:1,audio:1,photo:1}[k]?k:'doc');}   // Social's files say what they are
 function _spThHtml(j){return j.th?'<img alt="" src="'+esc(j.th)+'">':'<span>'+esc(SP_COPY.kind[j.kind]||'')+'</span>';}
 function _spThumbs(){
   if(SP.thBusy||typeof URL==='undefined'||!URL.createObjectURL||!document.createElement)return;
@@ -6298,7 +6309,7 @@ function _spNoteHtml(b,H,files){   // [1.1206] files: those the message goes wit
   var C=SP_COPY,A=_spArg(b),X=_spSfx(b),row=!!H;
   // [1.1045] the note, required: its own label, as Students and From have
   return '<div class="day-sec'+H+'"><div class="day-lbl">'+esc(C.note)+'</div><div class="sp-note-see" id="sp-note-see'+X+'">'+esc(C.noteWho)+'</div>'+(SP.edit===b&&b.inSet?'<div class="sp-note-who">'+esc(C.noteOne)+'</div>':'')+   // [1.1167] who reads it; [1.1190] AC: *"Make sure the warning that the messages are visible to families is shown for the notes field"*
-    (files?'<div class="sp-msg"><div class="sp-att">'+files.map(function(j){return j?'<span class="sp-att-f"><span class="sp-att-p" id="sp-ta-'+j.id+'">'+_spThHtml(j)+'</span><span class="sp-att-n">'+esc(j.name)+'</span></span>':'';}).join('')+'</div>':'')+
+    (files?'<div class="sp-msg"><div class="sp-att">'+files.map(function(j){return j?'<span class="sp-att-f'+_fkKind(j.kind)+'"><span class="sp-att-p" id="sp-ta-'+j.id+'">'+_spThHtml(j)+'</span><span class="sp-att-n">'+esc(j.name)+'</span></span>':'';}).join('')+'</div>':'')+
     '<textarea class="sp-note" id="sp-note'+X+'"'+(A?' aria-label="'+esc(C.note)+'"':'')+' aria-describedby="sp-note-see'+X+'" rows="5" placeholder="'+esc(C.notePh)+'" oninput="spNote(this.value'+A+')">'+esc(b.note)+'</textarea>'+(files?'</div>'+(b.who.length?'<div class="sp-note-who">'+esc(C.oneEmail)+'</div>':''):'')+'<div class="sp-err" id="sp-long-note'+X+'">'+esc(_spTooLong('note',b.note))+'</div></div>'+
     // [1.1199] what only admin reads, after what the family can
     '<div class="day-sec'+H+'"><div class="day-lbl">'+esc(C.adminNote)+' <span class="sp-opt">'+esc(C.adminNoteOpt)+'</span></div><div class="sp-note-who" id="sp-admin-see'+X+'">'+esc(C.adminNoteWho)+'</div>'+
@@ -6338,7 +6349,7 @@ function _spManyHtml(b){
     L.map(function(g){
       var one=g.length===1,msg=red(g.map(function(x){return x.err;}).filter(note)[0])+'<div class="sp-g">'+_spNoteHtml(g[0],' sp-h',one?null:g.map(job))+'</div>';
       return '<div class="'+(one?'':'sp-set')+'">'+g.map(function(x){var j=job(x);
-        return '<div class="sp-f" id="sp-f-'+x.batchId+'"><div class="sp-th" id="sp-th-'+(j?j.id:'')+'">'+(j?_spThHtml(j):'')+'</div><div class="sp-f-b">'+_spRows(_spLive(x.batchId),true)+
+        return '<div class="sp-f" id="sp-f-'+x.batchId+'"><div class="sp-th'+(j?_fkKind(j.kind):'')+'" id="sp-th-'+(j?j.id:'')+'">'+(j?_spThHtml(j):'')+'</div><div class="sp-f-b">'+_spRows(_spLive(x.batchId),true)+
           (note(x.err)?'':red(x.err))+_spAskHtml(x)+_spWhoHtml(x)+_spCardHtml(x)+(one?msg:'')+'</div></div>';}).join('')+(one?'':'<div class="sp-set-m">'+msg+'</div>')+'</div>';}).join('')+
     _spRows(SP.queue.filter(function(j){return j.batchId===b.batchId;}),true)+'</div></fieldset>'+_spSaveHtml(b);
 }
@@ -6477,7 +6488,7 @@ function _spRows(list,inCard){
   return list.map(function(j){
     var pct=j.size?Math.floor(j.sent*100/j.size):0,go=!!SP.go[j.batchId],what=(C.kind[j.kind]||C.kind.photo)+' · '+_spSize(j.size);
     var st=j.state==='send'?C.sending(pct):j.state==='wait'&&go?C.waiting:'',dup=inCard?_spDup(j):'';
-    return '<div class="sp-row" id="sp-j-'+j.id+'">'+(inCard&&SP.open&&j.batchId===SP.open.batchId&&!SP.more.length&&!j.dead&&_spLive(j.batchId).length>1?'<div class="sp-tw" id="sp-th-'+j.id+'">'+_spThHtml(j)+'</div>':'')+(inCard?'<span class="sp-name">'+esc(j.name)+'</span><span class="sp-meta">'+esc(what)+'</span>':'<span class="sp-name sp-meta">'+esc(what)+'</span>')+
+    return '<div class="sp-row" id="sp-j-'+j.id+'">'+(inCard&&SP.open&&j.batchId===SP.open.batchId&&!SP.more.length&&!j.dead&&_spLive(j.batchId).length>1?'<div class="sp-tw'+_fkKind(j.kind)+'" id="sp-th-'+j.id+'">'+_spThHtml(j)+'</div>':'')+(inCard?'<span class="sp-name">'+esc(j.name)+'</span><span class="sp-meta"><span class="sp-pill'+_fkKind(j.kind)+'">'+esc(what)+'</span></span>':'<span class="sp-name sp-meta"><span class="sp-pill'+_fkKind(j.kind)+'">'+esc(what)+'</span></span>')+
       '<span class="sp-st">'+(j.state==='fail'?'<span class="sp-err">'+esc(j.err||C.failed)+'</span>':dup?'<span class="sp-err">'+esc(dup)+'</span>':esc(st))+'</span>'+
       (j.state==='fail'?(j.dead?'':'<button type="button" class="btn btn-p" onclick="spRetry('+j.id+')">'+esc(C.retry)+'</button>')+
         '<button type="button" class="btn btn-s" onclick="spRemove('+j.id+')">'+esc(C.remove)+'</button>'
@@ -6566,7 +6577,7 @@ function _spRowsMine(list){
   var C=SP_COPY;
   return list.map(function(m){
     var ask=SP.delAsk===m.mediaId,busy=SP.delBusy===m.mediaId,err=SP.delErr[m.mediaId];
-    return '<div class="sp-row"><span class="sp-name">'+esc(m.fileName)+'</span><span class="sp-meta">'+esc((C.kind[m.kind]||'')+' · '+_spSize(m.sizeBytes))+'</span>'+
+    return '<div class="sp-row"><span class="sp-name">'+esc(m.fileName)+'</span><span class="sp-meta"><span class="sp-pill'+_fkKind(m.kind)+'">'+esc((C.kind[m.kind]||'')+' · '+_spSize(m.sizeBytes))+'</span></span>'+
       (ask?'':'<button type="button" class="btn btn-s" onclick="SP.delAsk='+jsq(m.mediaId)+';render()">'+esc(C.remove)+'</button>')+
       (ask?'<div class="sp-ask">'+esc(C.delAsk(C.one[m.kind]||C.one.photo))+' <button type="button" class="btn btn-danger" onclick="spDelete('+jsq(m.mediaId)+')"'+(busy?' disabled':'')+'>'+esc(busy?C.deleting:C.delYes)+'</button>'+
         '<button type="button" class="btn btn-s" onclick="SP.delAsk=\'\';render()">'+esc(C.delNo)+'</button>'+(err?'<span class="sp-err">'+esc(err)+'</span>':'')+'</div>':'')+
@@ -8662,7 +8673,7 @@ function mstForm(){
         var m=at>-1?a.mats[at]:o;
         if(at>-1&&_msMatEditing('asg',at))return _msMatEditRow('asg',at,m);
         return '<div class="ms-pick-row"><input type="checkbox"'+(at>-1?' checked':'')+' aria-label="'+esc(m.label||m.url)+'" onclick="mstOfferTick('+i+')">'+
-        '<span class="ms-k">'+esc(m.kind==='link'?MS_COPY.link:MS_COPY.file)+'</span><span class="ms-ml">'+   // the name opens it, the tick sends it (AC, 13 September)
+        '<span class="ms-k'+(m.kind==='link'?'':_fkMat(m))+'">'+esc(m.kind==='link'?MS_COPY.link:MS_COPY.file)+'</span><span class="ms-ml">'+   // the name opens it, the tick sends it (AC, 13 September)
         (m.kind==='link'?'<a href="'+esc(m.url)+'" target="_blank" rel="noopener noreferrer">'+esc(m.label||m.url)+'</a>'
           :'<button type="button" class="ms-matopen" onclick="openAttachment('+jsq(m.attachmentId)+',\'view\')">'+esc(m.label)+'</button>')+'</span>'+
         (at>-1?_msMatEditBtn('asg',at,m):'')+'</div>'+
@@ -9196,12 +9207,14 @@ function msEditSave(d){
   });
 }
 function _msYmdOf(ms){return _nyYmdOf(Number(ms)||0);}   // [1.762] — the New York day it was sent
+// [1.1209] a file here is shown by its Display Text, which may not say what it is: then by the name it is saved under
+function _fkMat(m){return m.kind!=='file'?'':_fk(m.label)||(m.attachmentId?_fk(_attName(m.attachmentId)):'');}
 function _msMatRow(m,tail,head){
   if(m.upFailed&&!tail)return '';   // [1.806] — an upload that failed is not in the list; [1.1181] — where the list can be changed, it stays with its reason, Try again and ✕
   var k={book:MS_COPY.book,link:MS_COPY.link,file:MS_COPY.file}[m.kind]||'';
   // [1.899] — AC: *"In the materials list, any files or links should be clickable to open them up for easy access for the
   // teacher."* A file's name opens it, as a link's always has.
-  return '<div class="ms-mat'+(m.upFailed?' bad up':m.uploading?' up':'')+'">'+(head||'')+'<span class="ms-k">'+esc(k)+'</span><span class="ms-ml">'+
+  return '<div class="ms-mat'+(m.upFailed?' bad up':m.uploading?' up':'')+'">'+(head||'')+'<span class="ms-k'+_fkMat(m)+'">'+esc(k)+'</span><span class="ms-ml">'+
     (m.kind==='link'?'<a href="'+esc(m.url)+'" target="_blank" rel="noopener noreferrer">'+esc(m.label||m.url)+'</a>'
       :m.kind==='file'&&m.attachmentId&&!m.uploading?'<button type="button" class="ms-matopen" title="'+esc(MST_COPY.openFile)+'" onclick="openAttachment('+jsq(m.attachmentId)+',\'view\')">'+esc(m.label)+'</button>'
       :esc(m.label))+'</span>'+
@@ -9290,7 +9303,7 @@ function _msPickPanel(p){
     (all.length?'<div class="ms-pick-list">'+all.map(function(f){
       var fid=id(f),t=(f.tags||[]).concat(f.myTags||[]).map(_libTagName).filter(Boolean).concat(f.privateTags||[]);
       return '<div class="ms-pick-row"><input type="checkbox"'+(_msMatHas(p.target,{kind:'file',attachmentId:fid,label:f.fileName})?' checked':'')+' aria-label="'+esc(TLIB_COPY.pickFile+': '+f.fileName)+'" onclick="msPickAdd('+jsq(fid)+')">'+
-        '<span class="lib-kind">'+esc(_attKind(f.fileName))+'</span>'+
+        '<span class="lib-kind'+_fk(f.fileName)+'">'+esc(_attKind(f.fileName))+'</span>'+
         '<span class="ms-pick-nm"><button type="button" class="ms-pick-name" title="'+esc(f.fileName)+'" onclick="pickOpenItem('+jsq(fid)+')">'+esc(f.fileName)+'</button>'+
           (t.length?'<span class="ms-pick-ft">'+esc(t.join(' · '))+'</span>':'')+'</span>'+
         (rank[fid]?'<span class="ms-pick-tag">'+esc(MST_COPY.usedWith(first))+'</span>':'')+
@@ -9380,7 +9393,7 @@ function msMatEditName(v){var m=_msMatEdited();if(m)m.label=String(v||'').trim()
 function msMatEditUrl(v){var m=_msMatEdited(),c=_linkClean(v);if(!MS_MATEDIT)return;MS_MATEDIT.url=String(v);if(m&&c.url)m.url=c.url;}
 function _msMatEditRow(k,i,m){
   var key=function(){return ' onkeydown="if(event.key===\'Enter\'){event.preventDefault();msMatEditDone(true);}"';};
-  return '<div class="ms-matedrow"><span class="ms-k">'+esc(m.kind==='link'?MS_COPY.link:MS_COPY.file)+'</span>'+
+  return '<div class="ms-matedrow"><span class="ms-k'+_fkMat(m)+'">'+esc(m.kind==='link'?MS_COPY.link:MS_COPY.file)+'</span>'+
     '<div class="ms-mated-f"><input id="ms-mated-l" value="'+esc(m.label||'')+'"'+(m.kind==='link'?' maxlength="200"':'')+' aria-label="'+esc(MST_COPY.displayText)+'" placeholder="'+esc(MST_COPY.displayText)+'" oninput="msMatEditName(this.value)"'+key()+'>'+   // [1.949] — a link's name, the server's cap
     // [1.949] — the address as typed (a refused one too), with why it was refused under the row
     (m.kind==='link'?'<input value="'+esc(MS_MATEDIT&&MS_MATEDIT.url!=null?MS_MATEDIT.url:(m.url||''))+'"'+(MS_MATEDIT&&MS_MATEDIT.bad?' class="bad"':'')+' aria-label="'+esc(MST_COPY.pasteLink)+'" placeholder="'+esc(MST_COPY.pasteLink)+'" oninput="msMatEditUrl(this.value)"'+key()+'>':'')+'</div>'+
@@ -17091,7 +17104,7 @@ function rLibraryAdded(){
           '<div style="display:flex;align-items:flex-start;gap:8px">'+
             '<input type="checkbox" class="lib-tick"'+(_on?' checked':'')+
               ' onclick="libAddedSel('+jsq(f.id)+')" aria-label="'+esc(f.fileName)+'">'+
-            '<span class="lib-kind">'+esc(_lk?TLIB_COPY.linkKind:_attKind(f.fileName))+'</span>'+
+            '<span class="lib-kind'+(_lk?'':_fk(f.fileName))+'">'+esc(_lk?TLIB_COPY.linkKind:_attKind(f.fileName))+'</span>'+
             '<input class="lib-name-in" style="flex:1" id="lib-bn-'+esc(f.id)+'"'+
               ' value="'+esc(f.fileName)+'" aria-label="'+esc(TLIB_COPY.lblName)+'"'+
               ' onkeydown="if(event.key===\'Enter\'){event.preventDefault();this.blur();}"'+
@@ -18348,7 +18361,7 @@ function rLibRow(f, mine, where){
         ' title="'+esc(link?f.url:f.fileName)+'"'+
         ' onclick="'+_press+'">'+
         (_libIsStudio(f)?'<span class="lib-kind lib-keylab">'+esc(TLIB_COPY.keylabBadge)+'</span>':'')+   // [1.822]
-        '<span class="lib-kind">'+esc(link?TLIB_COPY.linkKind:_attKind(f.fileName))+'</span>'+
+        '<span class="lib-kind'+(link?'':_fk(f.fileName))+'">'+esc(link?TLIB_COPY.linkKind:_attKind(f.fileName))+'</span>'+
         '<span class="lib-name">'+esc(f.fileName)+'</span>'+
       '</button>'+
     '</div>'+
@@ -20486,6 +20499,13 @@ var ATT_MAX_FILES = 10;
 // cannot be wrong: the server has already forced the extension to agree with
 // the bytes it verified (_attachSafeName_), so the name is trustworthy here in
 // a way a client-supplied name normally would not be.
+// [1.1209] a file's color, by what it is: AC, *"audio amber, photo blue, video red, document grey"*. By the name's own ending, which the
+// server has already made agree with the file.
+function _fk(name){
+  var x=String(name||'').split('.').pop().toLowerCase();
+  var k=/^(mp4|mov|m4v|3gp|webm|avi|mkv)$/.test(x)?'video':/^(m4a|mp3|wav|aac|ogg|opus|flac|amr|caf|aiff?)$/.test(x)?'audio':/^(jpe?g|png|gif|webp|hei[cf])$/.test(x)?'photo':/^(pdf|txt|rtf|docx?|mscz|musicxml|mxl|midi?)$/.test(x)?'doc':'';
+  return k?' fk fk-'+k:'';   // no ending in the name says nothing, so no color
+}
 function _attKind(name){
   var ext=String(name||'').split('.').pop().toUpperCase();
   return (ext && ext.length<=4) ? ext : 'FILE';
@@ -20542,7 +20562,8 @@ function rAttachments(m){
     // cannot render has no pair: its tile downloads, and offering View on it
     // would be offering a choice that is not one.
     var _canView=_attCanView(a.mimeType, a.fileName), _big=Number(a.sizeBytes)>ATT_ONE_BYTES?',true':'';   // [1.1181]
-    var _tile='<button type="button" class="att-tile'+_cls+'" title="'+esc(a.fileName)+'"'+
+    if(_st&&_st.state==='failed') art='<span class="att-glyph att-warn">!</span>';   // [1.1209]
+    var _tile='<button type="button" class="att-tile'+(_cls||_fk(a.fileName))+'" title="'+esc(a.fileName)+'"'+
       (_st&&_st.state==='working'?' disabled':'')+
       ' onclick="event.stopPropagation();openAttachment('+jsq(a.attachmentId)+',\''+
         (_canView?'view':'download')+'\''+_big+')">'+
@@ -21146,7 +21167,7 @@ function rAttachRow(id){
     if(_msMatEditing('att',a.tempId)){h+=_msMatEditRow('att',a.tempId,MS_MATEDIT.m);return;}   // [1.1192]
     var said=a.uploading||a.failed?_upSaid(a)   // [1.1181]
       :'<span class="lib-said">&#10003; '+esc(TLIB_COPY.fileAttached)+'</span>';
-    h+='<div class="ms-mat'+(a.failed?' bad up':a.uploading?' up':String(a.fileName||'').length>14?' lg':'')+'"><span class="ms-k">'+esc(MS_COPY.file)+'</span><span class="ms-ml">'+
+    h+='<div class="ms-mat'+(a.failed?' bad up':a.uploading?' up':String(a.fileName||'').length>14?' lg':'')+'"><span class="ms-k'+_fk(a.fileName)+'">'+esc(MS_COPY.file)+'</span><span class="ms-ml">'+
       (a.attachmentId&&!a.failed?'<button type="button" class="ms-matopen" onclick="openAttachment('+jsq(a.attachmentId)+',\'view\')">'+esc(a.fileName)+'</button>':esc(a.fileName))+'</span>'+
       said+_attEditBtn(a)+'<button type="button" class="ms-x" aria-label="'+esc(TCH_COPY.attachRemove)+'" title="'+esc(TCH_COPY.attachRemove)+'" onclick="attachRemove('+jsq(a.tempId)+')">✕</button></div>'+_upKeep(a)+
       // ── [1.553] — the offer, under the file it is about ─────────────

@@ -475,6 +475,14 @@ button:active:not(:disabled),
 /* [1.277] — attachments. Receive and open only: there is no picker on this
    page and no upload, by AC's decision on 5 September. A tile, not a link —
    there is no URL to give anybody, which is the whole of the design. */
+/* [1.1209] AC, 24 December 2026: "files should be colored by type: audio amber, photo blue, video red, document grey". One rule for every
+   place a file is shown. It wins over the surface it sits on, so a file is the same color in a message, a list and a form. */
+.fk-audio{background:#FAEABB!important;border-color:#7A5000!important;color:#4A2E00!important}
+.fk-photo{background:#D0E2F8!important;border-color:#1C4A82!important;color:#0C2A52!important}
+.fk-video{background:#FAD4D4!important;border-color:#962020!important;color:#560A0A!important}
+.fk-doc{background:#DADADA!important;border-color:#666!important;color:#2E2E2E!important}
+.fk .att-size,.fk .att-glyph{color:inherit!important}.fk .att-glyph{background:rgba(255,255,255,.55)!important}
+.att-chip-name.fk{padding:1px 8px;border:1px solid;border-radius:999px}
 .att-strip{display:flex;flex-wrap:wrap;gap:6px;margin:.45rem 0 .1rem}
 .att-tile{display:flex;align-items:center;gap:8px;max-width:100%;padding:5px 9px 5px 5px;
   border:1px solid var(--border2);border-radius:var(--rl);background:#fff;
@@ -499,8 +507,10 @@ button:active:not(:disabled),
    a phone. Never grey — [1.404]'s rule applies here too. */
 .att-tile.att-busy{border-color:var(--blue);background:var(--bbg);color:var(--bt);cursor:progress}
 .att-tile.att-busy .att-size{color:var(--bt);font-weight:600}
-.att-tile.att-bad{border-color:var(--red);background:rgba(220,38,38,.08);color:var(--red)}
-.att-tile.att-bad .att-size{color:var(--red);font-weight:600}
+/* [1.1209] white with a solid red !, in every bubble: a video is red now, and must not look like a file that failed */
+.att-tile.att-bad{border:2px solid var(--red)!important;background:#fff!important;color:var(--red)!important}
+.att-tile.att-bad .att-size{color:var(--red)!important;font-weight:600}
+.att-tile.att-bad .att-warn{background:var(--red)!important;color:#fff!important;font-size:22px}
 .bubble.mine .att-tile{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.45);color:#fff}
 .bubble.mine .att-tile:hover{background:rgba(255,255,255,.28)}
 .att-thumb{width:46px;height:46px;object-fit:cover;border-radius:var(--r);flex:0 0 auto;background:var(--bg4)}
@@ -4377,7 +4387,7 @@ function rKlAttachRow(){
        _done.map(function(a){
          return '<div class="att-done-row'+(a.failed?' bad':'')+'">'+
            '<span class="att-tick">'+(a.failed?'&#33;':'&#10003;')+'</span>'+
-           '<span class="att-chip-name">'+esc(a.fileName)+'</span>'+
+           '<span class="att-chip-name'+(a.failed?'':_fk(a.fileName))+'">'+esc(a.fileName)+'</span>'+
            '<span class="att-size">'+esc(_klAttSize(a.sizeBytes))+'</span>'+
            (a.failed?'<span class="att-err">'+esc(a.error||KL_STATE_COPY.attachFailed)+'</span>':'')+
            '<button type="button" class="att-x" aria-label="'+esc(KL_ATT_REMOVE)+'"'+
@@ -4389,6 +4399,13 @@ function rKlAttachRow(){
 function rKlAttachButton(){
   return '<button type="button" class="btn btn-s btn-attach" title="'+esc(KL_ATT_TIP)+'"'+
     ' onclick="klAttachPick()">'+esc(KL_ATT_ADD)+'</button>';
+}
+// [1.1209] a file's color, by what it is: AC, *"audio amber, photo blue, video red, document grey"*. By the name's own ending, which the
+// server has already made agree with the file.
+function _fk(name){
+  var x=String(name||'').split('.').pop().toLowerCase();
+  var k=/^(mp4|mov|m4v|3gp|webm|avi|mkv)$/.test(x)?'video':/^(m4a|mp3|wav|aac|ogg|opus|flac|amr|caf|aiff?)$/.test(x)?'audio':/^(jpe?g|png|gif|webp|hei[cf])$/.test(x)?'photo':/^(pdf|txt|rtf|docx?|mscz|musicxml|mxl|midi?)$/.test(x)?'doc':'';
+  return k?' fk fk-'+k:'';   // no ending in the name says nothing, so no color
 }
 function _klAttKind(name){
   var ext=String(name||'').split('.').pop().toUpperCase();
@@ -4461,11 +4478,17 @@ function _klAsgShare(a){
 function _klLongDate(ymd){
   return fmtDay(ymd);
 }
-function _rKlAssignment(a){
-  var ic={book:['BOOK','#8B5CF6'],file:['FILE','#DC2626'],link:['LINK','#059669']};
+// [1.1209] the badge beside a material. A file's is its type's dark shade (white words on it): the type the server sent with it, else its
+// saved name in the message, else its label. A type nobody knows is outlined, with no color. The email's are the same (_asgMatIcon_).
+function _klAsgIc(x,files){
+  if(x.kind!=='file')return x.kind==='book'?['BOOK','background:#8B5CF6']:['LINK','background:#059669'];
+  var f=(files||[]).filter(function(y){return y.attachmentId===x.attachmentId;})[0],k=x.fk||(_fk(f&&f.fileName)||_fk(x.label)).slice(7);
+  return ['FILE',{audio:'background:#B45309',photo:'background:#1C4A82',video:'background:#962020',doc:'background:#5A5A5A'}[k]||'background:#fff;color:#111;border:1px solid #999;box-sizing:border-box'];
+}
+function _rKlAssignment(a,files){
   var mats=(a.materials||[]).map(function(x){
-    var i=ic[x.kind]||ic.link;
-    var inner='<span class="asg-ic" style="background:'+i[1]+'">'+i[0]+'</span><span class="asg-ml">'+esc(x.label||'')+'</span>';
+    var i=_klAsgIc(x,files);
+    var inner='<span class="asg-ic" style="'+i[1]+'">'+i[0]+'</span><span class="asg-ml">'+esc(x.label||'')+'</span>';
     if(x.kind==='link'&&/^https?:\/\//i.test(x.url||''))return '<a class="asg-m" href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer">'+inner+'<span class="asg-go">\u203a</span></a>';
     if(x.kind==='file'&&x.attachmentId)return '<button type="button" class="asg-m" onclick="klOpenAttachment('+jsq(x.attachmentId)+',\'view\')">'+inner+'<span class="asg-go">\u203a</span></button>';
     return '<div class="asg-m">'+inner+'</div>';
@@ -4509,7 +4532,8 @@ function rKlAttachments(m){
     // arrangement was chosen FOR: a parent on a phone tapping a photo of sheet
     // music gets it opened, in one tap, with no menu in the way.
     var _canView=_attCanView(a.mimeType, a.fileName), _big=Number(a.sizeBytes)>KL_ATT_MAX_BYTES?',true':'';   // [1.1181] a teacher's or admin's large file
-    var _tile='<button type="button" class="att-tile'+_cls+'" title="'+esc(a.fileName)+'"'+
+    if(_st&&_st.state==='failed') art='<span class="att-glyph att-warn">!</span>';   // [1.1209]
+    var _tile='<button type="button" class="att-tile'+(_cls||_fk(a.fileName))+'" title="'+esc(a.fileName)+'"'+
       (_st&&_st.state==='working'?' disabled':'')+
       ' onclick="event.stopPropagation();klOpenAttachment('+jsq(a.attachmentId)+',\''+
         (_canView?'view':'download')+'\''+_big+')">'+
@@ -4896,7 +4920,7 @@ function rMsgBubble(m, prev, next){
   // material a row of its own. Its files are those rows, so the ordinary
   // attachment list is not drawn under it as well.
   var _asg=_klAssignment(m);
-  if(_asg){ body=_rKlAssignment(_asg); }
+  if(_asg){ body=_rKlAssignment(_asg,m.attachments); }
   // [1.249] — the sender's name moves onto the TIMESTAMP LINE, on every
   // message including the family's own: "Xavier Tombstone · Thursday, 9/3/26
   // 2:12 AM". A family thread can carry two parents and admin as well as the

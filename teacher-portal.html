@@ -5235,7 +5235,7 @@ var TT={showArch:false,asked:false,loading:false,data:null,guideOpen:false,ans:{
 // AC, 14 November 2026: teachers send photos and videos of studio events into the studio's Drive, for Keylab's social
 // posts — "teachers don't want to store media on their devices or accounts, and there are privacy issues". Each file goes
 // up in pieces of 4 MB (spec C10); a piece that fails is sent again three times, then the file waits with Try again, which
-// carries on from where it got to. Files go one at a time, in order. A teacher sees and can delete only what they sent.
+// carries on from where it got to. Files go two at a time ([1.1210]), recorded in order. A teacher sees and can delete only what they sent.
 // [1.1026] AC, 16 November 2026: the tab is *Social media* ("if it's confined to social media, maybe rename the tab social
 // media and include instructions"), it takes audio ("teachers will need to be able to add photos video or audio files"),
 // with *Record audio* beside *Take photo or video* ("you should also add a record audio function"), and each submission
@@ -5846,11 +5846,29 @@ function _spThumb(j,cb){
   }catch(e){end('');}
 }
 function _spBatch(id){return SP.open&&SP.open.batchId===id?SP.open:null;}
+// [1.1210] — AC, 25 December 2026: *"it took around 5-8 minutes it seems like for all 5 videos to upload via the teacher portal"*. The
+// server's log: 1 GB in five and a half minutes, one file after the other, about 12 seconds between two with nothing going up (one being
+// recorded, the next being opened), and two thirds of the line used while one was. So two go up at once, and a file whose last byte is in
+// is not one of the two while it is recorded. A submission's files are still recorded in the order they were added, which numbers them:
+// one that is ready first is held (j.hold) until those before it have landed or failed.
+var SP_AT_ONCE=2;
+function _spGoingUp(){return SP.queue.filter(function(j){return j.state==='send'&&!j.up&&!j.hold;}).length;}   // j.up: every byte is sent
+function _spFirst(j){   // a file of the same submission, added before it, that is still to land
+  return SP.queue.slice(0,Math.max(0,SP.queue.indexOf(j))).some(function(x){return x.batchId===j.batchId&&SP.go[x.batchId]&&(x.state==='wait'||x.state==='send');});
+}
+// The step that has a file recorded: now, or once those before it have landed.
+function _spInTurn(j,step){if(!j.att&&_spFirst(j)){j.hold=step;spRun();return;}step();}
 function spRun(){
-  if(SP.busy)return;
+  SP.queue.filter(function(j){return j.hold&&j.state==='send'&&!_spFirst(j);}).forEach(function(j){var f=j.hold;j.hold=null;f();});
+  var n=SP.queue.length;while(n-->0&&_spGoingUp()<SP_AT_ONCE)if(!_spNext())return;
+}
+function _spNext(){
   var j=SP.queue.filter(function(x){return x.state==='wait'&&SP.go[x.batchId];})[0];   // [1.1097] only what was sent
-  if(!j)return;
-  SP.busy=true;j.state='send';j.err='';render();
+  if(!j)return false;
+  j.state='send';j.err='';j.up=false;j.hold=null;render();
+  _spStart(j);return true;
+}
+function _spStart(j){
   if(j.uploadId){if(j.drive&&SP.direct!==false)_spAsk(j,0);else _spPiece(j,j.sent,0);return;}   // [1.1047] straight to Drive: ask where it got to first
   // Where the file starts: the card's choice at this moment; a later change moves it when the card is saved.
   var b=_spBatch(j.batchId)||j.at||{place:'lesson',eventId:''};j.at={place:b.place,eventId:b.eventId};
@@ -5897,11 +5915,13 @@ function _spPut(j,off,end,buf){
     // Cancelled, but Drive had every byte: ask the server to record it, so it is listed under You sent, where it can be deleted.
     if(j.att&&j.state!=='send')return;   // [1.1181] an attached file taken off: _attBigCancel has told the server
     if(j.state!=='send'){if(st===200||st===201)api({action:'teacherSocialPiece',data:{teacherToken:TOKEN,uploadId:j.uploadId,check:true}},function(e,r){if(r&&r.ok&&r.done&&r.media){_spLanded(r.media);render();}});return;}
-    if(st===200||st===201){SP.directOk=true;j.dfail=0;j.sent=j.size;_spAsk(j,0);return;}
+    if(st===200||st===201){SP.directOk=true;j.dfail=0;j.sent=j.size;_spSentAll(j);return;}
     var m=st===308&&String(x.getResponseHeader('Range')||'').match(/bytes=0-(\d+)/);
     if(m&&Number(m[1])+1>off){SP.directOk=true;j.dfail=0;j.sent=Number(m[1])+1;render();_spDirect(j,j.sent);return;}
     // Anything else: the server is asked where Drive got to, and told why.
     j.dfrom=off;j.dwhy=why||(st===308?(m?'Drive took none of the piece':'308 without a Range the page can read'):'Drive answered '+st);
+    // [1.1210] Drive's answer to the last piece is one the page cannot read (the log has it for every video): its bytes are all sent
+    if(sent&&end===j.size){_spSentAll(j);return;}
     _spAsk(j,0);
   };
   x.onload=function(){fin(x.status);};
@@ -5909,6 +5929,8 @@ function _spPut(j,off,end,buf){
   x.onabort=function(){fin(0,stalled?'stalled':'stopped');};
   x.send(buf);
 }
+// [1.1210] Every byte of a file is sent: the next one starts now, and this one is recorded in its turn.
+function _spSentAll(j){if(j.att){_spAsk(j,0);return;}j.up=true;_spInTurn(j,function(){_spAsk(j,0);});spRun();}
 // The server asks Drive where the upload has got to, and records the file once Drive has every byte; then the next
 // piece goes from there, straight to Drive or through the server.
 function _spAsk(j,tries){
@@ -5926,8 +5948,9 @@ function _spAsk(j,tries){
       if(j.att){_attBigDone(j,r.attachment);return;}   // [1.1181]
       SP.queue=SP.queue.filter(function(x){return x!==j;});
       _spLanded(r.media);
-      SP.busy=false;render();spRun();return;
+      render();spRun();return;
     }
+    j.up=false;
     var next=Number(r.next)||0;
     // [1.1053] After a piece straight to Drive that did not finish: Drive moved forward, so the next piece goes there too;
     // it never has from this page, so through the server from here on; it has before, so the connection, tried three
@@ -5993,16 +6016,17 @@ function _spPiece(j,off,tries){
         if(j.att){_attBigDone(j,r.attachment);return;}   // [1.1181]
         SP.queue=SP.queue.filter(function(x){return x!==j;});
         _spLanded(r.media);
-        SP.busy=false;render();spRun();return;
+        render();spRun();return;
       }
       j.sent=Number(r.next)||0;render();
       _spPiece(j,j.sent,0);
     });
   };
+  if(!j.att&&end===j.size&&_spFirst(j)){_spInTurn(j,function(){_spPiece(j,off,tries);});return;}   // [1.1210] the last piece records the file
   rd.readAsDataURL(j.file.slice(off,end));
 }
-function _spFail(j,msg){if(j.att){_attBigFail(j,msg);return;}j.state='fail';j.err=String(msg||SP_COPY.offline).replace(/^Error:\s*/,'');SP.busy=false;render();spRun();}
-// [1.1097] — Send: the submission's files start, one at a time, in the order they were added.
+function _spFail(j,msg){if(j.att){_attBigFail(j,msg);return;}j.state='fail';j.err=String(msg||SP_COPY.offline).replace(/^Error:\s*/,'');j.up=false;j.hold=null;render();spRun();}
+// [1.1097] — Send: the submission's files start, in the order they were added ([1.1210] two at once).
 function _spRelease(batchId){SP.go[batchId]=true;spRun();}
 function spRetry(id){SP.queue.forEach(function(j){if(j.id===id&&j.state==='fail'&&!j.dead){j.state='wait';j.err='';}});render();spRun();}
 function spRemove(id){SP.queue=SP.queue.filter(function(j){return !(j.id===id&&j.state==='fail');});_spCloseEmpty();render();}
@@ -6010,10 +6034,11 @@ function spRemove(id){SP.queue=SP.queue.filter(function(j){return !(j.id===id&&j
 function spCancel(id){
   var j=SP.queue.filter(function(x){return x.id===id;})[0];
   if(!j||(j.state!=='wait'&&j.state!=='send'))return;
-  var was=j.state;j.state='cancel';
+  // [1.1210] one whose every byte is at Drive, held for its turn: the server records it, so it is listed, where it can be deleted
+  if(j.up&&j.hold)api({action:'teacherSocialPiece',data:{teacherToken:TOKEN,uploadId:j.uploadId,check:true}},function(e,r){if(r&&r.ok&&r.done&&r.media){_spLanded(r.media);render();}});
+  j.state='cancel';
   if(j.xhr){try{j.xhr.abort();}catch(e){}j.xhr=null;}   // [1.1047] a piece on its way to Drive stops at once
   SP.queue=SP.queue.filter(function(x){return x!==j;});
-  if(was==='send')SP.busy=false;
   _spCloseEmpty();render();spRun();
 }
 // A card whose every file was cancelled or removed, and none landed, has nothing to describe.
@@ -6043,7 +6068,6 @@ function spDeleteBatch(id){
   var k='b:'+id;
   SP.queue.forEach(function(j){
     if(j.batchId!==id)return;
-    if(j.state==='send')SP.busy=false;
     j.state='cancel';if(j.xhr){try{j.xhr.abort();}catch(e){}j.xhr=null;}
   });
   SP.queue=SP.queue.filter(function(j){return j.batchId!==id;});
@@ -6201,7 +6225,6 @@ function spDiscard(){
   var ids={};ids[b.batchId]=1;SP.more.forEach(function(x){ids[x.batchId]=1;});
   SP.queue.forEach(function(j){
     if(!ids[j.batchId])return;
-    if(j.state==='send')SP.busy=false;
     j.state='cancel';if(j.xhr){try{j.xhr.abort();}catch(e){}j.xhr=null;}
   });
   SP.queue=SP.queue.filter(function(j){return !ids[j.batchId];});

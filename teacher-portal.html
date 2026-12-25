@@ -2456,6 +2456,23 @@ select.cmp-lsel{font:inherit;font-size:13.5px;font-weight:700;padding:6px 8px;bo
 .sp-nm{display:inline-flex;gap:6px;align-items:center;flex:0 1 260px;min-width:200px;max-width:100%}.sp-nm .sp-other{flex:1 1 auto;min-width:0;width:100%}.sp-nm .btn{flex:0 0 auto;width:auto}   /* [1.1194] */
 .sp-sf{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 .5rem}.sp-sf .sp-in{flex:1 1 140px;min-width:0;width:auto}.sp-sf #sp-sf-q{flex:1 1 100%}   /* [1.1098] Sent's search */
 .sp-none{font-size:13px;color:var(--text3);padding:.25rem 0}
+/* [1.1203] several files on one page: the details for all of them, then each file with its picture */
+.sp-fs{border:0;margin:0;padding:0;min-width:0}.sp-fs[disabled]{opacity:.6}
+.sp-allbox{margin:.9rem 0 0;padding:12px;background:var(--bbg);border-radius:var(--r)}.sp-allbox>.sp-f-hd{margin:0}
+.sp-hows{display:flex;gap:10px;flex-wrap:wrap;margin-top:.35rem}.sp-how{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;flex:1 1 260px;width:auto;text-align:left;font:inherit;font-size:13.5px;line-height:1.45;padding:12px 14px;border:2px solid var(--border);border-radius:var(--r);background:#fff;color:var(--text2);cursor:pointer}   /* [1.1204] */
+.sp-how b{display:block;font-size:15px;color:var(--text);margin-bottom:4px}.sp-how span{display:block}.sp-how:hover{border-color:#1a4fc4}.sp-how.on{border-color:#1a4fc4;background:var(--bbg)}
+.sp-w{display:flex;gap:10px;padding:10px 0 0;margin-top:10px;border-top:1px solid var(--border2)}.sp-w .day-sec{margin:.35rem 0 0}.sp-w .sp-row{border-top:0;padding:0}.sp-w-n{font-size:13.5px;font-weight:600;overflow-wrap:anywhere}
+.sp-tw{flex:0 0 56px;width:56px;height:56px;border-radius:var(--r);background:var(--bg5);display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:11.5px;color:var(--text3)}.sp-tw:empty{background:none}.sp-tw img{width:100%;height:100%;object-fit:cover;display:block}
+.sp-grp{margin:1.1rem 0 0;padding:12px;border:1px solid var(--border);border-radius:var(--r)}.sp-grp-hd{font-size:16px;font-weight:700}.sp-grp-n{margin-top:.9rem;padding-top:.6rem;border-top:2px solid var(--border)}
+.sp-label{flex:0 0 100%;margin-top:0}
+.sp-f{display:flex;gap:12px;margin:.9rem 0 0;padding:12px 0 0;border-top:2px solid var(--border)}
+.sp-f-b{flex:1 1 auto;min-width:0}.sp-f-hd{font-size:13.5px;font-weight:700}
+.sp-f .sp-row{border-top:0;padding:4px 0 0}.sp-f-err{font-size:13.5px;margin-top:.35rem}
+.sp-th{flex:0 0 112px;height:112px;border-radius:var(--r);background:var(--bg5);display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:12.5px;color:var(--text3)}
+.sp-th img{width:100%;height:100%;object-fit:cover;display:block}
+@media(min-width:760px){.sp-g{display:grid;grid-template-columns:1fr 1fr;column-gap:14px}.sp-g>*{grid-column:1/-1;min-width:0}.sp-g>.sp-h{grid-column:span 1}}
+.sp-g .day-sec{margin-top:.65rem}.sp-g .sp-note-see{padding:4px 10px;font-size:13px}.sp-g .sp-fld-d{flex:0 1 150px}
+@media(max-width:560px){.sp-f{flex-direction:column}.sp-th{flex:0 0 auto;width:112px}}
 /* [1.1084] the card's Title and Date, Saved as, a picked student's ×, and Sent one line a submission */
 .sp-td{display:flex;gap:10px;flex-wrap:wrap}.sp-fld{flex:1 1 200px;min-width:0;display:block}.sp-fld-d{flex:0 1 170px}
 .sp-in{display:block;width:100%;box-sizing:border-box;margin-top:.35rem;font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--border2);border-radius:var(--r);background:#fff;color:var(--text)}
@@ -4893,6 +4910,8 @@ var GUIDE_COPY={
       {n:'New submission', k:'details student who where what event lesson category type upload other note notes private admin message context group no child title song exercise composer date name rename file name saved as send cancel confirm required performance lesson moment video photo audio',
        q:'Under {{New submission}}, select {{What are you uploading?}}, then add the students, the {{Title}}, the {{Composer Name}}, the {{Lesson Date}} and a message, and click {{Send}}. A {{Lesson moment}} needs only the students and the message.', m:[
         'Nothing is uploaded until you click {{Send}}. Then keep this page open until each file is listed under {{Sent}}. Click {{Cancel}} to send nothing.',
+        'With more than one file, select {{Together, as 1 submission}} when all the files show the same song or lesson moment. You can add a {{Label}} to each file, like Left hand only.',   // [1.1204] PLACEHOLDER
+        'Select {{Separately}} when uploading multiple files for several students or for a student with more than one song. Select the student for each file, then add each file’s details. Files for the same student are grouped together with one message, and go to the family in one email. Click {{Send}} once. A student’s files are sent when all of them are complete.',   // [1.1204] PLACEHOLDER
         'If a file says it was already sent, click {{Remove}} unless you mean to send it again.',
         'If what you are uploading is not listed, choose {{Other}} and describe it in the box.',
         'Choose {{Add at least one student}} to select a student. Students with a lesson on the {{Lesson Date}} are listed first, then all your students.',
@@ -5227,7 +5246,7 @@ var SP_COPY={   // teacher-facing — [1.1029], written for AC's read; [1.1084] 
   tab:'Social media',   // AC, 16 November 2026
   intro:'Send photos, videos and audio from lessons and studio events for Keylab’s social media. Files are saved to the studio’s Google Drive, not your own. Only you and admin can see them, and admin may email them to the student’s family.',   // [1.1167] PLACEHOLDER: true again now admin can email them
   steps:['Click {{Take a photo or video}} or {{Upload}}.',
-    'Under {{New submission}}, select {{What are you uploading?}}, add the students (or {{No child}}), the {{Title}}, {{Composer Name}} and {{Lesson Date}}, and a message. A {{Lesson moment}} needs only the students and a message. With more than one file, select {{Submit all files together?}} or {{Submit each file separately?}} first.',   // [1.1147] PLACEHOLDER, AC's to reword
+    'Under {{New submission}}, select {{What are you uploading?}}, add the students (or {{No child}}), the {{Title}}, {{Composer Name}} and {{Lesson Date}}, and a message. A {{Lesson moment}} needs only the students and a message. With more than one file, select {{Together, as 1 submission}} or {{Separately}} first.',   // [1.1147] PLACEHOLDER, AC's to reword
     'Click {{Send}}. Files upload after you click it: keep this page open until each one is listed under {{Sent}}.'],
   // [1.1084] — AC, 4 December 2026: the tab "notes that they don't send documents here".
   other:'Photos, videos and audio only. To send a document, or any file to a family or admin, use {{Messages}}.',
@@ -5250,8 +5269,19 @@ var SP_COPY={   // teacher-facing — [1.1029], written for AC's read; [1.1084] 
   // [1.1186] — AC, 24 December 2026: teachers "should see clear, simple instructions"; the lines are PLACEHOLDERS, his to word
   noRename:'You don’t need to rename your files. We name them for you.',titleHelp:'Enter the song title only. Example: Minuet in G',
   titleHas:'This looks like it includes a student’s name or a date.',titleUse:function(t){return 'Use "'+t+'"';},   // [1.1084] AC: "[song or exercise title] [lesson date]"
-  splitAll:'Submit all files together?',splitEach:'Submit each file separately?',   // AC's words
-  splitMore:function(n){return n===0?'Last file.':n===1?'1 more file after this one.':n+' more files after this one.';},splitPick:'Select how to submit these files.',
+  // [1.1204] AC, 24 December 2026: *"use the buttons to communicate exactly what to use them for"*. splitEachHelp is his sentence; the
+  // rest is the build's, put to him before it was built.
+  splitAsk:function(n){return 'How do you want to send these '+n+' files?';},
+  splitAll:'Together, as 1 submission',splitAllHelp:function(n){return 'Use this when all the files show the same song or lesson moment. Example: two videos and a photo of Mia playing Minuet in G. You\u2019ll enter the student, title and message once, for all '+n+' files.';},
+  splitEach:'Separately',splitEachHelp:'Use this when uploading multiple files for several students or for a student with more than one song.',
+  label:'Label',labelPh:'Example: Left hand only',
+  // PLACEHOLDERS, his to word: the one page for several files
+  allHd:'All files',sameHd:'Details for all files',allHelp:'Add any details that are the same for every file. You can change them on any file below.',
+  whoHd:'Select the student for each file',whoHelp:'Files for the same student are grouped below, with one message for all of them.',
+  groupHelp:function(n){return 'If admin emails the family, these '+n+' files go in one email.';},groupHelpNone:function(n){return n+' files, with one message.';},
+  noteOne:'This message is for all of these files. If you change it here, it changes on all of them.',
+  notSent:function(n){return n===1?'1 file was not sent. What it needs is shown in red.':n+' files were not sent. What is needed is shown in red.';},
+  dropAsk:function(what){return 'Remove '+what+'?';},dropYes:'Remove',dropNo:'Keep',splitPick:'Select how to send these files.',
   songs:'Recent songs',   // [1.1190] the label AC was shown, 24 December 2026
   composer:'Composer Name',composerPh:'Composer',noComposer:'Add the composer.',   // [1.1098] AC: "song title and composer" (noComposer: the server's words)
   recitalPick:'Select the virtual recital.',   // [1.1098] the server's words, with more than one virtual recital open
@@ -5319,7 +5349,7 @@ function loadSocialPhotos(){
 }
 // [1.1097] — files go up only after Send, so leaving the page while one is on its way stops it: the browser asks first.
 function _spGoing(){return SP.queue.some(function(j){return SP.go[j.batchId]&&(j.state==='wait'||j.state==='send');});}
-if(typeof window!=='undefined'&&window.addEventListener)window.addEventListener('beforeunload',function(e){if(!_spGoing()&&!_attBigGoing())return;e.preventDefault();e.returnValue='';return '';});
+if(typeof window!=='undefined'&&window.addEventListener)window.addEventListener('beforeunload',function(e){if(!_spGoing()&&!_attBigGoing()&&!SP.more.length)return;e.preventDefault();e.returnValue='';return '';});
 // ── [1.1181] — a large file attached to a message, an assignment or the Library ────────────────────────────────────────
 // AC, 23 December 2026: *"yes, build the larger teacher videos with the 1 GB limit"*. A file over 10 MB goes up the way a
 // Social media file does — the same _spGo, _spDirect, _spAsk and _spPiece, 16 MB pieces straight to Drive with the server
@@ -5494,6 +5524,7 @@ function _spSavedHtml(b){
 }
 // The date fills itself in until the teacher changes it; an event's files start at its date.
 function _spAuto(b){
+  if(_spIsAll(b)){if(b.dayAuto)b.day='';return;}   // [1.1203] the details for every file: a date only once the teacher picks one; each file keeps its own
   var jobs=SP.queue.filter(function(j){return j.batchId===b.batchId&&!j.dead;}),mine=_spMine().filter(function(m){return m.batchId===b.batchId;});
   // [1.1098] — only a recital video goes to a virtual recital. A photo or audio picked after one (the day's last choice) is a
   // lesson's: From never offers a virtual recital, so the card could not have shown where it was going.
@@ -5540,15 +5571,15 @@ function _spSongsHtml(b){
   var L=_spSongs(b);if(!L.length)return '';
   var on=function(x){return x.t===String(b.title||'').trim()&&(!x.c||x.c===String(b.composer||'').trim());};
   return '<div class="day-sec" id="sp-recent"><div class="day-lbl">'+esc(SP_COPY.songs)+'</div><div class="day-chips">'+
-    L.map(function(x){return '<button type="button" class="day-chip'+(on(x)?' on':'')+'" onclick="spSong('+jsq(x.t)+','+jsq(x.c)+')">'+esc(x.t+(x.c?' \u00b7 '+x.c:''))+'</button>';}).join('')+'</div></div>';
+    L.map(function(x){return '<button type="button" class="day-chip'+(on(x)?' on':'')+'" onclick="spSong('+jsq(x.t)+','+jsq(x.c)+_spArg(b)+')">'+esc(x.t+(x.c?' \u00b7 '+x.c:''))+'</button>';}).join('')+'</div></div>';
 }
 // Clicked: its title, and the composer saved with it. A song with none saved leaves what the teacher typed, but not the composer
 // another song brought.
-function spSong(t,c){
-  var b=_spCard();if(!b)return;b.err='';b.title=String(t||'');
+function spSong(t,c,at){
+  var b=_spCard(at);if(!b)return;b.err='';b.title=String(t||'');
   if(c){b.composer=String(c);b.songComposer=b.composer;}
   else if(b.songComposer&&b.composer===b.songComposer){b.composer='';b.songComposer='';}
-  render();
+  _spShare(b,'title');_spShare(b,'composer');render();
 }
 function _spDayShow(ymd){return _spDate(ymd)?fmtDay(ymd):'';}   // [1.1009] the page's one way of writing a day: "Tue Nov 25"
 // [1.1097] — the kinds of file on a card.
@@ -5556,6 +5587,7 @@ function _spCardKinds(b){
   var k=[];
   SP.queue.forEach(function(j){if(j.batchId===b.batchId&&!j.dead)k.push(j.kind);});
   _spMine().forEach(function(m){if(m.batchId===b.batchId)k.push(m.kind);});
+  if(_spIsAll(b))SP.more.forEach(function(x){k=k.concat(_spCardKinds(x));});   // [1.1203]
   return k.filter(function(x,i){return k.indexOf(x)===i;});
 }
 // [1.1147] — what a card asks, by its type (the server's _socNeeds_): Lesson moment the students and the note; every other type,
@@ -5603,50 +5635,193 @@ function spOpen(how){var el=document.getElementById(how==='cam'?'sp-cam':'sp-lib
 function spPicked(input){var files=[].slice.call(input.files||[]);input.value='';spAdd(files);}
 function spAdd(files){
   if(!files.length||!SP.data)return;
+  if(SP.open&&SP.open.busy){SP.held=(SP.held||[]).concat(files);return;}   // [1.1205] chosen while Send is saving: never that submission's
   if(!SP.open)SP.open=_spNewBatch();
-  var b=SP.open,max=SP.data.maxBytes||0;
+  var b=SP.open,max=SP.data.maxBytes||0,each=SP.more.length>0;
   files.forEach(function(f){
     var j={id:++SP.seq,batchId:b.batchId,file:f,name:f.name||'File',size:f.size,sent:0,state:'wait',err:'',uploadId:'',
       kind:_spKindOf(f)};   // [1.1147] the file's own day no longer starts the card's
     if(!f.size){j.state='fail';j.err=SP_COPY.empty;j.dead=true;}
     else if(max&&f.size>max){j.state='fail';j.err=SP_COPY.tooBig;j.dead=true;}
     SP.queue.push(j);
+    if(each&&!j.dead){   // [1.1203] one more file on the page, with what was filled in for all of them
+      var x=_spFileCard(b);j.batchId=x.batchId;SP.more.push(x);
+      Object.keys(SP_KEYS).forEach(function(k){_spCopy(x,b,k);});_spAuto(x);
+    }
   });
-  _spAuto(b);render();spRun();
+  if(each)_spSettle();
+  _spAuto(b);_spThumbs();render();spRun();
 }
 // [1.1186] — several files on a new submission: AC, 24 December 2026, *"these should always be presented as questions: Submit all
 // files together? Submit each file separately?"*. Nothing is chosen for the teacher, so one child's video never goes under
-// another's name by accident. Separately: the files become submissions of one file each, filled in one after the other (SP.more
-// holds the ones still to come); the type, From and Lesson Date carry over to the next, where each can be changed.
+// another's name by accident. Separately: the files become submissions of one file each.
+// [1.1203] — AC, 24 December 2026: *"the teacher can edit anything individually or together and then sends everything"*. They were
+// filled in one after the other, with a Send each. Now SP.more holds a card for every file, all on the page at once; SP.open is
+// the card for All files and has no file of its own. What is filled in there goes on every file, except where the teacher has
+// filled that detail in on the file itself (own). One Send sends every file that is ready; the rest stay and say why. With one
+// file left it is an ordinary card again.
 function _spLive(id){return SP.queue.filter(function(j){return j.batchId===id&&!j.dead;});}
 function _spAsksSplit(b){return SP.open===b&&!b.unfin&&(_spLive(b.batchId).length>1||SP.more.length>0);}
 function _spSplitOf(b){return _spLive(b.batchId).length>1?(b.split==='all'?'all':''):SP.more.length?'each':'';}
+function _spIsAll(b){return !!b&&SP.open===b&&SP.more.length>0;}
+// Which card a control belongs to: named only when more than one card is on the page, so a press never lands on another.
+function _spAt(b){return SP.more.length&&(SP.open===b||SP.more.indexOf(b)>-1)||(SP.edit&&SP.edit!==b)?b.batchId:'';}
+function _spArg(b){var a=_spAt(b);return a?','+jsq(a):'';}
+function _spSfx(b){var a=_spAt(b);return a?'-'+a:'';}
+var SP_KEYS={what:['tag','other','otherText'],where:['place','eventId'],who:['who','names','group'],title:['title'],composer:['composer','songComposer'],day:['day','dayAuto'],note:['note'],adminNote:['adminNote']};
+function _spFileCard(b){return {batchId:_spBatchId(),who:[],names:[],group:false,place:b.place,eventId:b.eventId,tag:b.tag,other:b.other,otherText:b.otherText,note:'',adminNote:'',busy:false,err:'',
+  title:'',day:b.day,dayAuto:b.dayAuto,composer:'',own:{}};}
+function _spHas(b,k){return k==='who'?!!(b.who.length||(b.names||[]).length||b.group):k==='what'?!!(b.tag||b.other):k==='where'||k==='day'?true:!!String(b[k]||'').trim();}
+function _spVal(b,k){return JSON.stringify(SP_KEYS[k].map(function(f){return b[f]||'';}));}
+function _spCopy(x,b,k){
+  if(k==='what'&&b.tag&&!b.other&&_spTypes(x).indexOf(b.tag)<0)return;   // a type this file cannot have: its own stays
+  if(k==='where'&&(b.place==='event'?_spNeeds(x).recital!==_spIsRecEvent(b.eventId):_spNeeds(x).recital))return;   // a recital video goes to its recital
+  SP_KEYS[k].forEach(function(f){x[f]=Array.isArray(b[f])?b[f].slice():b[f];});
+  if(k==='what')_spWhatPlace(x);
+}
+// A detail changed: on All files, it goes on every file without its own; on a file, it is that file's own (emptied, it is not).
+function _spShare(b,k){
+  if(b.own){b.own[k]=_spHas(b,k);if(k==='who')_spSettle();return;}
+  if(!_spIsAll(b)){if(k==='who')b.setId='';return;}
+  SP.more.forEach(function(x){if(x.own[k])return;_spCopy(x,b,k);x.err='';_spAuto(x);_spSync(x);});
+  if(k==='who')_spSettle();
+}
+// [1.1204] — AC, 24 December 2026: *"The teacher would only want to add a message once in this case, so they would add and edit all the
+// details for the songs, add one message, and batch send"*. The files of the same student or students are a group on the page: one
+// message, and one set on the server, which is one email to the family. A file of two students is a group of its own (*"Keep the duet
+// separate"*).
+function _spKey(x){
+  if(x.group)return 'none';
+  return x.who.length||(x.names||[]).length?x.who.slice().sort().join(',')+'|'+(x.names||[]).map(function(n){return n.toLowerCase();}).sort().join('|'):'';
+}
+function _spGroups(){
+  var by={},out=[];SP.more.forEach(function(x){var k=_spKey(x);if(!k)return;if(!by[k]){by[k]=[];out.push(by[k]);}by[k].push(x);});return out;
+}
+function _spGroupOf(b){var k=SP.more.indexOf(b)>-1?_spKey(b):'';return k?SP.more.filter(function(x){return _spKey(x)===k;}):[b];}
+// A file moved to another student takes that student's message; one alone with its message brings it along.
+function _spSettle(){
+  SP.more.forEach(function(x){
+    var k=_spKey(x),was=x.gk||'';if(k===was)return;
+    var had=!!was&&SP.more.some(function(y){return y!==x&&y.gk===was;}),now=k?SP.more.filter(function(y){return y!==x&&y.gk===k;}):[];
+    x.gk=k;x.setId='';
+    if(!k){if(had){x.note='';x.adminNote='';}return;}   // the message stays with the student it is about
+    ['note','adminNote'].forEach(function(n){
+      if(now.length&&(String(now[0][n]||'').trim()||had))x[n]=now[0][n];
+      else if(now.length)now.forEach(function(y){y[n]=x[n];});
+      else if(had)x[n]='';
+    });
+  });
+}
+function _spWhoList(b){var L=b.group?[SP_COPY.group]:_spWhoAll(b);return L.length<2?(L[0]||''):L.slice(0,-1).join(', ')+' and '+L[L.length-1];}
+// What is typed on All files shows on each file as it is typed, without drawing the page again (the caret stays put).
+function _spSync(x){
+  var s=_spSfx(x),put=function(id,v){var el=document.getElementById(id+s);if(el&&el.value!==String(v||''))el.value=String(v||'');};
+  put('sp-title',x.title);put('sp-composer',x.composer);put('sp-note',x.note);put('sp-admin-note',x.adminNote);put('sp-other',x.otherText);
+  _spTitleSay(x);
+}
 function _spSplitHtml(b){
   if(!_spAsksSplit(b))return '';
-  var C=SP_COPY,on=_spSplitOf(b),n=SP.more.length;
-  var q=function(k,l){return '<button type="button" class="day-chip'+(on===k?' on':'')+'" onclick="spSplit('+jsq(k)+')"'+(b.busy?' disabled':'')+'>'+esc(l)+'</button>';};
-  return '<div class="day-sec" id="sp-split"><div class="day-chips">'+q('all',C.splitAll)+q('each',C.splitEach)+'</div>'+
-    (on==='each'?'<div class="sp-note-who">'+esc(C.splitMore(n))+'</div>':'')+'</div>';
+  var C=SP_COPY,on=_spSplitOf(b),n=SP.more.length||_spLive(b.batchId).length;
+  var q=function(k,l,t){return '<button type="button" class="sp-how'+(on===k?' on':'')+'" aria-pressed="'+(on===k)+'" onclick="spSplit('+jsq(k)+')"'+(b.busy?' disabled':'')+'><b>'+esc(l)+'</b><span>'+esc(t)+'</span></button>';};
+  return '<div class="day-sec" id="sp-split"><div class="day-lbl">'+esc(C.splitAsk(n))+'</div><div class="sp-hows">'+q('all',C.splitAll,C.splitAllHelp(n))+q('each',C.splitEach,C.splitEachHelp)+'</div></div>';
 }
 function spSplit(how){
-  var b=SP.open;if(!b||b.busy)return;b.err='';
+  var b=SP.open;if(!b||b.busy)return;b.err='';b.drop=false;
   if(how==='all'){
-    SP.more.forEach(function(x){SP.queue.forEach(function(j){if(j.batchId===x.batchId)j.batchId=b.batchId;});});
-    SP.more=[];b.split='all';
-  }else{
-    var L=_spLive(b.batchId).slice(1).map(function(j){j.batchId=_spBatchId();return {batchId:j.batchId};});
-    SP.more=L.concat(SP.more);b.split='';
+    // Each file keeps what was typed on it (card), in case the teacher goes back.
+    // What was typed on the files is not lost: the first of each is the submission's, unless it has its own.
+    b.from={};['who','title','composer','note','adminNote'].forEach(function(k){if(!_spHas(b,k)){var x=SP.more.filter(function(y){return _spHas(y,k);})[0];if(x)_spCopy(b,x,k);}b.from[k]=_spVal(b,k);});
+    SP.more.forEach(function(x){x.err='';x.ask=null;SP.queue.forEach(function(j){if(j.batchId===x.batchId){j.card=x;j.batchId=b.batchId;}});});
+    SP.more=[];b.split='all';_spAuto(b);
+  }else if(!SP.more.length){
+    var L=_spLive(b.batchId);if(L.length<2)return;
+    var M=L.map(function(j){var x=j.card||_spFileCard(b);j.card=null;j.batchId=x.batchId;return x;});
+    SP.more=M;b.split='';
+    // What was filled in before the question was answered is the first file's, never every file's: a student and a title are one video's.
+    var took={};
+    ['who','title','composer','note','adminNote'].forEach(function(k){
+      if(!_spHas(b,k))return;
+      // [1.1205] what was changed under Together is the first file's, over what it had
+      if(!_spHas(M[0],k)||(b.from&&b.from[k]!==_spVal(b,k))){_spCopy(M[0],b,k);M[0].own[k]=true;took[k]=true;}
+      SP_KEYS[k].forEach(function(f){b[f]=Array.isArray(b[f])?[]:f==='group'?false:'';});
+    });
+    _spAuto(b);['what','where','day'].forEach(function(k){_spShare(b,k);});M.forEach(_spAuto);_spSettle();
+    ['note','adminNote'].forEach(function(k){if(took[k])_spGroupOf(M[0]).forEach(function(y){y[k]=M[0][k];});});b.from=null;   // one message a student
+    _spThumbs();
   }
   render();
 }
-// The next file's card once this one is sent or cancelled.
-function _spNextFile(b){
-  while(!SP.open&&SP.more.length){
-    var x=SP.more.shift();if(!_spLive(x.batchId).length)continue;
-    SP.open={batchId:x.batchId,who:[],group:false,place:b.place,eventId:b.eventId,tag:b.tag,other:b.other,otherText:b.otherText,note:'',busy:false,err:'',
-      title:'',day:b.day,dayAuto:b.dayAuto,composer:''};
-    _spAuto(SP.open);
-  }
+// Files that were sent or removed leave the page. One left: an ordinary card, with what is on it; none: no card.
+function _spTidy(){
+  var b=SP.open;if(!b||!SP.more.length)return;
+  SP.more=SP.more.filter(function(x){return _spLive(x.batchId).length;});
+  if(SP.more.length>1)return;
+  var x=SP.more[0]||null;SP.more=[];
+  if(x){x.own=null;x.split='';if(b.err&&!x.err&&!x.ask)x.err=b.err;SP.queue.forEach(function(j){if(j.batchId===b.batchId)j.batchId=x.batchId;});}
+  else SP.queue=SP.queue.filter(function(j){return j.batchId!==b.batchId;});
+  SP.open=x;
+}
+// One Send for every file: those with something missing say what and stay; the others are saved one after the other, each file
+// going up as soon as its own details are in.
+function _spSendAll(){
+  var C=SP_COPY,b=SP.open;b.err='';b.drop=false;
+  if(_spClean(b.nameText)){_spTakeName(b);_spShare(b,'who');}
+  SP.queue=SP.queue.filter(function(j){return !(j.batchId===b.batchId&&j.dead);});
+  var go=[];SP.more.forEach(function(x){x.ask=null;x.err=_spErr(x);});
+  // [1.1204] a student's files go when every one of them is ready, so the family's one email has them all
+  _spGroups().forEach(function(L){
+    if(L.some(function(x){return x.err;}))return;
+    var id=L.map(function(x){return x.setId;}).filter(Boolean)[0]||(L.length>1?_spBatchId():'');
+    L.forEach(function(x){x.setId=id;go.push(x);});
+  });
+  var end=function(){
+    b.busy=false;var held=SP.more.filter(function(x){return x.err||x.ask;});
+    if(!b.err&&held.length)b.err=C.notSent(SP.more.length);
+    if(SP.more.length===1&&held.length)b.err='';   // it is an ordinary card now, and says its own reason
+    var top=held[0]&&(_spKey(held[0])?'sp-f-':'sp-w-')+held[0].batchId;
+    _spTidy();_spReopen();render();_spHeld();
+    var el=held.length&&document.getElementById(SP.more.length?top:'sp-new');if(el&&el.scrollIntoView)el.scrollIntoView({block:'start'});
+  };
+  var next=function(){
+    var x=go.shift();if(!x){end();return;}
+    if(SP.more.indexOf(x)<0){next();return;}
+    _spSend(x,false,function(how){
+      if(how==='ok')SP.more=SP.more.filter(function(y){return y!==x;});
+      if(how==='ok'){_spRelease(x.batchId);if(!SP.more.length){SP.open=null;_spReopen();render();_spHeld();return;}}
+      if(how==='stop'){b.err=x.err;x.err='';end();return;}   // no connection, or signed out: the rest would fail the same way
+      render();next();
+    });
+  };
+  if(!go.length){end();return;}
+  b.busy=true;render();next();
+}
+// A small picture of each file, made on the phone, so one IMG_1234 can be told from another. One at a time; a file the browser
+// cannot show keeps the word for what it is.
+function _spThHtml(j){return j.th?'<img alt="" src="'+esc(j.th)+'">':'<span>'+esc(SP_COPY.kind[j.kind]||'')+'</span>';}
+function _spThumbs(){
+  if(SP.thBusy||typeof URL==='undefined'||!URL.createObjectURL||!document.createElement)return;
+  var j=SP.queue.filter(function(x){return x.th===undefined&&!x.dead&&(SP.more.some(function(c){return c.batchId===x.batchId;})||(SP.open&&x.batchId===SP.open.batchId&&_spLive(x.batchId).length>1));})[0];if(!j)return;
+  SP.thBusy=true;j.th='';
+  _spThumb(j,function(src){j.th=src||'';SP.thBusy=false;['sp-th-','sp-tw-'].forEach(function(k){var el=document.getElementById(k+j.id);if(el)el.innerHTML=_spThHtml(j);});_spThumbs();});
+}
+function _spThumb(j,cb){
+  var url='',over=false,el=null,t=0;
+  var end=function(src){if(over)return;over=true;clearTimeout(t);if(el&&el.pause){el.removeAttribute('src');try{el.load();}catch(e){}}if(url)URL.revokeObjectURL(url);cb(src);};
+  var draw=function(w,h){
+    try{var k=Math.max(224/w,224/h),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));c.getContext('2d').drawImage(el,0,0,c.width,c.height);end(c.toDataURL('image/jpeg',.7));}catch(e){end('');}
+  };
+  if(j.kind==='audio'){end('');return;}
+  t=setTimeout(function(){end('');},8000);
+  try{
+    url=URL.createObjectURL(j.file);
+    if(j.kind==='photo'){el=new Image();el.onload=function(){draw(el.naturalWidth,el.naturalHeight);};}
+    else{
+      el=document.createElement('video');el.muted=true;el.playsInline=true;el.preload='auto';
+      el.onloadedmetadata=function(){el.currentTime=Math.min(1,(isFinite(el.duration)?el.duration:0)/2);};
+      el.onseeked=function(){draw(el.videoWidth,el.videoHeight);};
+    }
+    el.onerror=function(){end('');};el.src=url;if(el.load)el.load();
+  }catch(e){end('');}
 }
 function _spBatch(id){return SP.open&&SP.open.batchId===id?SP.open:null;}
 function spRun(){
@@ -5658,7 +5833,7 @@ function spRun(){
   // Where the file starts: the card's choice at this moment; a later change moves it when the card is saved.
   var b=_spBatch(j.batchId)||j.at||{place:'lesson',eventId:''};j.at={place:b.place,eventId:b.eventId};
   api({action:'teacherSocialStart',data:{teacherToken:TOKEN,batchId:j.batchId,place:b.place,eventId:b.place==='event'?b.eventId:'',
-      fileName:j.name,mimeType:j.file.type||'',sizeBytes:j.size}},function(e,r){
+      fileName:j.name,mimeType:j.file.type||'',sizeBytes:j.size,fileKey:'f'+j.id}},function(e,r){
     if(e||!r){_spFail(j,SP_COPY.offline);return;}
     if(!r.ok){j.dead=!_spSignedOut(r);_spFail(j,r.error);return;}
     j.uploadId=r.uploadId;j.piece=r.pieceBytes;j.sent=r.next||0;j.drive=r.driveUrl||'';j.dpiece=r.directBytes||0;j.dfrom=null;j.dwhy='';
@@ -5822,8 +5997,9 @@ function spCancel(id){
 // A card whose every file was cancelled or removed, and none landed, has nothing to describe.
 function _spCloseEmpty(){
   var b=SP.open;if(!b)return;
+  if(SP.more.length){_spTidy();return;}   // [1.1203]
   var any=SP.queue.some(function(j){return j.batchId===b.batchId;})||_spMine().some(function(m){return m.batchId===b.batchId;});
-  if(!any){SP.open=null;_spNextFile(b);}
+  if(!any)SP.open=null;
 }
 function spDelete(id){
   if(SP.delBusy)return;
@@ -5864,11 +6040,12 @@ function spDeleteBatch(id){
 }
 
 // ── The card: Students, Title, Date, From, Category, the note ─────────────────────────────────────────────────────────
-function _spCard(){return SP.edit||SP.open;}
-function spWho(id){var b=_spCard();if(!b)return;b.err='';
+// at: the card a control names, when there is more than one on the page (_spAt)
+function _spCard(at){return at?[SP.edit,SP.open].concat(SP.more).filter(function(x){return x&&x.batchId===at;})[0]||null:SP.edit||SP.open;}
+function spWho(id,at){var b=_spCard(at);if(!b)return;b.err='';
   if(id==='group'){b.group=!b.group;if(b.group){b.who=[];b.names=[];b.nameText='';}}
   else{b.group=false;var i=b.who.indexOf(id);if(i>-1)b.who.splice(i,1);else b.who.push(id);}
-  _spAuto(b);render();}
+  _spShare(b,'who');_spAuto(b);render();}
 // [1.1194] — AC, 24 December 2026: *"The admin and teacher need to be able to add any name they want, not restricted to Keylab
 // students."* A name typed becomes a chip like a student's; the whole name of one of the teacher's own students is that student.
 function _spTakeName(b){
@@ -5878,31 +6055,37 @@ function _spTakeName(b){
   if(hit.length===1){if(b.who.indexOf(hit[0].studentId)<0)b.who.push(hit[0].studentId);}
   else if(!b.names.some(function(x){return x.toLowerCase()===k;}))b.names.push(n);
 }
-function spNameText(v){var b=_spCard();if(b)b.nameText=String(v||'');}
-function spName(){var b=_spCard();if(!b)return;b.err='';_spTakeName(b);_spAuto(b);render();var el=document.getElementById('sp-addname');if(el&&el.focus){try{el.focus();}catch(e){}}}
-function spNameOff(i){var b=_spCard();if(!b||!b.names)return;b.err='';b.names.splice(i,1);_spAuto(b);render();}
-function spWhere(place,id){var b=_spCard();if(!b)return;b.err='';b.place=place;b.eventId=place==='event'?id:'';_spAuto(b);render();}
+function spNameText(v,at){var b=_spCard(at);if(b)b.nameText=String(v||'');}
+function spName(at){var b=_spCard(at);if(!b)return;b.err='';_spTakeName(b);_spShare(b,'who');_spAuto(b);render();var el=document.getElementById('sp-addname'+_spSfx(b));if(el&&el.focus){try{el.focus();}catch(e){}}}
+function spNameOff(i,at){var b=_spCard(at);if(!b||!b.names)return;b.err='';b.names.splice(i,1);_spShare(b,'who');_spAuto(b);render();}
+function spWhere(place,id,at){var b=_spCard(at);if(!b)return;b.err='';b.place=place;b.eventId=place==='event'?id:'';_spShare(b,'where');_spAuto(b);render();}
 // [1.1147] What are you uploading?: one of the list, or Other (OTHER), which opens the box for the teacher's own label.
 var SP_OTHER='-other-';   // never a type's name: a leading dash is taken off every name the server keeps
-function spWhat(tag){
-  var b=_spCard();if(!b)return;b.err='';tag=String(tag||'');b.other=tag===SP_OTHER;b.tag=b.other?'':tag;
+function spWhat(tag,at){
+  var b=_spCard(at);if(!b)return;b.err='';tag=String(tag||'');b.other=tag===SP_OTHER;b.tag=b.other?'':tag;
+  _spWhatPlace(b);_spShare(b,'what');_spAuto(b);render();
+  if(b.other){var el=document.getElementById('sp-other'+_spSfx(b));if(el&&el.focus){try{el.focus();}catch(e){}}}   // [1.1147] Other: straight into its box
+}
+function _spWhatPlace(b){
   // [1.1098] a recital video goes to the recital (the only one open, or the one chosen under From); any other category leaves it
   var RT=SP.data&&SP.data.recitalTag,rs=_spRecs();
   if(b.tag===RT&&!_spIsRecEvent(b.eventId)){b.place=rs.length===1?'event':'lesson';b.eventId=rs.length===1?rs[0].eventId:'';}
   else if(b.tag!==RT&&b.place==='event'&&_spIsRecEvent(b.eventId)){b.place='lesson';b.eventId='';}
-  _spAuto(b);render();
-  if(b.other){var el=document.getElementById('sp-other');if(el&&el.focus){try{el.focus();}catch(e){}}}   // [1.1147] Other: straight into its box
 }
-function spComposer(v){var b=_spCard();if(!b)return;b.composer=String(v||'');}
-function spOther(v){var b=_spCard();if(b)b.otherText=String(v||'');}   // [1.1147] typed into: kept, the caret stays put
-function spNote(v){var b=_spCard();if(b)b.note=String(v||'');_spTooLongSay('note',v);}
-function spAdminNote(v){var b=_spCard();if(b)b.adminNote=String(v||'');_spTooLongSay('adminNote',v);}   // [1.1199]
+function spComposer(v,at){var b=_spCard(at);if(!b)return;b.composer=String(v||'');_spShare(b,'composer');}
+function spOther(v,at){var b=_spCard(at);if(b){b.otherText=String(v||'');_spShare(b,'what');}}   // [1.1147] typed into: kept, the caret stays put
+function spNote(v,at){var b=_spCard(at);if(!b)return;_spGroupOf(b).forEach(function(x){x.note=String(v||'');});_spTooLongSay('note',v,_spSfx(b));}
+function spAdminNote(v,at){var b=_spCard(at);if(!b)return;_spGroupOf(b).forEach(function(x){x.adminNote=String(v||'');});_spTooLongSay('adminNote',v,_spSfx(b));}   // [1.1199]
 // [1.1199] — over the server's length: said under the box as it is typed or pasted, and again on Send; nothing is cut off.
+// [1.1204] what the teacher calls one file of several: typed, kept, nothing drawn again
+function spLabel(id,v){SP.queue.forEach(function(j){if('f'+j.id===id)j.label=String(v||'');});if(SP.edit&&SP.edit.labels&&id in SP.edit.labels)SP.edit.labels[id]=String(v||'');}
+function _spLabelHtml(id,v,name){return '<input type="text" class="sp-in sp-label" maxlength="60" autocomplete="off" aria-label="'+esc(SP_COPY.label+': '+name)+'" placeholder="'+esc(SP_COPY.label+'. '+SP_COPY.labelPh)+'" value="'+esc(v||'')+'" oninput="spLabel('+jsq(id)+',this.value)">';}
 function _spTooLong(k,v){return String(v||'').trim().length>1000?SP_COPY[k==='note'?'longNote':'longAdminNote']:'';}
-function _spTooLongSay(k,v){var el=document.getElementById('sp-long-'+k);if(el)el.textContent=_spTooLong(k,v);}
+function _spTooLongSay(k,v,sfx){var el=document.getElementById('sp-long-'+k+(sfx||''));if(el)el.textContent=_spTooLong(k,v);}
 // [1.1084] Typed into: kept, and the Saved as line follows without drawing the page again (the caret stays put).
-function spTitle(v){var b=_spCard();if(!b)return;b.title=String(v||'');var el=document.getElementById('sp-saved');if(el)el.innerHTML=_spSavedHtml(b);
-  el=document.getElementById('sp-title-w');if(el)el.innerHTML=_spTitleWarn(b);}
+function spTitle(v,at){var b=_spCard(at);if(!b)return;b.title=String(v||'');_spShare(b,'title');_spTitleSay(b);}
+function _spTitleSay(b){var s=_spSfx(b),el=document.getElementById('sp-saved'+s);if(el)el.innerHTML=_spSavedHtml(b);
+  el=document.getElementById('sp-title-w'+s);if(el)el.innerHTML=_spTitleWarn(b);}
 // [1.1186] — a title holding a student's name or a date, said beside it with the title alone offered; never a refusal, and
 // nothing is changed until the teacher clicks it. The admin page's batch list reads a title the same way (a check holds both).
 function _socTitleOnly(title,names,all){
@@ -5917,20 +6100,37 @@ function _socTitleOnly(title,names,all){
 }
 function _spTitleWarn(b){
   var T=_socTitleOnly(b.title,_spWhoAll(b),((SP.data&&SP.data.students)||[]).map(function(s){return s.name;}))   /* any student's full name counts, picked or not */;
-  return T.has?'<span class="sp-err">'+esc(SP_COPY.titleHas)+'</span>'+(T.title?' <button type="button" class="btn btn-s" onclick="spTitleUse('+jsq(T.title)+')">'+esc(SP_COPY.titleUse(T.title))+'</button>':''):'';
+  return T.has?'<span class="sp-err">'+esc(SP_COPY.titleHas)+'</span>'+(T.title?' <button type="button" class="btn btn-s" onclick="spTitleUse('+jsq(T.title)+_spArg(b)+')">'+esc(SP_COPY.titleUse(T.title))+'</button>':''):'';
 }
-function spTitleUse(t){var b=_spCard();if(!b)return;b.title=String(t||'');render();}
-function spDay(v){var b=_spCard();if(!b)return;b.day=String(v||'');b.dayAuto=false;b.err='';render();}
+function spTitleUse(t,at){var b=_spCard(at);if(!b)return;b.title=String(t||'');_spShare(b,'title');render();}
+function spDay(v,at){var b=_spCard(at);if(!b)return;b.day=String(v||'');b.dayAuto=_spIsAll(b)&&!b.day;b.err='';_spShare(b,'day');render();}
 // [1.1084] — Send saves the card first, then lets each file's last piece go, so every file lands already named and
 // described; until then Drive has made nothing. Save, on a submission already sent, renames its files in Drive.
-function spSave(over){
-  var C=SP_COPY,b=_spCard();if(!b||b.busy)return;
+function spSave(over,at){
+  var b=_spCard(at);if(!b||b.busy)return;
+  if(_spIsAll(b)){_spSendAll();return;}   // [1.1203]
+  var row=SP.more.indexOf(b)>-1;if(row&&SP.open.busy)return;
   b.ask=null;   // [1.1098] the question answered (Overwrite), or the card sent again
-  if(_spClean(b.nameText)){_spTakeName(b);_spAuto(b);}   // [1.1194] a name typed and not added yet is not lost
+  b.err=_spErr(b);
+  if(b.err){render();return;}
+  if(SP.open===b)SP.queue=SP.queue.filter(function(j){return !(j.batchId===b.batchId&&j.dead);});   // refused on the phone: never on its way
+  if(!SP.queue.some(function(j){return j.batchId===b.batchId;})&&!_spMine().some(function(m){return m.batchId===b.batchId;})){if(SP.open===b)SP.open=null;render();return;}
+  _spSend(b,over===true,function(how){
+    if(how!=='ok'){render();_spHeld();return;}
+    if(SP.edit===b)SP.edit=null;else if(row){SP.more=SP.more.filter(function(x){return x!==b;});_spTidy();}else SP.open=null;
+    _spRelease(b.batchId);
+    _spReopen();render();_spHeld();
+  });
+}
+// [1.1205] The files chosen while a card was being saved: on the card still open, or a new one.
+function _spHeld(){var L=SP.held;if(!L||(SP.open&&SP.open.busy))return;SP.held=null;spAdd(L);}
+// What a card still needs, in words; nothing when it is ready.
+function _spErr(b){
+  var C=SP_COPY;
+  if(_spClean(b.nameText)){_spTakeName(b);_spShare(b,'who');_spAuto(b);}   // [1.1194] a name typed and not added yet is not lost
   // [1.1147] checked in the card's order, as the server checks it: the type, the students, the title, the composer, the date, the note
-  var need=_spNeeds(b),kinds=_spCardKinds(b),T=_spTagOf(b),tag=T.tag,title=need.title?_spTitleClean(b.title):'';
-  var composer=need.composer?_spClean(b.composer):'',day=need.date?b.day:'';   // [1.1098]
-  var err=!tag?(b.other?C.noOther:C.noWhat):!_spWhoAll(b).length&&!b.group?C.noWho:need.title&&!title?C.noTitle:need.composer&&!composer?C.noComposer:need.date&&!_spDate(b.day)?C.noDate:!String(b.note||'').trim()?C.noNote:_spTooLong('note',b.note)||_spTooLong('adminNote',b.adminNote);   // [1.1045] the note
+  var need=_spNeeds(b),tag=_spTagOf(b).tag;
+  var err=!tag?(b.other?C.noOther:C.noWhat):!_spWhoAll(b).length&&!b.group?C.noWho:need.title&&!_spTitleClean(b.title)?C.noTitle:need.composer&&!_spClean(b.composer)?C.noComposer:need.date&&!_spDate(b.day)?C.noDate:!String(b.note||'').trim()?C.noNote:_spTooLong('note',b.note)||_spTooLong('adminNote',b.adminNote);   // [1.1045] the note
   // [1.1097] — a recital video is of a student; [1.1098] with more than one recital open, the one chosen (the server's words).
   // Nothing need be listed first: Send adds the song.
   if(!err&&tag&&tag===SP.data.recitalTag){
@@ -5938,41 +6138,51 @@ function spSave(over){
     else if(!_spCardRec(b)&&!_spIsRecEvent(b.eventId)&&_spRecs().length>1)err=C.recitalPick;
   }
   if(_spAsksSplit(b)&&!_spSplitOf(b))err=C.splitPick;   // [1.1186]
-  if(err){b.err=err;render();return;}
-  if(SP.open===b)SP.queue=SP.queue.filter(function(j){return !(j.batchId===b.batchId&&j.dead);});   // refused on the phone: never on its way
+  return err||'';
+}
+// One submission's details, saved. cb: 'ok'; 'no', with the reason or the same-title question on the card; 'stop', no answer.
+function _spSend(b,over,cb){
+  var C=SP_COPY,need=_spNeeds(b),kinds=_spCardKinds(b),T=_spTagOf(b),tag=T.tag,title=need.title?_spTitleClean(b.title):'';
+  var composer=need.composer?_spClean(b.composer):'',day=need.date?b.day:'';   // [1.1098]
   var jobs=SP.queue.filter(function(j){return j.batchId===b.batchId;}),mineB=_spMine().filter(function(m){return m.batchId===b.batchId;});
-  if(!jobs.length&&!mineB.length){if(SP.open===b){SP.open=null;_spNextFile(b);}render();return;}
+  // [1.1204] each file's label, with more than one; and the set, which a submission already sent keeps on the server
+  var labels=SP.edit===b?Object.assign({},b.labels):{},setId=SP.edit===b?'':b.setId||'';
+  if(jobs.length+mineB.length>1)jobs.forEach(function(j){labels['f'+j.id]=_spClean(j.label);});
   b.busy=true;b.err='';b.title=title;render();
   // [1.1045] files: how many the submission has, those still on their way too, so the office's email waits for the last
   api({action:'teacherSocialDetails',data:{teacherToken:TOKEN,batchId:b.batchId,studentIds:b.who.slice(),names:(b.names||[]).slice(),group:b.group,kinds:kinds,
-      place:b.place,eventId:b.eventId,tag:tag,other:T.other,note:b.note,adminNote:String(b.adminNote||''),title:title,composer:composer,takenOn:day,files:jobs.length+mineB.length,overwrite:over===true}},function(e,r){
+      place:b.place,eventId:b.eventId,tag:tag,other:T.other,note:b.note,adminNote:String(b.adminNote||''),title:title,composer:composer,takenOn:day,files:jobs.length+mineB.length,labels:labels,setId:setId,overwrite:over===true}},function(e,r){
     b.busy=false;
-    if(!e&&r&&r.conflict){b.ask=r.conflict;render();return;}   // [1.1098] another song of this title: nothing saved, the teacher says
-    if(e||!r||!r.ok){b.err=String((r&&r.error)||C.offline).replace(/^Error:\s*/,'');render();return;}
+    if(!e&&r&&r.conflict){b.ask=r.conflict;cb('no');return;}   // [1.1098] another song of this title: nothing saved, the teacher says
+    if(e||!r||!r.ok){b.err=String((r&&r.error)||C.offline).replace(/^Error:\s*/,'');cb(e||!r||_spSignedOut(r)?'stop':'no');return;}
+    var was=SP.sent[b.batchId],setNow=setId||(was&&_spKey(was)===_spKey(b)?was.setId:'')||'';
     SP.data=r;_spKeepLast(b);
+    _spMine().forEach(function(m){if(m.batchId===b.batchId)setNow=m.setId||'';});   // as the server has it, once a file is in
     // Files of it not yet started start where the card now says.
     SP.queue.forEach(function(j){if(j.batchId===b.batchId&&!j.uploadId)j.at={place:b.place,eventId:b.eventId};});
     if(SP.queue.some(function(j){return j.batchId===b.batchId;}))
-      SP.sent[b.batchId]={who:b.who.slice(),names:(b.names||[]).slice(),group:b.group,place:b.place,eventId:b.eventId,tag:tag,other:T.other,note:b.note,adminNote:String(b.adminNote||''),title:title,day:day,composer:composer};
-    if(SP.edit===b)SP.edit=null;else{SP.open=null;_spNextFile(b);}
-    _spRelease(b.batchId);
-    _spReopen();render();
-    var nx=SP.open&&typeof document!=='undefined'&&document.getElementById('sp-new');if(nx&&nx.scrollIntoView)nx.scrollIntoView({block:'start'});   // the next file's card, from its top
+      SP.sent[b.batchId]={who:b.who.slice(),names:(b.names||[]).slice(),group:b.group,place:b.place,eventId:b.eventId,tag:tag,other:T.other,note:b.note,adminNote:String(b.adminNote||''),title:title,day:day,composer:composer,setId:setNow};
+    // [1.1205] and every other song of the set still going up has the message as it is now
+    if(setNow)Object.keys(SP.sent).forEach(function(k){var s=SP.sent[k];if(s.setId===setNow){s.note=b.note;s.adminNote=String(b.adminNote||'');}});
+    _spMine().forEach(function(m){if(m.setId&&SP.sent[m.batchId]){SP.sent[m.batchId].note=m.note;SP.sent[m.batchId].adminNote=m.adminNote;}});   // [1.1204] one message a set
+    cb('ok');
   });
 }
 // [1.1098] Save as new: the question goes and the title is ready to be changed; Cancel: the question goes, nothing saved.
-function spAskNew(){var b=_spCard();if(!b)return;b.ask=null;render();var el=document.getElementById('sp-title');if(el){try{el.focus();el.select();}catch(e){}}}
-function spAskOff(){var b=_spCard();if(!b)return;b.ask=null;render();}
+function spAskNew(at){var b=_spCard(at);if(!b)return;b.ask=null;render();var el=document.getElementById('sp-title'+_spSfx(b));if(el){try{el.focus();el.select();}catch(e){}}}
+function spAskOff(at){var b=_spCard(at);if(!b)return;b.ask=null;render();}
 // [1.1084] Cancel on a new submission: nothing of it was sent, and Drive makes no file from an upload that never finishes.
 function spDiscard(){
   var b=SP.open;if(!b||b.busy||b.unfin)return;
+  if(SP.more.length&&!b.drop){b.drop=true;render();return;}   // [1.1203] several files filled in: asked first
+  var ids={};ids[b.batchId]=1;SP.more.forEach(function(x){ids[x.batchId]=1;});
   SP.queue.forEach(function(j){
-    if(j.batchId!==b.batchId)return;
+    if(!ids[j.batchId])return;
     if(j.state==='send')SP.busy=false;
     j.state='cancel';if(j.xhr){try{j.xhr.abort();}catch(e){}j.xhr=null;}
   });
-  SP.queue=SP.queue.filter(function(j){return j.batchId!==b.batchId;});
-  SP.open=null;_spNextFile(b);render();spRun();
+  SP.queue=SP.queue.filter(function(j){return !ids[j.batchId];});
+  SP.open=null;SP.more=[];render();spRun();
 }
 // [1.1045] — files sent without their details (by the build before [1.1084], which sent each file the moment it was picked):
 // the card opens again at the top, the newest first, until the details and the note are in. Files added while it is open
@@ -6000,53 +6210,61 @@ function spEdit(batchId){
   // [1.1147] a type no longer on admin's list (renamed or deleted since), or the teacher's own: Other, with its words in the box
   var E=SP.edit;E.other=false;E.otherText='';
   if(E.tag&&_spTypes(E).indexOf(E.tag)<0){E.other=true;E.otherText=E.tag;E.tag='';}
+  E.labels={};if(mine.length+_spLive(batchId).length>1)mine.forEach(function(x){E.labels[x.mediaId]=x.label||'';});   // [1.1204]
+  var set=(m&&m.setId)||(s&&s.setId)||'';
+  E.inSet=!!set&&(_spMine().some(function(x){return x.setId===set&&x.batchId!==batchId;})||Object.keys(SP.sent).some(function(k){return k!==batchId&&SP.sent[k].setId===set;}));   // [1.1205] those still going up too
   render();
 }
-function _spCardHtml(b){
-  var C=SP_COPY,S=(SP.data&&SP.data.students)||[],h='';
-  var chip=function(on,click,label,sub){return '<button type="button" class="day-chip'+(on?' on':'')+'" onclick="'+click+'">'+esc(label)+(sub?' <b>'+esc(sub)+'</b>':'')+'</button>';};
-  var need=_spNeeds(b);
-  h+=_spSplitHtml(b);   // [1.1186]
-  // [1.1147] — AC, 19 December 2026, top to bottom: What are you uploading? (admin's list, then Other, which opens a box for the
-  // teacher's own label), the students, the Performance Title, Composer Name and Performance Date, then the note; a Lesson
-  // moment asks only for the students and the note. From stays where it was, after the files' names.
-  var types=_spTypes(b),sel=b.other?SP_OTHER:types.indexOf(b.tag)>-1?b.tag:'';
-  h+='<div class="day-sec"><label class="sp-fld"><span class="day-lbl">'+esc(C.what)+'</span>'+
-    '<select class="sp-in" id="sp-what" onchange="spWhat(this.value)"><option value=""'+(sel?'':' selected')+'>'+esc(C.whatPick)+'</option>'+
-    types.map(function(t){return '<option value="'+esc(t)+'"'+(sel===t?' selected':'')+'>'+esc(t)+'</option>';}).join('')+
-    '<option value="'+SP_OTHER+'"'+(b.other?' selected':'')+'>'+esc(C.typeOther)+'</option></select></label>'+
-    (b.other?'<input type="text" id="sp-other" class="sp-in" maxlength="60" autocomplete="off" aria-label="'+esc(C.typeOther)+'" placeholder="'+esc(C.otherPh)+'" value="'+esc(b.otherText||'')+'" oninput="spOther(this.value)">':'')+'</div>';
+function _spWhoHtml(b){
+  var C=SP_COPY,S=(SP.data&&SP.data.students)||[],A=_spArg(b),X=_spSfx(b);
   // [1.1084] Students: each one picked is a chip with ×. [1.1147] AC: *"Change button to "Add at least one student", place that
   // button first. Get rid of the no child button and put that as the 1st option in the student dropdown list."* So the list
   // comes first: No child, then the students with a lesson on the card's date, with their times, then all the teacher's
   // students A to Z; No child chosen is a chip too.
   var picked={},whoChips=b.who.map(function(id){picked[id]=1;
-    return '<button type="button" class="day-chip on" aria-label="'+esc(C.unpick+' '+(_spStuName(id)||''))+'" onclick="spWho('+jsq(id)+')">'+esc(_spStuName(id)||id)+
+    return '<button type="button" class="day-chip on" aria-label="'+esc(C.unpick+' '+(_spStuName(id)||''))+'" onclick="spWho('+jsq(id)+A+')">'+esc(_spStuName(id)||id)+
       '<span class="sp-x">×</span></button>';}).join('');
-  whoChips+=(b.names||[]).map(function(n,i){return '<button type="button" class="day-chip on" aria-label="'+esc(C.unpick+' '+n)+'" onclick="spNameOff('+i+')">'+esc(n)+'<span class="sp-x">×</span></button>';}).join('');   // [1.1194]
-  if(b.group)whoChips+='<button type="button" class="day-chip on" aria-label="'+esc(C.unpick+' '+C.group)+'" onclick="spWho(\'group\')">'+esc(C.group)+'<span class="sp-x">×</span></button>';
+  whoChips+=(b.names||[]).map(function(n,i){return '<button type="button" class="day-chip on" aria-label="'+esc(C.unpick+' '+n)+'" onclick="spNameOff('+i+A+')">'+esc(n)+'<span class="sp-x">×</span></button>';}).join('');   // [1.1194]
+  if(b.group)whoChips+='<button type="button" class="day-chip on" aria-label="'+esc(C.unpick+' '+C.group)+'" onclick="spWho(\'group\''+A+')">'+esc(C.group)+'<span class="sp-x">×</span></button>';
   var onDay=_spOnDay(b.day).filter(function(x){return !picked[x.s.studentId];}),rest=S.filter(function(s){return !picked[s.studentId];});
   var opt=function(s,t){return '<option value="'+esc(s.studentId)+'">'+esc(s.name+(t?' · '+t:''))+'</option>';};
-  var add='<select class="sp-other" id="sp-add" onchange="if(this.value)spWho(this.value)"><option value="">'+esc(C.addWho)+'</option>'+
+  var add='<select class="sp-other" id="sp-add'+X+'" onchange="if(this.value)spWho(this.value'+A+')"><option value="">'+esc(C.addWho)+'</option>'+
     (b.group?'':'<option value="group">'+esc(C.group)+'</option>')+
     (onDay.length?'<optgroup label="'+esc(C.onDay(SP_DAYS[_spDate(b.day).getDay()]))+'">'+onDay.map(function(x){return opt(x.s,x.s.trialDate?x.s.trialTime:x.s.time);}).join('')+'</optgroup>':'')+
     (rest.length?'<optgroup label="'+esc(C.allMine)+'">'+rest.map(function(s){return opt(s,'');}).join('')+'</optgroup>':'')+'</select>';
-  h+='<div class="day-sec"><div class="day-lbl">'+esc(C.who)+'</div><div class="day-chips">'+add+
-    '<span class="sp-nm"><input type="text" id="sp-addname" class="sp-other" maxlength="80" autocomplete="off" aria-label="'+esc(C.addName)+'" placeholder="'+esc(C.addName)+'" value="'+esc(b.nameText||'')+'" oninput="spNameText(this.value)" onkeydown="if(event.key===\'Enter\'){event.preventDefault();spName();}">'+
-    '<button type="button" class="btn btn-s" onclick="spName()">'+esc(C.addBtn)+'</button></span>'+whoChips+'</div></div>';
+  return '<div class="day-sec">'+(SP.more.length&&SP.edit!==b?'':'<div class="day-lbl">'+esc(C.who)+'</div>')+'<div class="day-chips">'+add+
+    '<span class="sp-nm"><input type="text" id="sp-addname'+X+'" class="sp-other" maxlength="80" autocomplete="off" aria-label="'+esc(C.addName)+'" placeholder="'+esc(C.addName)+'" value="'+esc(b.nameText||'')+'" oninput="spNameText(this.value'+A+')" onkeydown="if(event.key===\'Enter\'){event.preventDefault();spName('+A.slice(1)+');}">'+
+    '<button type="button" class="btn btn-s" onclick="spName('+A.slice(1)+')">'+esc(C.addBtn)+'</button></span>'+whoChips+'</div></div>';
+}
+function _spCardHtml(b){
+  var C=SP_COPY,h='',A=_spArg(b),X=_spSfx(b),row=SP.more.indexOf(b)>-1,all=_spIsAll(b),H=row||all?' sp-h':'';   // [1.1203] A, X: which card, when several are on the page
+  var chip=function(on,click,label,sub){return '<button type="button" class="day-chip'+(on?' on':'')+'" onclick="'+click+'">'+esc(label)+(sub?' <b>'+esc(sub)+'</b>':'')+'</button>';};
+  var need=_spNeeds(b);
+  if(!row&&!all)h+=_spSplitHtml(b);   // [1.1186]; [1.1203] with every file on the page, it stands above them all
+  if(_spAsksSplit(b)&&!_spSplitOf(b))return h+_spSaveHtml(b);   // [1.1204] the question first: what is asked next depends on the answer
+  // [1.1147] — AC, 19 December 2026, top to bottom: What are you uploading? (admin's list, then Other, which opens a box for the
+  // teacher's own label), the students, the Performance Title, Composer Name and Performance Date, then the note; a Lesson
+  // moment asks only for the students and the note. From stays where it was, after the files' names.
+  var types=_spTypes(b),sel=b.other?SP_OTHER:types.indexOf(b.tag)>-1?b.tag:'';
+  h+='<div class="day-sec'+H+'"><label class="sp-fld"><span class="day-lbl">'+esc(C.what)+'</span>'+
+    '<select class="sp-in" id="sp-what'+X+'" onchange="spWhat(this.value'+A+')"><option value=""'+(sel?'':' selected')+'>'+esc(C.whatPick)+'</option>'+
+    types.map(function(t){return '<option value="'+esc(t)+'"'+(sel===t?' selected':'')+'>'+esc(t)+'</option>';}).join('')+
+    '<option value="'+SP_OTHER+'"'+(b.other?' selected':'')+'>'+esc(C.typeOther)+'</option></select></label>'+
+    (b.other?'<input type="text" id="sp-other'+X+'" class="sp-in" maxlength="60" autocomplete="off" aria-label="'+esc(C.typeOther)+'" placeholder="'+esc(C.otherPh)+'" value="'+esc(b.otherText||'')+'" oninput="spOther(this.value'+A+')">':'')+'</div>';
+  if(!row&&!all)h+=_spWhoHtml(b);   // [1.1204] several files: above, one line a file
   // [1.1147] Performance Title, then Composer Name and Performance Date side by side; none of them for a Lesson moment.
-  if(need.title){
+  if(need.title&&!all){
     h+=_spSongsHtml(b);   // [1.1190]
-    h+='<div class="day-sec"><label class="sp-fld"><span class="day-lbl">'+esc(C.title)+'</span>'+
-      '<input type="text" id="sp-title" class="sp-in" maxlength="120" autocomplete="off" placeholder="'+esc(C.titlePh)+'" value="'+esc(b.title)+'" oninput="spTitle(this.value)"></label><div class="sp-note-who">'+esc(C.titleHelp)+'</div><div id="sp-title-w">'+_spTitleWarn(b)+'</div>';
+    h+='<div class="day-sec'+H+'"><label class="sp-fld"><span class="day-lbl">'+esc(C.title)+'</span>'+
+      '<input type="text" id="sp-title'+X+'" class="sp-in" maxlength="120" autocomplete="off" placeholder="'+esc(C.titlePh)+'" value="'+esc(b.title)+'" oninput="spTitle(this.value'+A+')"></label>'+(row?'':'<div class="sp-note-who">'+esc(C.titleHelp)+'</div>')+'<div id="sp-title-w'+X+'">'+_spTitleWarn(b)+'</div>';
     h+='</div>';
   }
-  if(need.composer||need.date)h+='<div class="day-sec sp-td">'+
-    (need.composer?'<label class="sp-fld"><span class="day-lbl">'+esc(C.composer)+'</span>'+
-      '<input type="text" id="sp-composer" class="sp-in" maxlength="120" autocomplete="off" placeholder="'+esc(C.composerPh)+'" value="'+esc(b.composer||'')+'" oninput="spComposer(this.value)"></label>':'')+
+  if(need.composer||need.date)h+='<div class="day-sec sp-td'+H+'">'+
+    (need.composer&&!all?'<label class="sp-fld"><span class="day-lbl">'+esc(C.composer)+'</span>'+
+      '<input type="text" id="sp-composer'+X+'" class="sp-in" maxlength="120" autocomplete="off" placeholder="'+esc(C.composerPh)+'" value="'+esc(b.composer||'')+'" oninput="spComposer(this.value'+A+')"></label>':'')+
     (need.date?'<label class="sp-fld sp-fld-d"><span class="day-lbl">'+esc(C.date)+'</span>'+
-      '<input type="date" id="sp-day" class="sp-in" value="'+esc(_spDate(b.day)?b.day:'')+'" onchange="spDay(this.value)"></label>':'')+'</div>';
-  h+='<div class="sp-saved" id="sp-saved">'+_spSavedHtml(b)+'</div>';
+      '<input type="date" id="sp-day'+X+'" class="sp-in" value="'+esc(_spDate(b.day)?b.day:'')+'" onchange="spDay(this.value'+A+')"></label>':'')+'</div>';
+  if(!all)h+='<div class="sp-saved" id="sp-saved'+X+'">'+_spSavedHtml(b)+'</div>';
   // Where: a lesson, or an event open to teachers now (and the one the files are already in, when that has closed).
   var evs=((SP.data&&SP.data.events)||[]).slice();
   if(b.place==='event'&&b.eventId&&!evs.some(function(e){return e.eventId===b.eventId;}))evs.push({eventId:b.eventId,name:_spEventName(b.eventId)});
@@ -6057,28 +6275,64 @@ function _spCardHtml(b){
     var rs=_spRecs().slice();
     if(b.eventId&&!_spRec(b.eventId)&&_spIsRecEvent(b.eventId))rs.push({eventId:b.eventId,name:_spEventName(b.eventId)});
     if(rs.length>1)h+='<div class="day-sec"><div class="day-lbl">'+esc(C.where)+'</div><div class="day-chips">'+
-      rs.map(function(R){return chip(b.place==='event'&&b.eventId===R.eventId,"spWhere('event',"+jsq(R.eventId)+')',R.name);}).join('')+'</div></div>';
+      rs.map(function(R){return chip(b.place==='event'&&b.eventId===R.eventId,"spWhere('event',"+jsq(R.eventId)+A+')',R.name);}).join('')+'</div></div>';
   }
-  else if(evs.length)h+='<div class="day-sec"><div class="day-lbl">'+esc(C.where)+'</div><div class="day-chips">'+chip(b.place==='lesson',"spWhere('lesson')",C.lesson)+
-    evs.map(function(e){return chip(b.place==='event'&&b.eventId===e.eventId,"spWhere('event',"+jsq(e.eventId)+')',e.name);}).join('')+'</div></div>';
+  else if(evs.length)h+='<div class="day-sec"><div class="day-lbl">'+esc(C.where)+'</div><div class="day-chips">'+chip(b.place==='lesson',"spWhere('lesson'"+(A?",''"+A:'')+")",C.lesson)+
+    evs.map(function(e){return chip(b.place==='event'&&b.eventId===e.eventId,"spWhere('event',"+jsq(e.eventId)+A+')',e.name);}).join('')+'</div></div>';
+  return row||all?'<div class="sp-g">'+h+'</div>':h+_spNoteHtml(b,'')+_spSaveHtml(b);   // [1.1203] on one page, Send is under the last file
+}
+// [1.1204] the message and the notes for admin: a submission's, or, for a student's files together, once under the last of them
+function _spNoteHtml(b,H){
+  var C=SP_COPY,A=_spArg(b),X=_spSfx(b),row=!!H;
   // [1.1045] the note, required: its own label, as Students and From have
-  h+='<div class="day-sec"><div class="day-lbl">'+esc(C.note)+'</div><div class="sp-note-see" id="sp-note-see">'+esc(C.noteWho)+'</div>'+   // [1.1167] who reads it; [1.1190] AC: *"Make sure the warning that the messages are visible to families is shown for the notes field"*
-    '<textarea class="sp-note" id="sp-note" aria-describedby="sp-note-see" rows="5" placeholder="'+esc(C.notePh)+'" oninput="spNote(this.value)">'+esc(b.note)+'</textarea><div class="sp-err" id="sp-long-note">'+esc(_spTooLong('note',b.note))+'</div></div>'+
+  return '<div class="day-sec'+H+'"><div class="day-lbl">'+esc(C.note)+'</div><div class="sp-note-see" id="sp-note-see'+X+'">'+esc(C.noteWho)+'</div>'+(SP.edit===b&&b.inSet?'<div class="sp-note-who">'+esc(C.noteOne)+'</div>':'')+   // [1.1167] who reads it; [1.1190] AC: *"Make sure the warning that the messages are visible to families is shown for the notes field"*
+    '<textarea class="sp-note" id="sp-note'+X+'"'+(A?' aria-label="'+esc(C.note)+'"':'')+' aria-describedby="sp-note-see'+X+'" rows="5" placeholder="'+esc(C.notePh)+'" oninput="spNote(this.value'+A+')">'+esc(b.note)+'</textarea><div class="sp-err" id="sp-long-note'+X+'">'+esc(_spTooLong('note',b.note))+'</div></div>'+
     // [1.1199] what only admin reads, after what the family can
-    '<div class="day-sec"><div class="day-lbl">'+esc(C.adminNote)+' <span class="sp-opt">'+esc(C.adminNoteOpt)+'</span></div><div class="sp-note-who" id="sp-admin-see">'+esc(C.adminNoteWho)+'</div>'+
-    '<textarea class="sp-note" id="sp-admin-note" aria-label="'+esc(C.adminNote)+'" aria-describedby="sp-admin-see" rows="2" oninput="spAdminNote(this.value)">'+esc(b.adminNote||'')+'</textarea><div class="sp-err" id="sp-long-adminNote">'+esc(_spTooLong('adminNote',b.adminNote))+'</div></div>';
-  var isEdit=SP.edit===b,isNew=!isEdit&&!b.unfin;
-  h+='<div class="sp-save"><button type="button" class="btn btn-p" onclick="spSave()"'+(b.busy?' disabled':'')+'>'+
-      esc(b.busy?(isNew?C.sendBusy:C.saving):(isNew?C.send:C.save))+'</button>'+
+    '<div class="day-sec'+H+'"><div class="day-lbl">'+esc(C.adminNote)+' <span class="sp-opt">'+esc(C.adminNoteOpt)+'</span></div><div class="sp-note-who" id="sp-admin-see'+X+'">'+esc(C.adminNoteWho)+'</div>'+
+    '<textarea class="sp-note" id="sp-admin-note'+X+'" aria-label="'+esc(C.adminNote)+'" aria-describedby="sp-admin-see'+X+'" rows="2" oninput="spAdminNote(this.value'+A+')">'+esc(b.adminNote||'')+'</textarea><div class="sp-err" id="sp-long-adminNote'+X+'">'+esc(_spTooLong('adminNote',b.adminNote))+'</div></div>';
+}
+function _spSaveHtml(b){
+  var C=SP_COPY,A=_spArg(b),h='',isEdit=SP.edit===b,isNew=!isEdit&&!b.unfin;
+  h+='<div class="sp-save">'+(_spAsksSplit(b)&&!_spSplitOf(b)?'':'<button type="button" class="btn btn-p" onclick="spSave('+(A?'false'+A:'')+')"'+(b.busy?' disabled':'')+'>'+   // [1.1204] Send once the question is answered
+      esc(b.busy?(isNew?C.sendBusy:C.saving):(isNew?C.send:C.save))+'</button>')+
     (isEdit?'<button type="button" class="btn btn-s" onclick="SP.edit=null;render()">'+esc(C.editCancel)+'</button>':
       isNew?'<button type="button" class="btn btn-s" onclick="spDiscard()"'+(b.busy?' disabled':'')+'>'+esc(C.discard)+'</button>':'')+
     (b.err?'<span class="sp-err">'+esc(b.err)+'</span>':'')+
-    // [1.1098] another song of this title on a child's list: beside the button, in red, with his three answers
-    (b.ask?'<div class="sp-ask sp-taken"><span class="sp-err">'+esc(C.songTaken(b.ask.title,b.ask.name))+'</span>'+
-      '<button type="button" class="btn btn-p" onclick="spSave(true)">'+esc(C.overwrite)+'</button>'+
-      '<button type="button" class="btn btn-s" onclick="spAskNew()">'+esc(C.saveNew)+'</button>'+
-      '<button type="button" class="btn btn-s" onclick="spAskOff()">'+esc(C.askCancel)+'</button></div>':'')+'</div>';
+    _spAskHtml(b)+'</div>'+
+    (isNew&&b.drop&&_spIsAll(b)?'<div class="sp-ask"><span class="sp-err">'+esc(C.dropAsk(_spDelWhat(_spAllKinds())))+'</span> <button type="button" class="btn btn-danger" onclick="spDiscard()">'+esc(C.dropYes)+'</button>'+
+      '<button type="button" class="btn btn-s" onclick="SP.open.drop=false;render()">'+esc(C.dropNo)+'</button></div>':'');
   return h;
+}
+function _spAllKinds(){return SP.more.map(function(x){return _spLive(x.batchId)[0];}).filter(Boolean).map(function(j){return j.kind;});}
+// [1.1098] another song of this title on a child's list: beside the button, in red, with his three answers
+function _spAskHtml(b){
+  var C=SP_COPY,A=_spArg(b);
+  return b.ask?'<div class="sp-ask sp-taken"><span class="sp-err">'+esc(C.songTaken(b.ask.title,b.ask.name))+'</span>'+
+      '<button type="button" class="btn btn-p" onclick="spSave(true'+A+')">'+esc(C.overwrite)+'</button>'+
+      '<button type="button" class="btn btn-s" onclick="spAskNew('+A.slice(1)+')">'+esc(C.saveNew)+'</button>'+
+      '<button type="button" class="btn btn-s" onclick="spAskOff('+A.slice(1)+')">'+esc(C.askCancel)+'</button></div>':'';
+}
+// [1.1203] — several files, each its own submission, on one page with one Send. [1.1204] In order: the student for each file; what is the
+// same for all of them; then each student's files under their name, each with its own details, and one message.
+function _spManyHtml(b){
+  var C=SP_COPY,job=function(x){return _spLive(x.batchId)[0];};
+  var note=function(e){return [C.noNote,C.longNote,C.longAdminNote].indexOf(e)>-1;};
+  return _spSplitHtml(b)+'<fieldset class="sp-fs"'+(b.busy?' disabled':'')+'>'+
+    '<div class="sp-allbox"><div class="sp-f-hd">'+esc(C.whoHd)+'</div><div class="sp-note-who">'+esc(C.whoHelp)+'</div>'+
+      '<div class="sp-w"><div class="sp-tw"></div><div class="sp-f-b"><div class="sp-w-n">'+esc(C.allHd)+'</div>'+_spWhoHtml(b)+'</div></div>'+
+      SP.more.map(function(x){var j=job(x);
+        return '<div class="sp-w" id="sp-w-'+x.batchId+'"><div class="sp-tw" id="sp-tw-'+(j?j.id:'')+'">'+(j?_spThHtml(j):'')+'</div><div class="sp-f-b">'+_spRows(_spLive(x.batchId),true)+
+          _spWhoHtml(x)+(x.err&&!_spKey(x)?'<div class="sp-err sp-f-err">'+esc(x.err)+'</div>':'')+'</div></div>';}).join('')+
+      _spRows(SP.queue.filter(function(j){return j.batchId===b.batchId;}),true)+'</div>'+
+    '<div class="sp-allbox"><div class="sp-f-hd">'+esc(C.sameHd)+'</div><div class="sp-note-who">'+esc(C.allHelp)+'</div>'+_spCardHtml(b)+'</div>'+
+    _spGroups().map(function(L){
+      var g=L[0],bad=L.map(function(x){return x.err;}).filter(note)[0]||'';
+      return '<div class="sp-grp"><div class="sp-grp-hd">'+esc(_spWhoList(g))+'</div>'+(L.length>1?'<div class="sp-note-who">'+esc(!g.who.length?C.groupHelpNone(L.length):C.groupHelp(L.length))+'</div>':'')+
+        L.map(function(x){var j=job(x);
+          return '<div class="sp-f" id="sp-f-'+x.batchId+'"><div class="sp-th" id="sp-th-'+(j?j.id:'')+'">'+(j?_spThHtml(j):'')+'</div><div class="sp-f-b">'+
+            '<div class="sp-w-n">'+esc(j?j.name:'')+'</div>'+(x.err&&!note(x.err)?'<div class="sp-err sp-f-err">'+esc(x.err)+'</div>':'')+_spAskHtml(x)+_spCardHtml(x)+'</div></div>';}).join('')+
+        '<div class="sp-grp-n">'+(bad?'<div class="sp-err sp-f-err">'+esc(bad)+'</div>':'')+'<div class="sp-g">'+_spNoteHtml(g,' sp-h')+'</div></div></div>';}).join('')+
+    '</fieldset>'+_spSaveHtml(b);
 }
 
 // ── [1.1097] The virtual recital's list ─────────────────────────────────────────────────────────────────────────────
@@ -6203,18 +6457,19 @@ function _spDup(j){
   var was=_spMine().filter(function(m){return m.batchId!==j.batchId&&m.kind===j.kind&&Number(m.sizeBytes)===j.size&&Number(m.uploadedAt)>=since;})
     .sort(function(a,b){return b.uploadedAt-a.uploadedAt;})[0];
   if(was)return SP_COPY.dupSent(fmtMsgTime(was.uploadedAt));   // [1.1098] the messages area's time
-  return SP.queue.some(function(x){return x.id<j.id&&x.batchId===j.batchId&&!x.dead&&x.kind===j.kind&&x.size===j.size;})?SP_COPY.dupCard:'';
+  return SP.queue.some(function(x){return x.id<j.id&&(x.batchId===j.batchId||(!SP.go[x.batchId]&&!SP.go[j.batchId]))&&!x.dead&&x.kind===j.kind&&x.size===j.size;})?SP_COPY.dupCard:'';
 }
 function _spRows(list,inCard){
   var C=SP_COPY;
   return list.map(function(j){
     var pct=j.size?Math.floor(j.sent*100/j.size):0,go=!!SP.go[j.batchId],what=(C.kind[j.kind]||C.kind.photo)+' · '+_spSize(j.size);
     var st=j.state==='send'?C.sending(pct):j.state==='wait'&&go?C.waiting:'',dup=inCard?_spDup(j):'';
-    return '<div class="sp-row" id="sp-j-'+j.id+'">'+(inCard?'<span class="sp-name">'+esc(j.name)+'</span><span class="sp-meta">'+esc(what)+'</span>':'<span class="sp-name sp-meta">'+esc(what)+'</span>')+
+    return '<div class="sp-row" id="sp-j-'+j.id+'">'+(inCard&&SP.open&&j.batchId===SP.open.batchId&&!SP.more.length&&!j.dead&&_spLive(j.batchId).length>1?'<div class="sp-tw" id="sp-th-'+j.id+'">'+_spThHtml(j)+'</div>':'')+(inCard?'<span class="sp-name">'+esc(j.name)+'</span><span class="sp-meta">'+esc(what)+'</span>':'<span class="sp-name sp-meta">'+esc(what)+'</span>')+
       '<span class="sp-st">'+(j.state==='fail'?'<span class="sp-err">'+esc(j.err||C.failed)+'</span>':dup?'<span class="sp-err">'+esc(dup)+'</span>':esc(st))+'</span>'+
       (j.state==='fail'?(j.dead?'':'<button type="button" class="btn btn-p" onclick="spRetry('+j.id+')">'+esc(C.retry)+'</button>')+
         '<button type="button" class="btn btn-s" onclick="spRemove('+j.id+')">'+esc(C.remove)+'</button>'
         :'<button type="button" class="btn btn-s" onclick="spCancel('+j.id+')">'+esc(inCard?C.remove:C.cancel)+'</button>')+
+      (inCard&&SP.open&&j.batchId===SP.open.batchId&&!j.dead&&!SP.more.length&&_spSplitOf(SP.open)==='all'?_spLabelHtml('f'+j.id,j.label,j.name):'')+   // [1.1204]
       (j.state==='send'?'<div class="sp-bar"><span style="width:'+pct+'%"></span></div>':'')+'</div>';
   }).join('');
 }
@@ -6302,6 +6557,7 @@ function _spRowsMine(list){
       (ask?'':'<button type="button" class="btn btn-s" onclick="SP.delAsk='+jsq(m.mediaId)+';render()">'+esc(C.remove)+'</button>')+
       (ask?'<div class="sp-ask">'+esc(C.delAsk(C.one[m.kind]||C.one.photo))+' <button type="button" class="btn btn-danger" onclick="spDelete('+jsq(m.mediaId)+')"'+(busy?' disabled':'')+'>'+esc(busy?C.deleting:C.delYes)+'</button>'+
         '<button type="button" class="btn btn-s" onclick="SP.delAsk=\'\';render()">'+esc(C.delNo)+'</button>'+(err?'<span class="sp-err">'+esc(err)+'</span>':'')+'</div>':'')+
+      (SP.edit&&SP.edit.labels&&m.mediaId in SP.edit.labels?_spLabelHtml(m.mediaId,SP.edit.labels[m.mediaId],m.fileName):'')+   // [1.1204]
       '</div>';
   }).join('');
 }
@@ -6322,7 +6578,7 @@ function rSocialPhotos(){
   if(SP.open){
     var b=SP.open,mineB=_spMine().filter(function(m){return m.batchId===b.batchId;});
     h+='<div class="card sp-sub sp-new" id="sp-new">'+(b.unfin?'<p class="sp-unfin">'+_guideText(C.unfinished)+'</p>':'<div class="sp-sub-hd"><span>'+esc(C.newSub)+'</span></div><div class="sp-note-who">'+esc(C.noRename)+'</div>')+   // [1.1045]
-      _spRows(SP.queue.filter(function(j){return j.batchId===b.batchId;}),true)+_spRowsMine(mineB)+_spCardHtml(b)+'</div>';
+      (SP.more.length?_spManyHtml(b):_spRows(SP.queue.filter(function(j){return j.batchId===b.batchId;}),true)+_spRowsMine(mineB)+_spCardHtml(b))+'</div>';
   }
   h+=_spRecitalHtml();   // [1.1097]
   h+=_spSentHtml();

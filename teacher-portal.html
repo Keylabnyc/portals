@@ -5814,6 +5814,7 @@ function _spSendAll(){
     L.forEach(function(x){x.setId=id;go.push(x);});
   });
   var end=function(){
+    if(SP.brief){SP.brief=false;_spRecitalRefresh(true);}   // [1.1215] the last one did not save: the lists are read again
     b.busy=false;var held=SP.more.filter(function(x){return x.err||x.ask;});
     if(!b.err&&held.length)b.err=C.notSent(SP.more.length);
     if(SP.more.length===1&&held.length)b.err='';   // it is an ordinary card now, and says its own reason
@@ -5829,7 +5830,7 @@ function _spSendAll(){
       if(how==='ok'){_spRelease(x.batchId);if(!SP.more.length){SP.open=null;_spReopen();render();_spHeld();return;}}
       if(how==='stop'){b.err=x.err;x.err='';end();return;}   // no connection, or signed out: the rest would fail the same way
       render();next();
-    });
+    },go.some(function(y){return SP.more.indexOf(y)>-1;}));
   };
   if(!go.length){end();return;}
   b.busy=true;render();next();
@@ -6206,7 +6207,7 @@ function _spErr(b){
   return err||'';
 }
 // One submission's details, saved. cb: 'ok'; 'no', with the reason or the same-title question on the card; 'stop', no answer.
-function _spSend(b,over,cb){
+function _spSend(b,over,cb,more){   // [1.1215] more: another file's details follow, so the answer need not carry the tab's lists
   var C=SP_COPY,need=_spNeeds(b),kinds=_spCardKinds(b),T=_spTagOf(b),tag=T.tag,title=need.title?_spTitleClean(b.title):'';
   var composer=need.composer?_spClean(b.composer):'',day=need.date?b.day:'';   // [1.1098]
   var jobs=SP.queue.filter(function(j){return j.batchId===b.batchId;}),mineB=_spMine().filter(function(m){return m.batchId===b.batchId;});
@@ -6216,12 +6217,12 @@ function _spSend(b,over,cb){
   b.busy=true;b.err='';b.title=title;render();
   // [1.1045] files: how many the submission has, those still on their way too, so the office's email waits for the last
   api({action:'teacherSocialDetails',data:{teacherToken:TOKEN,batchId:b.batchId,studentIds:b.who.slice(),names:(b.names||[]).slice(),group:b.group,kinds:kinds,
-      place:b.place,eventId:b.eventId,tag:tag,other:T.other,note:b.note,adminNote:String(b.adminNote||''),title:title,composer:composer,takenOn:day,files:jobs.length+mineB.length,labels:labels,setId:setId,each:setId?!!b.each:undefined,overwrite:over===true}},function(e,r){
+      place:b.place,eventId:b.eventId,tag:tag,other:T.other,note:b.note,adminNote:String(b.adminNote||''),title:title,composer:composer,takenOn:day,files:jobs.length+mineB.length,labels:labels,setId:setId,each:setId?!!b.each:undefined,overwrite:over===true,more:more===true||undefined}},function(e,r){
     b.busy=false;
     if(!e&&r&&r.conflict){b.ask=r.conflict;cb('no');return;}   // [1.1098] another song of this title: nothing saved, the teacher says
     if(e||!r||!r.ok){b.err=String((r&&r.error)||C.offline).replace(/^Error:\s*/,'');cb(e||!r||_spSignedOut(r)?'stop':'no');return;}
     var was=SP.sent[b.batchId],setNow=setId||(was&&_spKey(was)===_spKey(b)?was.setId:'')||'';
-    SP.data=r;_spKeepLast(b);
+    if(r.more)SP.brief=true;else{SP.data=r;SP.brief=false;}_spKeepLast(b);   // [1.1215]
     _spMine().forEach(function(m){if(m.batchId===b.batchId)setNow=m.setId||'';});   // as the server has it, once a file is in
     // Files of it not yet started start where the card now says.
     SP.queue.forEach(function(j){if(j.batchId===b.batchId&&!j.uploadId)j.at={place:b.place,eventId:b.eventId};});
@@ -6229,7 +6230,7 @@ function _spSend(b,over,cb){
       SP.sent[b.batchId]={who:b.who.slice(),names:(b.names||[]).slice(),group:b.group,place:b.place,eventId:b.eventId,tag:tag,other:T.other,note:b.note,adminNote:String(b.adminNote||''),title:title,day:day,composer:composer,setId:setNow,each:!!setNow&&!!b.each};
     // [1.1205] and every other song of the set still going up has the message as it is now
     if(setNow)Object.keys(SP.sent).forEach(function(k){var s=SP.sent[k];if(s.setId===setNow){if(b.each||s.each)s.each=true;else s.note=b.note;s.adminNote=String(b.adminNote||'');}});
-    _spMine().forEach(function(m){if(m.setId&&SP.sent[m.batchId]){SP.sent[m.batchId].note=m.note;SP.sent[m.batchId].adminNote=m.adminNote;}});   // [1.1204] one message a set
+    if(!r.more)_spMine().forEach(function(m){if(m.setId&&SP.sent[m.batchId]){SP.sent[m.batchId].note=m.note;SP.sent[m.batchId].adminNote=m.adminNote;}});   // [1.1204] one message a set
     cb('ok');
   });
 }

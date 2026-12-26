@@ -4935,7 +4935,7 @@ var GUIDE_COPY={
         'If a file says it was already sent, remove it unless you mean to send it again.',
         'If what you are uploading is not listed, choose {{Other}} and describe it in the box.',
         'Choose {{Add a child}} to select a student. Students with a lesson on the {{Lesson Date}} are listed first, then all your students.',
-        'Under {{Recent songs}}, click a song to fill in its title, and its composer if it was saved with that student’s song. To add another song, type its title and composer.',   // [1.1190] PLACEHOLDER
+        'Under {{Recent songs}}, click a song to fill in its title, and its composer if it was saved with that student’s song. To add another song, type its title and composer. A song you are already uploading is listed first: click it to add this file to that song.',   // [1.1190] PLACEHOLDER; [1.1228] the last sentence, a PLACEHOLDER
         'For duets or group performances, choose {{Add another child}} to select each student. If someone is not in the list, choose {{Add a friend}}, type their name and click {{Add}}.',   // [1.1194] PLACEHOLDER; [1.1219] the labels are AC's
         'Choose {{No child}} for files that are not of one particular child, like a band performance or a tutorial.',
         'Each file is saved under the students’ names, the title and the date; a {{Lesson moment}} under your name and the students’ names. You don’t need to rename your files. Enter only the song title in {{Title}}: quotation marks are left out.',
@@ -5573,10 +5573,20 @@ function _spSongs(b){
   return out.filter(function(x){return x.c||!named[x.t.toLowerCase()];})
     .sort(function(x,y){return (y.e?1:0)-(x.e?1:0)||n(y)-n(x)||x.i-y.i;}).slice(0,SP_SONGS_MAX);
 }
+// [1.1228] — AC, 26 December 2026, of "Same as Janky Stick Work" on a file with its student chosen: *"it should just list the song title along with
+// the other songs instead of having a vague button like this"*, then *"Build it"*. The songs on the page that the file can join come first, top to
+// bottom, and a click puts it in that song's submission, as the button did. One of them that is a recent song too is there once: the one on the page.
+function _spPageSongs(b){return SP.more.indexOf(b)>-1&&_spHas(b,'who')&&_spNeeds(b).title?_spJoinable(b,true).filter(function(x){return x.song;}):[];}
 function _spSongsHtml(b){
-  var L=_spSongs(b);if(!L.length)return '';
+  if(SP.more.indexOf(b)<0)return _spSongsIn(b);
+  b.songsIs=_spSongsIn(b);return '<div id="sp-songs-'+b.batchId+'">'+b.songsIs+'</div>';   // its own place on the page: a title typed on another file changes it (_spSameSay)
+}
+function _spSongsIn(b){
+  var P=_spPageSongs(b),lo=function(v){return String(v||'').trim().toLowerCase();},L=_spSongs(b).filter(function(x){return !P.some(function(p){return lo(p.name)===lo(x.t)&&(!p.composer||!x.c||lo(p.composer)===lo(x.c));});});
+  if(!L.length&&!P.length)return '';
   var on=function(x){return x.t===String(b.title||'').trim()&&(!x.c||x.c===String(b.composer||'').trim());};
   return '<div class="day-sec" id="sp-recent"><div class="day-lbl">'+esc(SP_COPY.songs)+'</div><div class="day-chips">'+
+    P.map(function(p){return '<button type="button" class="day-chip" onclick="spSame('+jsq(b.batchId)+','+jsq(p.at)+')">'+esc(p.name+(p.composer?' \u00b7 '+p.composer:''))+'</button>';}).join('')+
     L.map(function(x){return '<button type="button" class="day-chip'+(on(x)?' on':'')+'" onclick="spSong('+jsq(x.t)+','+jsq(x.c)+_spArg(b)+')">'+esc(x.t+(x.c?' \u00b7 '+x.c:''))+'</button>';}).join('')+'</div></div>';
 }
 // Clicked: its title, and the composer saved with it. A song with none saved leaves what the teacher typed, but not the composer
@@ -5874,16 +5884,16 @@ function _spFold(x,to){
 function _spFoldable(at){var b=SP.open,x=_spCard(at);return b&&!b.busy&&SP.more.indexOf(x)>-1?x:null;}
 // The songs a file can join, top to bottom: a card with a student and a title, or a Lesson moment's student. A file with a student has only
 // those of exactly the same students; one with a title, or a Lesson moment's student, has details of its own and none; one in the list has all
-// of them, whatever was typed on it before. A song's name is
+// of them, whatever was typed on it before. row: for Recent songs ([1.1228]), where a title typed or clicked by mistake takes none away. A song's name is
 // the title; the student too when the songs are not all of the same one; the composer only to tell two of one name apart.
 function _spTitled(x){return _spNeeds(x).title&&_spHas(x,'title');}
 function _spSongName(x){return _spNeeds(x).title?_spTitleClean(x.title):_spTagOf(x).tag;}
-function _spJoinable(f){
-  var k0=f.wait?'':_spWhoKey(f),L=!f.wait&&(_spTitled(f)||(k0&&!_spNeeds(f).title))?[]:_spShown().filter(function(x){return x!==f&&_spSong(x)&&(!k0||_spKey(x)===k0);}),many=L.some(function(x){return _spKey(x)!==_spKey(L[0]);}),by={},out=[];
+function _spJoinable(f,row){
+  var k0=f.wait?'':_spWhoKey(f),L=!f.wait&&((!row&&_spTitled(f))||(k0&&!_spNeeds(f).title))?[]:_spShown().filter(function(x){return x!==f&&_spSong(x)&&(!k0||_spKey(x)===k0);}),many=L.some(function(x){return _spKey(x)!==_spKey(L[0]);}),by={},out=[];
   L.forEach(function(x){
     var t=_spSongName(x)+(many?' \u00b7 '+(x.group?SP_COPY.group:_spWhoAll(x).join(', ')):''),c=_spNeeds(x).composer?_spClean(x.composer):'',k=t.toLowerCase();
     if(by[k]){if(!c||by[k].indexOf(c.toLowerCase())>-1)return;by[k].push(c.toLowerCase());t+=' \u00b7 '+c;}else by[k]=[c.toLowerCase()];
-    out.push({at:x.batchId,t:t});
+    out.push({at:x.batchId,t:t,song:_spNeeds(x).title,name:_spSongName(x),composer:c});
   });
   return out;
 }
@@ -6338,7 +6348,7 @@ function _spWhatPlace(b){
   if(b.tag===RT&&!_spIsRecEvent(b.eventId)){b.place=rs.length===1?'event':'lesson';b.eventId=rs.length===1?rs[0].eventId:'';}
   else if(b.tag!==RT&&b.place==='event'&&_spIsRecEvent(b.eventId)){b.place='lesson';b.eventId='';}
 }
-function spComposer(v,at){var b=_spCardOn(at,true);if(!b)return;b.composer=String(v||'');_spShare(b,'composer');_spStill(function(){_spLineSay(b);});}
+function spComposer(v,at){var b=_spCardOn(at,true);if(!b)return;b.composer=String(v||'');_spShare(b,'composer');_spStill(function(){_spLineSay(b);_spSameSay();});}   // [1.1228] the composer is in the song's name under Recent songs
 function spOther(v,at){var b=_spCardOn(at,true);if(b){b.otherText=String(v||'');_spShare(b,'what');}}   // [1.1147] typed into: kept, the caret stays put
 // [1.1206] Typed in, the message is the student's: no file of theirs takes earlier words away with it.
 function spNote(v,at){var b=_spCard(at);if(!b)return;if(b.wait)_spBegin(b);(b.each?[b]:_spGroupOf(b)).forEach(function(x){x.note=String(v||'');if(x.kept)x.kept.note='';});_spTooLongSay('note',v,_spSfx(b));}
@@ -6658,10 +6668,10 @@ function _spLeftHtml(x){
 }
 // [1.1219] on the first file, with three files or more, the one for all of them
 // A button for each song the file can join, or, from three songs, one list. On the first file, the one for all of them, while no other file
-// has a student or a title of its own.
+// has a student or a title of its own. [1.1228] With a student chosen, the songs are under Recent songs; a Lesson moment, which is no song, stays here.
 function _spSameIn(x,first,n){
-  var C=SP_COPY,S=_spJoinable(x),id='id="sp-same-'+x.batchId+'"',go=function(v){return 'spSame('+jsq(x.batchId)+','+v+')';};
-  if(!S.length)return first&&n>2&&SP.more.length>1&&!SP.more.some(function(y){return y!==x&&(_spHas(y,'who')||_spTitled(y));})?'<button type="button" class="btn btn-s" onclick="spSameAll()">'+esc(C.sameAll)+'</button>':'';
+  var C=SP_COPY,J=_spJoinable(x),S=!x.wait&&_spHas(x,'who')?J.filter(function(s){return !s.song;}):J,id='id="sp-same-'+x.batchId+'"',go=function(v){return 'spSame('+jsq(x.batchId)+','+v+')';};
+  if(!S.length)return !J.length&&first&&n>2&&SP.more.length>1&&!SP.more.some(function(y){return y!==x&&(_spHas(y,'who')||_spTitled(y));})?'<button type="button" class="btn btn-s" onclick="spSameAll()">'+esc(C.sameAll)+'</button>':'';
   return S.length>2?'<select class="sp-other" '+id+' aria-label="'+esc(C.sameList)+'" onchange="if(this.value)'+go('this.value')+'"><option value="">'+esc(C.sameList)+'</option>'+S.map(function(s){return '<option value="'+esc(s.at)+'">'+esc(s.t)+'</option>';}).join('')+'</select>':
     S.map(function(s,i){return '<button type="button" class="btn btn-s" '+(i?'':id+' ')+'onclick="'+go(jsq(s.at))+'">'+esc(C.same(s.t))+'</button>';}).join('');
 }
@@ -6674,7 +6684,8 @@ function _spStill(f){
 function _spSameSay(){
   if(!SP.more.length)return;
   var top=_spShown()[0],n=_spFiles(SP.more).length;
-  _spStill(function(){SP.more.forEach(function(x){var el=document.getElementById('sp-sames-'+x.batchId),h=_spSameIn(x,x===top,n);if(el&&x.sameIs!==h){x.sameIs=h;el.innerHTML=h;}});});
+  _spStill(function(){SP.more.forEach(function(x){var el=document.getElementById('sp-sames-'+x.batchId),h=_spSameIn(x,x===top,n);if(el&&x.sameIs!==h){x.sameIs=h;el.innerHTML=h;}
+    el=document.getElementById('sp-songs-'+x.batchId);if(el&&x.songsIs!==(h=_spSongsIn(x))){x.songsIs=h;el.innerHTML=h;}});});
 }
 // A student selected can bring the file beside that student's others: what was pressed stays where it was on the screen.
 function _spStay(b,id,from){   // from: what was where b is to be

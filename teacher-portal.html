@@ -3036,6 +3036,7 @@ function _ktToSignIn(){
 }
 function _apiFetch(payload, cb){
   if(_klGuard(payload, cb)) return;   // [1.952] — a change counted, or a list that crossed one asked again
+  if(_askTwice(payload, cb)) return;   // [1.1229] — a read of messages, asked again if no answer comes
   var _cb=cb;
   // [1.794] — the request that found the session ended is answered FIRST, then the page
   // goes to sign-in. It went straight to sign-in: a send's own failure path never ran, so
@@ -3141,6 +3142,86 @@ function _klChDone(){
   var w=_klCh.waiters; _klCh.waiters=[];
   w.forEach(function(x){ if(_klOut(x.k)) _klCh.waiters.push(x); else x.go(); });
 }
+// ── [1.1229] — a read of messages that gets no answer is asked again after ten seconds ─────────────────────────────────
+// AC, 26 December 2026: "look into why messages were slow to load". Now and then one run stalls inside Google for thirty
+// seconds to six minutes while the same request, sent a moment later, is answered in two. This page waited for it, and
+// asked again only after 45 seconds. Now a read with no answer after ASK_AGAIN_MS is sent once more, and whichever answer
+// comes first is the one used; the other is dropped whole. READS ONLY, and only those named here: a save or a send is
+// never sent twice from here. One extra request out at a time for the whole page, one for each read, so in an outage there
+// is one more request and then the 45 seconds as before. Not while the page is hidden, and an idle page keeps its thirty.
+// getThreadBundle is not here: nothing on screen waits for it, and it is the heaviest read the pages make.
+// THE THREE PAGES CARRY THE SAME TEXT from here to _askSince (check.js holds them the same); only _askSend and _askWait (ten seconds, or an
+// idle page's thirty) are each page's own.
+var ASK_READS={getTeacherThreads:'list', getAllConversations:'list', getFamilyConversations:'list', getConversation:'conv', getMessagesSince:'since'};
+// Sent once, as ever, and noted: an answer asked for before one of these must not put back what it changed.
+var ASK_CHANGES={retractMessage:'one', editMessage:'one', retractMessageBatch:'all', retractMessageMulti:'all'};
+var ASK_AGAIN_MS=10000, ASK_END_MS=45000;
+// n: every request is numbered as it goes. extra: the number of the second request that is out, or 0.
+// got: the newest answer used, by kind. news: by conversation, the newest answer that changed it, or unsend or edit made here.
+var _ASK={n:0, extra:0, pass:false, got:{}, news:{}};
+function _askConv(d){ d=d||{}; return [d.conversationType,d.familyId,d.teacherId,d.staffId2].map(function(x){ return String(x||''); }).join('|'); }
+function _askNews(k){ return Math.max(_ASK.news[k]||0, _ASK.news['*']||0); }
+// True when this took the request over. `tries`: how many times this read's answer was already found to be out of date.
+function _askTwice(payload, cb, tries){
+  if(_ASK.pass){ _ASK.pass=false; return false; }
+  var a=payload && payload.action, kind=ASK_READS[a], ch=ASK_CHANGES[a];
+  if(ch){
+    var note=function(){ _ASK.news[ch==='all' ? '*' : _askConv(payload.data)]=++_ASK.n; };
+    note(); _askSend(payload, function(e,r){ note(); cb(e,r); });
+    return true;
+  }
+  if(!kind) return false;
+  var t0=Date.now(), out=0, done=false, held=null, timer=null;
+  var use=function(n,e,r){ done=true; clearTimeout(timer); _askUse(payload, cb, kind, n, e, r, tries||0); };
+  var send=function(){
+    var n=++_ASK.n; out++;
+    _askSend(payload, function(e,r){
+      var ok=!e && !!r && !!r.ok;
+      out--;
+      if(_ASK.extra && (n===_ASK.extra || (ok && n>_ASK.extra))) _ASK.extra=0;   // answered, or something sent after it was
+      if(done) return;   // the other answer came first
+      // A failure while the other request is still out waits ten seconds for it. A sign-in that ended is an answer.
+      if(ok || !out || /^(Error: )?(Session|Not authenticated)/.test(String((r && r.error)||''))){ use(n,e,r); return; }
+      held=[n,e,r]; clearTimeout(timer); timer=setTimeout(function(){ if(!done) use(held[0],held[1],held[2]); }, ASK_AGAIN_MS);
+    });
+    return n;
+  };
+  var again=function(){
+    var age=Date.now()-t0;
+    if(done || age>=ASK_END_MS) return;   // the page's own 45 seconds has it from here
+    if(document.hidden || age<_askWait() || _ASK.extra){ timer=setTimeout(again, 1000); return; }
+    _ASK.extra=_ASK.n+1; send();
+  };
+  timer=setTimeout(again, ASK_AGAIN_MS);
+  send();
+  return true;
+}
+// An answer is used only if nothing asked for after it has been: older messages, badges or an ended conversation must not
+// come back. A list, or an open conversation's new messages, is dropped (the newer answer has already been handed on). A
+// conversation someone may be waiting on is asked for afresh instead, twice at most, so its wheel always ends.
+function _askUse(payload, cb, kind, n, e, r, tries){
+  var d=payload.data||{}, k=_askConv(d), slot=kind==='list' ? payload.action : kind+' '+k, ok=!e && !!r && !!r.ok;
+  if(kind!=='conv' && n<(_ASK.got[slot]||0)) return;
+  if(ok && kind==='conv' && tries<2 && n<_askNews(k)){ _askTwice(payload, cb, tries+1); return; }
+  if(ok){
+    if(kind==='since') r=_askSince(k, n, r);
+    else if(kind==='conv') _ASK.news[k]=Math.max(_ASK.news[k]||0, n);
+    else {
+      _ASK.got[slot]=n;
+      if(d.since && r.since) r.since=_askSince(_askConv(d.since), n, r.since);   // the open conversation's, riding in the list
+    }
+  }
+  cb(e,r);
+}
+// New messages asked for before the conversation was last changed on this page say nothing; the next check asks again.
+function _askSince(k, n, s){
+  if(n<Math.max(_askNews(k), _ASK.got['since '+k]||0)) return {ok:true, messages:[]};
+  _ASK.got['since '+k]=n;
+  if((s.messages||[]).length || (s.retracted||[]).length || typeof s.scheduled!=='undefined') _ASK.news[k]=n;
+  return s;
+}
+function _askWait(){ return Math.max(ASK_AGAIN_MS, _pollDelay()); }
+function _askSend(payload, cb){ _ASK.pass=true; _klSendRaw(payload, cb); }
 // ============================================================
 // HELPERS
 // ============================================================

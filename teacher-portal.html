@@ -3022,6 +3022,7 @@ function _ktToSignIn(){
   if(_pollTimer){ clearTimeout(_pollTimer); _pollTimer=null; }
   _ktLeft=String(TEACHER_ID||_ktLeft); _schedForget();   // [1.1241] — whose page this was
   _ktClearSession(); TOKEN=''; TEACHER_ID=''; TEACHER_NAME='';
+  Object.keys(_mstLocal).forEach(function(k){ if(!_mstLocal[k].pending) _mstAwayKeep(_ktLeft, _mstLocal[k]); });   // [1.1242] — an assignment that did not go or save is this page's alone
   API_KEEP={}; API_KEEP_AT={};
   // [1.823] — as signing out does: the next teacher on this page must not find these files or templates
   _attBigCancelAll(); _attClear(); ATT_OWNER='';
@@ -4351,6 +4352,7 @@ function doLogin(){
     }
     _ktAnother(r.teacherId);   // [1.1241]
     TOKEN=r.token; TEACHER_ID=r.teacherId; TEACHER_NAME=r.teacherName||'';
+    var _back=_openThreadObj(); if(_back) _attForThread(_attKeyOf(_back), false);   // [1.1242] — back in the conversation they were in, with its files as well as its words
     if(LF.remember) _ktSaveSession(r.token, r.teacherId, r.teacherName);
     PAGE='home'; render();
     _ktFirstLoads();   // [1.824]
@@ -7738,9 +7740,32 @@ var _mstCleared={};   // [1.870] — messageId -> true: a Reply needed the teach
 // Whose these are. A teacher whose session ran out keeps them for signing back in; a different teacher
 // signing in on that page starts with none ([1.805]'s rule for signing out, at the other door).
 var _mstOwner='';
+// [1.1242] — an assignment that did not go, or a draft that did not save, when its teacher is not signed in here: kept on this device
+// under them, back in their Drafts with its reason when they next sign in here, and gone once it is sent, saved or deleted, or they sign
+// out. One refused after signing out went into the next teacher's Drafts, or was lost. With it goes the id of the send, so one that did
+// go though its answer was lost is not sent twice. A file that never arrived is not kept; the reason names it.
+function _mstAwayStore(who){return 'kl_teacher_asg_unsent_'+who;}
+function _mstAwayKeep(who,x,retry){
+  if(!who)return;
+  var all=_ktKept(_mstAwayStore(who)),k=_mstDraftKey(x);
+  if(String(TEACHER_ID)===String(who)&&!all[k])return;   // signed in: the page holds it; one kept already stays as it now is
+  all[k]=Object.assign({},x,{materials:_mstDraftMats((x.materials||[]).filter(function(m){return !m.uploading&&!m.upFailed;})),pending:false,
+    retry:retry&&SEND_RETRY[retry]?{key:retry,rec:SEND_RETRY[retry]}:x.retry||null});
+  _ktKeepAt(_mstAwayStore(who),all);
+}
+function _mstAwayBack(who){
+  var all=who?_ktKept(_mstAwayStore(who)):{};
+  Object.keys(all).forEach(function(k){if(_mstLocal[k])return;var x=_mstLocal[k]=all[k];if(x.retry&&!SEND_RETRY[x.retry.key])SEND_RETRY[x.retry.key]=x.retry.rec;});
+}
+function _mstLocalDrop(k){
+  delete _mstLocal[k];
+  var all=TEACHER_ID?_ktKept(_mstAwayStore(TEACHER_ID)):{};if(all[k]){delete all[k];_ktKeepAt(_mstAwayStore(TEACHER_ID),all);}
+}
 function _mstMine(){
-  if(_mstOwner&&_mstOwner!==TEACHER_ID){_mstLocal={};_mstOut={};_mstHide={};_mstCleared={};_msNotePend={};_msNoteOk={};_msNoteSeq={};}
-  _mstOwner=TEACHER_ID;
+  var me=_ktWho();   // [1.1242] — not the empty name of the sign-in screen: an answer that came there wiped what was waiting for its teacher
+  if(_mstOwner&&_mstOwner!==me){_mstLocal={};_mstOut={};_mstHide={};_mstCleared={};_msNotePend={};_msNoteOk={};_msNoteSeq={};}
+  if(_mstOwner!==me)_mstAwayBack(me);
+  _mstOwner=me;
   _msEditsRestore();   // [1.1059]
 }
 function _mstKeepLocal(R){
@@ -8663,8 +8688,8 @@ function _mstRemSend(form,text){
   var k=stu+'|'+d+'|r',seq=_mstPlanSeq[k]=(_mstPlanSeq[k]||0)+1;
   _mstPlanPend[k]={stu:stu,d:d,kind:'r',v:text};
   MST.rem=null;render();
-  _seqRun('plan:'+k,function(next){
-    api({action:'teacherSaveLessonReminder',data:{teacherToken:TOKEN,studentId:stu,lessonDate:d,reminder:text}},function(e,r){
+  _seqRun('plan:'+k,function(next,by){
+    api({action:'teacherSaveLessonReminder',data:{teacherToken:by.teacherToken,studentId:stu,lessonDate:d,reminder:text}},function(e,r){
       next();
       if(seq!==_mstPlanSeq[k])return;   // a newer change to the same reminder follows, and its answer is the one that counts
       delete _mstPlanPend[k];
@@ -8767,8 +8792,8 @@ function _mstMoveSend(form,date,time){
   var k=stu+'|'+d+'|m',seq=_mstPlanSeq[k]=(_mstPlanSeq[k]||0)+1;
   _mstPlanPend[k]={stu:stu,d:d,kind:'m',date:date,time:n.movedTime};
   MST.mv=null;render();
-  _seqRun('plan:'+k,function(next){
-    api({action:'teacherMoveLesson',data:{teacherToken:TOKEN,studentId:stu,lessonDate:d,movedDate:date,movedTime:date?time:''}},function(e,r){
+  _seqRun('plan:'+k,function(next,by){
+    api({action:'teacherMoveLesson',data:{teacherToken:by.teacherToken,studentId:stu,lessonDate:d,movedDate:date,movedTime:date?time:''}},function(e,r){
       next();
       if(seq!==_mstPlanSeq[k])return;
       delete _mstPlanPend[k];
@@ -9196,15 +9221,16 @@ function mstSaveDraft(){
   if(MS_MATEDIT&&MS_MATEDIT.k==='asg'&&!msMatEditDone(true))return;   // [1.949] — as Send
   var stu=MS.cardStu,s=_mstStu(stu),html=_mstCleanHtml(),key=stu+'|'+a.date;
   var data={teacherToken:TOKEN,studentId:stu,lessonDate:a.date,lessonTime:a.time,html:html,notifyParents:mstNotify(s,a.to),materials:_mstDraftMats(_upArrived(a.mats)),replyNeeded:!!a.reply};
+  var who=_ktWho();   // [1.1242]
   var done=function(d){_mstRosterPatch(function(R){R.drafts=R.drafts.filter(function(x){return _mstDraftKey(x)!==key;}).concat([d]);});};
   // [1.805] — nothing in it: the server says so, in the form, as before; there is nothing to show at once.
   if(!_mstHasWords(html)&&!a.mats.length){
     MST.busy='draft';MST.err='';MST.errFor='';render();
     _seqRun('asg:'+key,function(next){
       api({action:'teacherSaveAsgDraft',data:data},function(e,r){
-        next();MST.busy='';
+        next();if(!_ktHere(who))return;MST.busy='';   // [1.1242]
         if(e||!r||!r.ok){MST.err=(r&&r.error)||MST_COPY.failed;render();return;}
-        delete _mstLocal[key];done(r.draft);_mstFormReset();LINK_OFFER=null;MS.asg=null;render();
+        _mstLocalDrop(key);done(r.draft);_mstFormReset();LINK_OFFER=null;MS.asg=null;render();
       });
     });
     return;
@@ -9222,11 +9248,13 @@ function mstSaveDraft(){
     data.materials=_mstDraftMats(_upArrived(mats));mine.materials=data.materials;
     api({action:'teacherSaveAsgDraft',data:data},function(e,r){
       next();
+      var good=!e&&r&&r.ok&&r.draft&&!bad.length,why=(r&&r.error)||_upWhy(bad)||MST_COPY.failed;
+      if(!good)_mstAwayKeep(who,Object.assign({},mine,{failed:why}));   // [1.1242]
       if(_mstLocal[key]!==mine)return;   // saved again, sent or deleted since: that is what counts now
-      if(!e&&r&&r.ok&&r.draft&&!bad.length){delete _mstLocal[key];done(r.draft);return;}
+      if(good){_mstLocalDrop(key);done(r.draft);return;}
       // [1.1181] — the words are saved but a file did not go up: the draft stays Not saved, with that file and its reason in it
       if(bad.length)mine.materials=mine.materials.concat(bad);
-      mine.pending=false;mine.failed=(r&&r.error)||_upWhy(bad)||MST_COPY.failed;done(mine);
+      mine.pending=false;mine.failed=why;done(mine);
       var back=!MS.asg&&MS.cardStu===stu;
       if(back)mstEditDraft(stu,mine.lessonDate);
       if(!back||!_mstOnStudent(stu))showMsg(MST_COPY.draftNotSaved(s.studentName||''),'e');
@@ -9238,13 +9266,13 @@ function mstSaveDraft(){
 // refused or lost, it comes back, reopened with the reason beside Delete Draft if the teacher is still there.
 function mstDeleteDraft(){
   var a=MS.asg;if(!a||MST.busy)return;
-  var stu=MS.cardStu,d=a.date,key=stu+'|'+d,was=_mstDraft(stu,d),local=_mstLocal[key],name=_mstStu(stu).studentName||'';
-  _mstMine();delete _mstLocal[key];_mstHide[key]=true;
+  var stu=MS.cardStu,d=a.date,key=stu+'|'+d,was=_mstDraft(stu,d),local=_mstLocal[key],name=_mstStu(stu).studentName||'',who=_ktWho();
+  _mstMine();_mstLocalDrop(key);_mstHide[key]=true;
   _mstRosterPatch(function(R){R.drafts=R.drafts.filter(function(x){return _mstDraftKey(x)!==key;});});
   _mstFormReset();LINK_OFFER=null;MS.asg=null;render();
-  _seqRun('asg:'+key,function(next){
-    api({action:'teacherDeleteAsgDraft',data:{teacherToken:TOKEN,studentId:stu,lessonDate:d}},function(e,r){
-      next();delete _mstHide[key];
+  _seqRun('asg:'+key,function(next,by){
+    api({action:'teacherDeleteAsgDraft',data:{teacherToken:by.teacherToken,studentId:stu,lessonDate:d}},function(e,r){
+      next();if(!_ktHere(who))return;delete _mstHide[key];   // [1.1242] — a refused one is still in its own teacher's Drafts on the server
       if(!e&&r&&r.ok){_mstRosterPatch(function(R){_mstKeepLocal(R);});return;}
       if(_mstDraft(stu,d)||_mstOut[key])return;   // a newer draft or a send of that lesson since: that is what counts now
       if(local)_mstLocal[key]=local;
@@ -9258,13 +9286,13 @@ function mstDeleteDraft(){
 // [1.854] — Delete Draft on a draft whose student is no longer this teacher's: there is no form to open it in, so it is
 // deleted from the list. Gone at once; refused or lost, it comes back with the reason, as mstDeleteDraft does.
 function mstDeleteGoneDraft(stu,d){
-  var key=stu+'|'+d,was=_mstDraft(stu,d);if(!was)return;
+  var key=stu+'|'+d,was=_mstDraft(stu,d),who=_ktWho();if(!was)return;
   _mstHide[key]=true;
   _mstRosterPatch(function(R){R.drafts=R.drafts.filter(function(x){return _mstDraftKey(x)!==key;});});
   render();
-  _seqRun('asg:'+key,function(next){
-    api({action:'teacherDeleteAsgDraft',data:{teacherToken:TOKEN,studentId:stu,lessonDate:d}},function(e,r){
-      next();delete _mstHide[key];
+  _seqRun('asg:'+key,function(next,by){
+    api({action:'teacherDeleteAsgDraft',data:{teacherToken:by.teacherToken,studentId:stu,lessonDate:d}},function(e,r){
+      next();if(!_ktHere(who))return;delete _mstHide[key];   // [1.1242] — a refused one is still in its own teacher's Drafts on the server
       if(!e&&r&&r.ok){_mstRosterPatch(function(R){_mstKeepLocal(R);});return;}
       _mstRosterPatch(function(R){R.drafts=R.drafts.concat([was]);_mstKeepLocal(R);});
       showMsg(MST_COPY.deleteNotDone(was.studentName||''),'e');
@@ -9295,9 +9323,9 @@ function _mstSendOne(o,fin){
   // [1.805] — after any save of this lesson still on its way, so the save cannot bring back a draft
   // the send has just removed; and the unsaved copy goes once it is sent.
   var dk=o.s.studentId+'|'+o.date;
-  _seqRun('asg:'+dk,function(next){_mstSendNow(o,function(err,r){next();if(!err&&!o.resendOf)delete _mstLocal[dk];fin(err,r);});});
+  _seqRun('asg:'+dk,function(next,by){_mstSendNow(o,by,function(err,r){next();if(!err&&!o.resendOf&&_ktHere(by.teacherId))_mstLocalDrop(dk);fin(err,r);});},o.by);   // [1.1242] — by: the sign-in it was pressed under
 }
-function _mstSendNow(o,done){
+function _mstSendNow(o,by,done){
   var s=o.s,files=o.mats.filter(function(m){return m.kind==='file';}),newLinks=o.mats.filter(function(m){return m.kind==='link'&&!_msLibShelf(m)&&!m.libNo&&!_libStudioUnkept(m.url);});   // [1.904] — No thanks is no; [1.949] — a Master Library link is never copied in on send
   var html=_linkifyBare(o.html);   // [1.949] — Choice B: a bare address in the words goes as a link (one send, Drafts, Resend, scheduled)
   if(_tplUnfilledTags(html).length)return done({error:MST_COPY.unfilled});
@@ -9310,13 +9338,13 @@ function _mstSendNow(o,done){
   var step=function(){
     if(i<newLinks.length){
       var m=newLinks[i++];
-      api({action:'addLibraryLinks',data:{urls:m.url,label:m.label||'',tags:(m.tags||[]).slice(),privateTags:(m.privateTags||[]).slice(),teacherId:TEACHER_ID,teacherToken:TOKEN}},function(e,r){if(e||!r||!r.ok)return done(r||{});step();});   // [1.868] — with its tags
+      api({action:'addLibraryLinks',data:{urls:m.url,label:m.label||'',tags:(m.tags||[]).slice(),privateTags:(m.privateTags||[]).slice(),teacherId:by.teacherId,teacherToken:by.teacherToken}},function(e,r){if(e||!r||!r.ok)return done(r||{});step();});   // [1.868] — with its tags
       return;
     }
     var j=i-newLinks.length;
     if(j<files.length){
       i++;
-      api({action:'attachFromLibrary',data:{attachmentId:files[j].attachmentId,teacherId:TEACHER_ID,teacherToken:TOKEN}},function(e,r){
+      api({action:'attachFromLibrary',data:{attachmentId:files[j].attachmentId,teacherId:by.teacherId,teacherToken:by.teacherToken}},function(e,r){
         // [1.823] — which file, so the teacher knows what to take out of Materials
         if(e||!r||!r.ok||!r.attachment)return done({error:(files[j].label?files[j].label+': ':'')+((r&&r.error)||TLIB_COPY.attachFailed)});
         files[j]._sendId=r.attachment.attachmentId;att.push(r.attachment.attachmentId);step();
@@ -9324,13 +9352,13 @@ function _mstSendNow(o,done){
       return;
     }
     o.mats.forEach(function(m){out.push(m.kind==='file'?{kind:'file',label:m.label,attachmentId:m._sendId,libId:m.attachmentId}:{kind:m.kind,label:m.label,url:m.url});});
-    api({action:'sendMessage',data:{conversationType:'family_teacher',familyId:s.familyId,teacherId:TEACHER_ID,teacherToken:TOKEN,studentId:s.studentId,
+    api({action:'sendMessage',data:{conversationType:'family_teacher',familyId:s.familyId,teacherId:by.teacherId,teacherToken:by.teacherToken,studentId:s.studentId,
       attachmentIds:att,notifyParents:o.notify,clientMsgId:cid,sendAt:o.at||'',resend:!!o.resendOf,   // [1.865]
       assignment:{studentId:s.studentId,lessonDate:o.date,lessonTime:o.time,html:html,materials:out,replyNeeded:!!o.reply},
       endOnSend:!o.reply}},function(e,r){   // [1.870]; [1.907] — unticked, the conversation ends as it goes
-      if(e||!r||!r.ok){_sendFailed(key,cid,html,[],'');return done(r||{});}
-      if(r.ended)_convEndedOnSend(s.familyId,r);   // [1.907]
-      _sendSucceeded(key);done(null,r);
+      if(e||!r||!r.ok){_sendFailed(key,cid,html,[],'',by.teacherId);return done(Object.assign({},r||{},{retry:key}));}
+      if(r.ended&&_ktHere(by.teacherId))_convEndedOnSend(s.familyId,r);   // [1.907]
+      _sendSucceeded(key,by.teacherId);done(null,r);
     });
   };
   step();
@@ -9347,10 +9375,11 @@ function mstSend(at){
   var html=_mstCleanHtml(),key=stu+'|'+a.date;
   var why=_tplUnfilledTags(html).length?MST_COPY.unfilled:a.mats.filter(function(m){return m.kind==='file';}).length>ATT_MAX_FILES?TCH_COPY.attachTooMany:_upWhy(a.mats)?TCH_COPY.sendBlocked:'';   // [1.1181] — a file that did not go up is tried again or taken off first
   if(why){MST.err=why;MST.errFor='';render();return;}
-  var o={s:s,date:a.date,time:a.time,html:html,mats:a.mats,notify:mstNotify(s,a.to),at:at,resendOf:a.resendOf||'',reply:!!a.reply};
+  var o={s:s,date:a.date,time:a.time,html:html,mats:a.mats,notify:mstNotify(s,a.to),at:at,resendOf:a.resendOf||'',reply:!!a.reply,by:_ktBy()};   // [1.1242]
   if(!_mstHasWords(html)&&!a.mats.length){
     MST.busy=at?'sched':'send';MST.err='';MST.errFor='';render();
     _mstSendOne(Object.assign({},o,{mats:[]}),function(err,r){
+      if(!_ktHere(o.by.teacherId))return;   // [1.1242]
       MST.busy='';
       if(err){MST.err=err.error||MST_COPY.failed;render();return;}
       if(!o.resendOf)_mstRosterPatch(function(R){R.drafts=R.drafts.filter(function(x){return _mstDraftKey(x)!==key;});});
@@ -9361,7 +9390,7 @@ function mstSend(at){
   }
   _mstFormReset();LINK_OFFER=null;MS.asg=null;
   _mstKeepWords(o);
-  _mstFire(o,_mstMark(o),false,function(err){if(!err)_mstAfterSend([stu],!!at);});
+  _mstFire(o,_mstMark(o),false,function(err){if(!err&&_ktHere(o.by.teacherId))_mstAfterSend([stu],!!at);});
 }
 // [1.1181] — a large file can take minutes, and Send or Save Draft waits for it. The words, and the files already in, are saved as
 // the lesson's draft first, so a page that closes meanwhile loses the file and not the assignment; the send takes the draft
@@ -9401,6 +9430,12 @@ function _mstFire(o,x,many,then){
     var go=bad.length?function(q,fin){fin({error:_upWhy(bad)});}:_mstSendOne;
     go(Object.assign({},o,{mats:mats.map(function(m){return Object.assign({},m);})}),function(err,r){
       if(_mstOut[key]&&_mstOut[key].x===x)delete _mstOut[key];
+      // [1.1242] — its teacher is not signed in here any more: kept for them, and nothing of it is on the next one's page. A Resend is not
+      // kept: the assignment it repeats is still on its lesson, with Resend.
+      var who=o.by.teacherId,mine=err&&!o.resendOf?{draftKey:'',studentId:stu,studentName:x.studentName,familyId:x.familyId,lessonDate:o.date,lessonTime:o.time,
+          notifyParents:x.notifyParents,html:o.html,materials:_mstDraftMats(mats).concat(bad),savedAt:0,failed:err.error||MST_COPY.failed,notSent:true,replyNeeded:!!o.reply}:null;
+      if(mine)_mstAwayKeep(who,mine,err.retry);
+      if(!_ktHere(who)){if(mine&&!TEACHER_ID)showMsg(MST_COPY.sendNotDone(x.studentName),'e');return then(err,r);}
       if(err&&o.resendOf){
         // [1.865] — a resend refused or lost is not a draft: the editor comes back with the reason, if the teacher is
         // still on that student with nothing else open; otherwise it is said, and Resend is still on the card.
@@ -9413,8 +9448,7 @@ function _mstFire(o,x,many,then){
       }
       if(err){
         _mstUnshow(x);
-        _mstLocal[key]={draftKey:'',studentId:stu,studentName:x.studentName,familyId:x.familyId,lessonDate:o.date,lessonTime:o.time,
-          notifyParents:x.notifyParents,html:o.html,materials:_mstDraftMats(mats).concat(bad),savedAt:0,failed:err.error||MST_COPY.failed,notSent:true,replyNeeded:!!o.reply};
+        _mstLocal[key]=mine;
         _mstRosterPatch(function(R){R.scheduled=R.scheduled.filter(function(y){return y!==x;});_mstKeepLocal(R);});
         if(!many){
           var back=!MS.asg&&MS.cardStu===stu;
@@ -9465,18 +9499,21 @@ function mstBulk(scheduled){
     if(at>Date.now()+14*24*60*60*1000&&!confirm(TCH_COPY.scheduleFar))return;}
   var list=_mstR().drafts.filter(function(x){return !x.gone&&MST.tick[_mstDraftKey(x)];});if(!list.length)return;   // [1.854]
   MST.tick={};MST.bulk=false;MST.bulkErr='';MST.flash='';
+  var by=_ktBy();   // [1.1242] — all of them go under the sign-in this was pressed under
   var run=list.map(function(x){
     var s=_mstStu(x.studentId);if(!s.familyId)s=Object.assign({},s,{familyId:x.familyId});
-    var o={s:s,date:x.lessonDate,time:x.lessonTime,html:x.html,mats:(x.materials||[]).slice(),notify:x.notifyParents||undefined,at:at,reply:!!x.replyNeeded};
+    var o={s:s,date:x.lessonDate,time:x.lessonTime,html:x.html,mats:(x.materials||[]).slice(),notify:x.notifyParents||undefined,at:at,reply:!!x.replyNeeded,by:by};
     var local=_mstLocal[_mstDraftKey(x)]===x&&!x.pending?x:null;   // [1.947] — a draft only this page has (Not saved), before _mstMark lets it go
     return {o:o,draft:x,local:local,x:_mstMark(o)};
   });
   MST.bulkBusy=scheduled?'sched':'send';   // [1.947] — the run's own label and disabling, until it ends
   var n=0,ids=[];
   var next=function(k){
-    if(k>=run.length){MST.bulkBusy='';MST.flash=scheduled?MST_COPY.schedNDone(n,mstStamp(at)):MST_COPY.sentN(n);_mstAfterSend(ids,!!scheduled);render();return;}   // [1.947] — done
+    if(k>=run.length){if(!_ktHere(by.teacherId))return;MST.bulkBusy='';MST.flash=scheduled?MST_COPY.schedNDone(n,mstStamp(at)):MST_COPY.sentN(n);_mstAfterSend(ids,!!scheduled);render();return;}   // [1.947] — done
     var it=run[k];
     _mstFire(it.o,it.x,true,function(err){
+      // [1.1242] — its teacher has left: a draft only this page had is kept for them, and the rest are in their Drafts on the server
+      if(err&&!_ktHere(by.teacherId)){run.slice(k+1).forEach(function(u){if(u.local)_mstAwayKeep(by.teacherId,u.local);});return;}
       if(err){
         MST.bulkBusy='';   // [1.947] — stopped
         MST.bulkErr=MST_COPY.bulkStopped(it.x.studentName||it.x.studentId,err.error||MST_COPY.failed);
@@ -9575,10 +9612,12 @@ function _msNotesOfferDone(d){if(LINK_OFFER&&LINK_OFFER.composerId==='ms-notes-'
 //     are still there, kept for when they return if not (and they are told which student);
 //   • "Saved" is said beside the lesson only once the server has answered ok.
 var _seqQ={};
-function _seqRun(key,fn){
+// [1.1242] — each goes under the sign-in it was pressed under (by): one still waiting its turn when its teacher signed out went
+// out under the next teacher's name. The same teacher signed in again is that teacher, by the newer sign-in (_ktAs).
+function _seqRun(key,fn,by){
   var q=_seqQ[key]||(_seqQ[key]=[]);
-  var run=function(){var once=false;q[0](function(){if(once)return;once=true;q.shift();if(q.length)run();else if(_seqQ[key]===q)delete _seqQ[key];});};
-  q.push(fn);if(q.length===1)run();
+  var run=function(){var once=false;q[0].fn(function(){if(once)return;once=true;q.shift();if(q.length)run();else if(_seqQ[key]===q)delete _seqQ[key];},_ktAs(q[0].by));};
+  q.push({fn:fn,by:by||_ktBy()});if(q.length===1)run();
 }
 var _msNotePend={},_msNoteOk={},_msNoteSeq={};
 // A lesson's notes, put into the open card: the lesson's box and the card's list of lessons.
@@ -9604,12 +9643,12 @@ function msEditSave(d){
   _msNotesOfferDone(d);
   actClear('les:'+k);render();
   // [1.1181] — a large file takes minutes: the words are saved first, and again with the file once it is in
-  var put=function(list,cb){api({action:'teacherSaveLessonNote',data:{teacherToken:TOKEN,studentId:stu,lessonDate:d,lessonTime:time,activities:act,notesHtml:html||null,materials:list}},cb);};
-  if(mats.some(function(m){return m.uploading&&m.up;}))_seqRun('les:'+k,function(next){put(_mstDraftMats(_upArrived(mats)),function(){next();});});
-  _seqRun('les:'+k,function(next){
+  var put=function(by,list,cb){api({action:'teacherSaveLessonNote',data:{teacherToken:by.teacherToken,studentId:stu,lessonDate:d,lessonTime:time,activities:act,notesHtml:html||null,materials:list}},cb);};
+  if(mats.some(function(m){return m.uploading&&m.up;}))_seqRun('les:'+k,function(next,by){put(by,_mstDraftMats(_upArrived(mats)),function(){next();});});
+  _seqRun('les:'+k,function(next,by){
     _upWhenReady(mats,function(){   // [1.806] — a file still uploading is saved once it has arrived
     var sent=_mstDraftMats(_upArrived(mats)),bad=mats.filter(function(m){return m.upFailed;});
-    put(sent,function(e,r){
+    put(by,sent,function(e,r){
       next();
       var good=!e&&r&&r.ok;
       if(good){_msNoteOk[k]={activities:act,notesHtml:html,materials:sent,had:true};_msSavedAt[k]=Date.now();}   // what the server now has
@@ -9911,9 +9950,9 @@ function matTagSet(k, v){
   was.forEach(function(p){ p[0][fld]=list.slice(); });
   render();
   if(m.kind!=='file') return;
-  _seqRun('mattags:'+m.attachmentId, function(next){
+  _seqRun('mattags:'+m.attachmentId, function(next, by){
     api({action:'setAttachmentTags', data:{attachmentId:m.attachmentId, tags:(m.tags||[]).slice(), privateTags:(m.privateTags||[]).slice(),
-         teacherId:TEACHER_ID, teacherToken:TOKEN}}, function(e,r){
+         teacherId:by.teacherId, teacherToken:by.teacherToken}}, function(e,r){
       next();
       if(e||!r||!r.ok){ was.forEach(function(p){ p[0][fld]=p[1]; }); actFail('mattags:'+k,(r&&r.error)||TLIB_COPY.tagSaveFailed); render(); return; }   // [1.947] — the chip goes back
       var f=_libFind(m.attachmentId); if(f){ f.tags=r.tags||m.tags; f.privateTags=r.privateTags||m.privateTags; }
@@ -12198,7 +12237,7 @@ function _linkPrefetch(){
       ? (ACTIVE_THREAD && ACTIVE_THREAD.familyId===d.familyId ? ACTIVE_THREAD : null)
       : (ACTIVE_STAFF_THREAD && (d.conversationType==='teacher_admin' ? ACTIVE_STAFF_THREAD.contactType==='admin'
           : (ACTIVE_STAFF_THREAD.contactType!=='admin' && ACTIVE_STAFF_THREAD.otherId===d.staffId2)) ? ACTIVE_STAFF_THREAD : null);
-    if(!t || !t.loading) return;
+    if(!t || !t.loading || t.who!==d.teacherId) return;   // [1.1242]
     t.messages=_mergeLoaded(r.messages, t.messages); t.loading=false; t.refreshing=true;
     _shouldScrollMsgList=true; render();
   });
@@ -12379,7 +12418,7 @@ function openFamilyThread(familyId, p1, p2, focusReview){
   var _coming=_newerThanCopy(_had,_row);   // [1.915]
   // [1.1082] — opened from the copy without a wheel: the server is asked quietly, as the five-second check asks, and
   // the screen changes only if its answer differs. A wheel only where a newer message is known to be coming ([1.915]).
-  ACTIVE_THREAD = {familyId:familyId, parent1Name:p1, parent2Name:p2, messages:_withUnsent(_had||[], 'family:'+familyId), coming:_coming,
+  ACTIVE_THREAD = {who:TEACHER_ID, familyId:familyId, parent1Name:p1, parent2Name:p2, messages:_withUnsent(_had||[], 'family:'+familyId), coming:_coming,
                    draft:_draftGet('family', familyId), sending:false,
                    loading:!_had && !_knownEmpty, refreshing:_coming!=null, notifyP1:true, notifyP2:true,
                    parentsApart:!!_row.parentsApart,   // [1.1138]
@@ -12391,7 +12430,7 @@ function openFamilyThread(familyId, p1, p2, focusReview){
   _shouldScrollMsgList=true;
   render();
   api({action:'getConversation', data:_req}, function(e,r){
-    if(!ACTIVE_THREAD || ACTIVE_THREAD.familyId!==familyId) return; // navigated away before this resolved
+    if(!ACTIVE_THREAD || ACTIVE_THREAD.familyId!==familyId || ACTIVE_THREAD.who!==_req.teacherId) return; // navigated away before this resolved; [1.1242] — or it was asked for by the teacher here before
     var _was=_thrSig(ACTIVE_THREAD), _drawn=ACTIVE_THREAD.loading||ACTIVE_THREAD.refreshing;   // [1.1082]
     var _ids={}; (ACTIVE_THREAD.messages||[]).forEach(function(m){ if(m.messageId) _ids[m.messageId]=true; });
     ACTIVE_THREAD.loading=false; ACTIVE_THREAD.refreshing=false; ACTIVE_THREAD.coming=null;   // [1.915]
@@ -12426,7 +12465,7 @@ function refreshFamilyThread(){
   t.refreshing=true; render();
   var _req={conversationType:'family_teacher', familyId:t.familyId, teacherId:TEACHER_ID, teacherToken:TOKEN};
   api({action:'getConversation', data:_req}, function(e,r){
-    if(!ACTIVE_THREAD||ACTIVE_THREAD.familyId!==t.familyId) return;
+    if(!ACTIVE_THREAD||ACTIVE_THREAD.familyId!==t.familyId||ACTIVE_THREAD.who!==t.who) return;   // [1.1242]
     ACTIVE_THREAD.refreshing=false;
     if(e||!r||!r.ok){ actFail('thread',(r&&r.error)||TCH_COPY.refreshFailed); render(); return; }
     ACTIVE_THREAD.messages=(r.messages||[]).concat(_dropDelivered(ACTIVE_THREAD.messages, r.messages).filter(_localOnly));   // [1.1082] — on its way, or Not Delivered
@@ -13277,14 +13316,15 @@ function rAskAbout(){
 // conversation again brings back its files and its failure note, beside its
 // own composer.
 var SEND_RETRY={};
+function _sendRec(key, who){ var r=SEND_RETRY[key]; return (r && r.who===String(who===undefined ? _ktWho() : who)) ? r : null; }   // [1.1242] — its teacher's only
 function _sendIdFor(key, text){
-  var r=SEND_RETRY[key];
+  var r=_sendRec(key);
   return (r && r.text===text) ? r.id : _ktNewClientMsgId();
 }
-function _sendFailed(key, id, text, att, err){ SEND_RETRY[key]={id:id, text:text, att:att||[], err:err||''}; }
-function _sendSucceeded(key){ delete SEND_RETRY[key]; }
+function _sendFailed(key, id, text, att, err, who){ SEND_RETRY[key]={id:id, text:text, att:att||[], err:err||'', who:String(who===undefined ? _ktWho() : who)}; }
+function _sendSucceeded(key, who){ if(_sendRec(key, who)) delete SEND_RETRY[key]; }
 function _sendRestore(key){
-  var r=SEND_RETRY[key]; if(!r) return;
+  var r=_sendRec(key); if(!r) return;
   if(r.att.length && !ATT_PENDING.length){
     ATT_PENDING=r.att.map(function(a){ return {tempId:'t'+a.attachmentId, fileName:a.fileName,
       mimeType:a.mimeType, sizeBytes:a.sizeBytes, uploading:false, attachmentId:a.attachmentId}; });
@@ -13313,20 +13353,16 @@ function _sendRestore(key){
 //     twice; and when the server's copy arrives first (a poll, an open: _dropDelivered), the red one goes.
 // Scheduling keeps its own way ([1.371]): its working line, and a failure puts the words back in the box.
 var UNSENT={}, _unsentWho=null;
-function _unsentStore(){ return 'kl_teacher_unsent_'+String(TEACHER_ID||''); }
-function _unsentLoad(){
-  if(_unsentWho===String(TEACHER_ID||'')) return;
-  _unsentWho=String(TEACHER_ID||''); UNSENT={};
-  try{ UNSENT=JSON.parse(localStorage.getItem(_unsentStore())||'{}')||{}; }catch(e){ UNSENT={}; }
+// [1.1242] — whose they are is said by the conversation (_ktOf): one refused after its teacher had left was kept as the next one's
+function _unsentStore(who){ return 'kl_teacher_unsent_'+who; }
+function _unsentLoad(who){
+  who=String(who===undefined ? _ktWho() : who);
+  if(_unsentWho===who) return;
+  _unsentWho=who; UNSENT = who ? _ktKept(_unsentStore(who)) : {};
 }
-function _unsentSave(){
-  try{
-    if(Object.keys(UNSENT).length) localStorage.setItem(_unsentStore(), JSON.stringify(UNSENT));
-    else localStorage.removeItem(_unsentStore());
-  }catch(e){}
-}
-function _unsentKeep(key, m, req){
-  _unsentLoad();
+function _unsentSave(){ if(_unsentWho) _ktKeepAt(_unsentStore(_unsentWho), UNSENT); }
+function _unsentKeep(key, m, req, who){
+  _unsentLoad(who);
   var l=(UNSENT[key]||[]).filter(function(x){ return x.cid!==m.clientMsgId; });
   l.push({cid:m.clientMsgId, text:m.messageText||'', html:m.messageHtml||'', at:Number(m.sentAt)||Date.now(),
           studentId:m.studentId||'', att:m.attachments||[], err:m._err||'', req:req});
@@ -13340,9 +13376,9 @@ function _unsentGet(cid){
   });
   return hit;
 }
-function _unsentDrop(cid){
+function _unsentDrop(cid, who){
   if(!cid) return;
-  _unsentLoad();
+  _unsentLoad(who);
   var ch=false;
   Object.keys(UNSENT).forEach(function(k){
     var l=(UNSENT[k]||[]).filter(function(x){ return x.cid!==cid; });
@@ -13380,20 +13416,23 @@ function _dropDelivered(local, server){
 function _sendQueued(o){
   var t=o.t, m=o.pending;
   t._sendInFlight=(Number(t._sendInFlight)||0)+1;   // the poll waits while any is on its way
-  _seqRun('send:'+o.key, function(_done){
-    api({action:'sendMessage', data:Object.assign({teacherId:TEACHER_ID, teacherToken:TOKEN, clientMsgId:m.clientMsgId}, o.req)}, function(e,r){ try{
+  var who=_ktOf(t);   // [1.1242]
+  _seqRun('send:'+o.key, function(_done, by){
+    api({action:'sendMessage', data:Object.assign({teacherId:by.teacherId, teacherToken:by.teacherToken, clientMsgId:m.clientMsgId}, o.req)}, function(e,r){ try{
       t._sendInFlight=Math.max(0,(Number(t._sendInFlight)||0)-1);
       m._pending=false;
       if(e||!r||!r.ok){
         m._failed=true; m._err=String((r&&r.error)||'');
-        _unsentKeep(o.key, m, o.req);
+        _unsentKeep(o.key, m, o.req, who);
         if(o.undo) o.undo();
+        if(_ktOther(who)) return;   // [1.1242] — kept for its own teacher; nothing of it is the next one's
         // Moved on to another conversation: it is there, red, when this one is opened again; said meanwhile.
         if(!o.here()) showMsg((r&&r.error)||'Could not send message.','e');
         render(); return;
       }
       m._failed=false; m._err='';
-      _unsentDrop(m.clientMsgId);
+      _unsentDrop(m.clientMsgId, who);
+      if(_ktOther(who)) return;   // [1.1242]
       if(r.message){
         m.messageId=r.message.messageId||'';
         m.sentAt=r.message.sentAt||m.sentAt;
@@ -13605,8 +13644,8 @@ function sendFamilyMessage(sendAt){
   var _rowUndo=null;
   render();
 
-  _seqRun('send:'+_sk, function(_done){   // [1.915] — one at a time per conversation, in the order sent
-  api({action:'sendMessage', data:Object.assign({teacherId:TEACHER_ID, teacherToken:TOKEN, clientMsgId:clientMsgId, sendAt:sendAt}, _req)}, function(e,r){ try{
+  _seqRun('send:'+_sk, function(_done, by){   // [1.915] — one at a time per conversation, in the order sent
+  api({action:'sendMessage', data:Object.assign({teacherId:by.teacherId, teacherToken:by.teacherToken, clientMsgId:clientMsgId, sendAt:sendAt}, _req)}, function(e,r){ try{
     // ── [1.539] — the busy state is RESOLVED FIRST, always ─────────────────
     //
     // AC, 10 September 2026: *"I can't send a message. I can schedule one, but
@@ -13615,16 +13654,16 @@ function sendFamilyMessage(sendAt){
     // a teacher who had moved to another conversation killed Send for the rest
     // of the session. **A state that disables a control must be cleared on
     // EVERY path out, including the ones that give up.**
-    var _failed=(e||!r||!r.ok), _here=!!(ACTIVE_THREAD && ACTIVE_THREAD.familyId===t.familyId);
+    var _failed=(e||!r||!r.ok), _who=_ktOf(t), _here=_ktHere(_who) && !!(ACTIVE_THREAD && ACTIVE_THREAD.familyId===t.familyId);
     // [1.753] stage 4 — settled for THIS conversation before anything asks
     // where the teacher is now: the words back in its saved draft, and the id
     // kept with the words.
     if(_failed){
-      var _keepBox=document.getElementById('family-composer'), _keepNow=_keepBox?_keepBox.innerHTML:'';   // [1.915]
-      _draftKeep(t, String(_composerPlain(_keepNow)||'').trim()?html+'<br>'+_keepNow:html);
+      var _words=_sendBack(t, html, _attRows);   // [1.1242] — and its files; [1.915] — above what this conversation's box holds now
       t.replyNeeded=!_endAsk;   // [1.907] — the tick comes back with the words
-      _sendFailed(_sk, clientMsgId, text, _attRows, (r&&r.error)||TCH_COPY.notSent);
-    } else _sendSucceeded(_sk);
+      _sendFailed(_sk, clientMsgId, text, _attRows, (r&&r.error)||TCH_COPY.notSent, _who);
+    } else _sendSucceeded(_sk, _who);
+    if(_ktOther(_who)) return;   // [1.1242] — kept for its own teacher; nothing of it is the next one's
     if(!_here){   // navigated away mid-flight
       actClear('send');   // [1.539] — Send is never left disabled; the note waits for this thread to reopen
       if(_failed) showMsg((r&&r.error)||'Could not send message.','e');
@@ -13638,9 +13677,8 @@ function sendFamilyMessage(sendAt){
       t.scheduled=(t.scheduled||[]).filter(function(m){ return m!==pending; });
       // [1.915] — the box may already hold the next message: the failed words go back ABOVE it,
       // and its files beside the new ones, never in place of them.
-      var _boxEl=document.getElementById('family-composer'), _boxNow=_boxEl?_boxEl.innerHTML:(t.draft||'');
-      var _boxHas=!!String(_composerPlain(_boxNow)||'').trim();
-      t.draft=_boxHas?html+'<br>'+_boxNow:html;
+      var _boxEl=document.getElementById('family-composer');
+      ACTIVE_THREAD.draft=t.draft=_words;   // [1.1242] — the one on screen too, where it was opened again meanwhile
       if(_boxEl) _boxEl.innerHTML=t.draft;
       // [1.277] — and the files come back with the words. They are still
       // uploaded and still unbound, so the ids are good and a retry sends them.
@@ -14227,7 +14265,7 @@ function openStaffThread(contactType, otherId, otherName, focusReview){
   var _knownEmpty=(_srow.hasMessages===false);
   // [1.336] — same rule on the staff side; it used to read draft:''.
   // [1.1082] — see openFamilyThread: from the copy without a wheel, asked quietly, drawn again only if it differs.
-  ACTIVE_STAFF_THREAD = {contactType:contactType, otherId:otherId, otherName:otherName,
+  ACTIVE_STAFF_THREAD = {who:TEACHER_ID, contactType:contactType, otherId:otherId, otherName:otherName,
                          messages:_withUnsent(_had||[], contactType==='admin'?'admin:admin':'staff:'+otherId),
                          draft:_draftGet(contactType==='admin'?'admin':'staff', contactType==='admin'?'admin':otherId), sending:false,
                          loading:!_had && !_knownEmpty, refreshing:false};
@@ -14237,7 +14275,7 @@ function openStaffThread(contactType, otherId, otherName, focusReview){
   _shouldScrollMsgList=true;
   render();
   api({action:'getConversation', data:reqData}, function(e,r){
-    if(!ACTIVE_STAFF_THREAD || ACTIVE_STAFF_THREAD.otherId!==otherId) return; // navigated away before this resolved
+    if(!ACTIVE_STAFF_THREAD || ACTIVE_STAFF_THREAD.otherId!==otherId || ACTIVE_STAFF_THREAD.who!==reqData.teacherId) return; // navigated away before this resolved; [1.1242]
     var _was=_thrSig(ACTIVE_STAFF_THREAD), _drawn=ACTIVE_STAFF_THREAD.loading;   // [1.1082]
     var _ids={}; (ACTIVE_STAFF_THREAD.messages||[]).forEach(function(m){ if(m.messageId) _ids[m.messageId]=true; });
     ACTIVE_STAFF_THREAD.loading=false; ACTIVE_STAFF_THREAD.refreshing=false;
@@ -14278,7 +14316,7 @@ function refreshStaffThread(){
     ? {conversationType:'teacher_admin', teacherId:TEACHER_ID, teacherToken:TOKEN}
     : {conversationType:'staff_staff', teacherId:TEACHER_ID, staffId2:t.otherId, teacherToken:TOKEN};
   api({action:'getConversation', data:reqData}, function(e,r){
-    if(!ACTIVE_STAFF_THREAD||ACTIVE_STAFF_THREAD.otherId!==t.otherId) return;
+    if(!ACTIVE_STAFF_THREAD||ACTIVE_STAFF_THREAD.otherId!==t.otherId||ACTIVE_STAFF_THREAD.who!==t.who) return;   // [1.1242]
     ACTIVE_STAFF_THREAD.refreshing=false;
     if(e||!r||!r.ok){ actFail('thread',(r&&r.error)||TCH_COPY.refreshFailed); render(); return; }
     ACTIVE_STAFF_THREAD.messages=(r.messages||[]).concat(_dropDelivered(ACTIVE_STAFF_THREAD.messages, r.messages).filter(_localOnly));   // [1.1082]
@@ -14520,19 +14558,38 @@ function _composerPlain(html){
 // localStorage as well as memory, so a reload, a crash or a closed tab does
 // not lose it either — the same wrapper "remember me" uses, equally
 // unavailable-safe.
-var DRAFTS = {};
+var DRAFTS = {}, _draftsWho = null;   // [1.1242] — one teacher's, and whose
+function _draftsStore(who){ return 'kl_teacher_drafts_'+who; }
 function _draftKey(kind, id){
   return kind==='family' ? 'ft_'+id : (kind==='admin' ? 'ta_admin' : 'ss_'+id);
 }
-function _draftsLoad(){
-  try{ DRAFTS = JSON.parse(localStorage.getItem('kl_teacher_drafts')||'{}') || {}; }
-  catch(e){ DRAFTS = {}; }
+function _draftsLoad(who){
+  who=String(who===undefined ? _ktWho() : who);
+  if(_draftsWho===who) return;
+  _draftsWho=who; DRAFTS = who ? _ktKept(_draftsStore(who)) : {};
 }
-function _draftsSave(){
-  try{ localStorage.setItem('kl_teacher_drafts', JSON.stringify(DRAFTS)); }catch(e){}
+function _draftsSave(){ if(_draftsWho) _ktKeepAt(_draftsStore(_draftsWho), DRAFTS); }
+// Signing out: this teacher's words and files go from the browser. Another teacher's, waiting where their sign-in ended, stay.
+function _draftsForget(){
+  var who=_ktWho(); DRAFTS={}; _draftsWho=null; SEND_RETRY={};
+  try{ localStorage.removeItem(_draftsStore(who)); localStorage.removeItem(_attKeptStore(who)); localStorage.removeItem(_mstAwayStore(who)); }catch(e){}
 }
-function _draftGet(kind, id){ return DRAFTS[_draftKey(kind,id)] || ''; }
-function _draftSet(kind, id, html){
+// [1.1242] — words and files kept before they were kept by teacher. They go to the teacher this browser is signed in as; where nobody
+// is, nobody can say whose they are, and they are removed rather than shown to whoever signs in next. An emailed link's first use says
+// no name until the server answers: they wait, unshown, for the next time the page opens.
+function _draftsAdopt(){
+  var s=_ktReadSession()||{}, who=String(s.teacherId||'');
+  if(s.token && !who) return;
+  [['kl_teacher_drafts', who&&_draftsStore(who)], ['kl_teacher_draft_files', who&&_attKeptStore(who)]].forEach(function(k){
+    try{ if(localStorage.getItem(k[0])===null) return; }catch(e){ return; }
+    if(who) _ktKeepAt(k[1], Object.assign(_ktKept(k[1]), _ktKept(k[0])));
+    try{ localStorage.removeItem(k[0]); }catch(e){}
+  });
+  try{ localStorage.removeItem('kl_teacher_unsent_'); }catch(e){}   // a message refused with nobody signed in was kept under no name
+}
+function _draftGet(kind, id, who){ _draftsLoad(who); return DRAFTS[_draftKey(kind,id)] || ''; }
+function _draftSet(kind, id, html, who){
+  _draftsLoad(who);
   var k=_draftKey(kind,id);
   // An empty draft is deleted rather than stored as '': a store full of empty
   // strings is a store that grows forever and answers every question "yes".
@@ -14574,8 +14631,22 @@ function _composerSync(id){
 // end up keeping it differently.
 function _draftKeep(t, v){
   var w=_draftWhere(t);
-  if(w) _draftSet(w[0], w[1], v);
-  _saveLineSet('cmp-draft-line', _cmpDraftState(v));   // [1.904]
+  if(w) _draftSet(w[0], w[1], v, _ktOf(t));   // [1.1242] — its teacher's
+  if(_ktHere(_ktOf(t))) _saveLineSet('cmp-draft-line', _cmpDraftState(v));   // [1.904]
+}
+// [1.1242] — a message that did not go, given back to the teacher who wrote it, in its conversation: its words above whatever is written
+// there now ([1.915]) and its files beside those there. Returns the words as they now stand.
+function _sendBack(t, html, rows){
+  var w=_draftWhere(t), who=_ktOf(t), now=_draftGet(w[0], w[1], who), all, key;
+  var words=String(_composerPlain(now)||'').trim() ? html+'<br>'+now : html;
+  _draftKeep(t, words);
+  if((rows||[]).length){
+    all=_attKept(who); key=_attKeyOf(t);
+    all[key]=(all[key]||[]).filter(function(x){ return !rows.some(function(a){ return a.attachmentId===x.attachmentId; }); })
+      .concat(rows.map(function(a){ return {attachmentId:a.attachmentId, fileName:a.fileName, mimeType:a.mimeType||'', sizeBytes:a.sizeBytes||0, fromLibrary:'', at:Date.now()}; }));
+    _ktKeepAt(_attKeptStore(who), all);
+  }
+  return words;
 }
 // [1.904] — a message being written is kept as it is typed, with its files, on this device ([1.336]); the save line beside
 // Send says so (it said nothing).
@@ -15452,8 +15523,8 @@ function libMasterPick(id, on, after){
 function _libPickFiling(id, f, tags, words){
   var was={t:f.myTags||[], w:f.privateTags||[]};
   f.myTags=tags; f.privateTags=words; _libRedraw();
-  _seqRun('pick:'+id, function(next){
-    api({action:'teacherMasterPick', data:{teacherToken:TOKEN, kind:f.kind==='link'?'link':'file', itemId:id, on:true,
+  _seqRun('pick:'+id, function(next, by){
+    api({action:'teacherMasterPick', data:{teacherToken:by.teacherToken, kind:f.kind==='link'?'link':'file', itemId:id, on:true,
          tags:(f.myTags||[]).slice(), privateTags:(f.privateTags||[]).slice()}}, function(e,r){
       next();
       if(e||!r||!r.ok){ f.myTags=was.t; f.privateTags=was.w; actFail('lib:'+id,(r&&r.error)||TLIB_COPY.tagSaveFailed); _libRedraw(); return; }
@@ -21479,8 +21550,11 @@ var ATT_OWNER='';
 // words: kept per conversation, on this device, and back when it is opened again. A file sent nowhere is removed by the
 // server a day after it went up (ATTACH_ORPHAN_MS), so one kept longer than that comes back marked to be added again.
 var ATT_KEPT_MS=23*60*60*1000;
-function _attKeptLoad(){try{return JSON.parse(localStorage.getItem('kl_teacher_draft_files')||'{}')||{};}catch(e){return {};}}
-function _attKeptSave(all){try{localStorage.setItem('kl_teacher_draft_files',JSON.stringify(all));}catch(e){}}
+function _attKeptStore(who){return 'kl_teacher_draft_files_'+who;}   // [1.1242] — by teacher, as the words are
+function _attKept(who){return who?_ktKept(_attKeptStore(who)):{};}
+function _attKeptLoad(){return _attKept(_ktWho());}
+function _attKeptSave(all){var who=_ktWho();if(who)_ktKeepAt(_attKeptStore(who),all);}
+function _attKeyOf(t){return t.familyId?'family:'+t.familyId:t.contactType==='admin'?'admin':'staff:'+t.otherId;}
 function _attKeep(key){
   if(!key)return;
   var all=_attKeptLoad(),keep=ATT_PENDING.filter(function(a){return a.attachmentId&&!a.uploading&&!a.failed;})
@@ -22619,6 +22693,7 @@ function saveEditMessage(){
       // bubble that had just changed back under it. So the words come back into
       // the box, the message goes back to what it was, AND the row that asked
       // says why.
+      if(_ktOther(_ktOf(c.t))) return;   // [1.1242] — kept for its own teacher
       // [1.947] — beside Send, where the words now are: the edit's own row is gone by this answer (AMEND cleared on the press)
       if(c.t===ACTIVE_THREAD||c.t===ACTIVE_STAFF_THREAD) actFail('send',(r&&r.error)||TCH_COPY.editFailed);
       else showMsg((r&&r.error)||TCH_COPY.editFailed,'e');
@@ -22633,7 +22708,7 @@ function saveEditMessage(){
     // [1.782] — saved after its time had passed, so it was not sent ([1.424]):
     // the edited words go back in the box as a draft, and AC's line says why,
     // beside Send. Before this the bubble went on saying it was scheduled.
-    if(m && r.schedMissedAt){ SCHED_CLAIMED[id]=true; _schedToDraft(c, m, {missed:true}); }
+    if(m && r.schedMissedAt && _ktHere(_ktOf(c.t))){ SCHED_CLAIMED[id]=true; _schedToDraft(c, m, {missed:true}); }
   });
 }
 function _threadCacheWrite(c){
@@ -23219,12 +23294,13 @@ function sendStaffMessage(sendAt){
   api({action:'sendMessage', data:Object.assign({teacherId:TEACHER_ID, teacherToken:TOKEN, clientMsgId:clientMsgId, sendAt:sendAt}, reqData)}, function(e,r){
     // [1.539] — resolved FIRST, before the navigated-away guard can return: a state that disables a control must be
     // cleared on every path out, including the ones that give up.
-    var _failed=(e||!r||!r.ok), _here=!!(ACTIVE_STAFF_THREAD && ACTIVE_STAFF_THREAD.otherId===t.otherId);
+    var _failed=(e||!r||!r.ok), _who=_ktOf(t), _here=_ktHere(_who) && !!(ACTIVE_STAFF_THREAD && ACTIVE_STAFF_THREAD.otherId===t.otherId);
     // [1.753] stage 4 — see sendFamilyMessage.
     if(_failed){
-      _draftKeep(t, html);
-      _sendFailed(_sk, clientMsgId, text, _attRows, (r&&r.error)||TCH_COPY.notSent);
-    } else _sendSucceeded(_sk);
+      var _words=_sendBack(t, html, _attRows);   // [1.1242]
+      _sendFailed(_sk, clientMsgId, text, _attRows, (r&&r.error)||TCH_COPY.notSent, _who);
+    } else _sendSucceeded(_sk, _who);
+    if(_ktOther(_who)) return;   // [1.1242]
     if(!_here){
       actClear('send');   // [1.539]
       if(_failed) showMsg((r&&r.error)||'Could not send message.','e');
@@ -23234,7 +23310,7 @@ function sendStaffMessage(sendAt){
     t._sendInFlight=Math.max(0,(Number(t._sendInFlight)||0)-1);
     if(_failed){
       t.scheduled=(t.scheduled||[]).filter(function(m){ return m!==pending; });
-      t.draft=html;
+      ACTIVE_STAFF_THREAD.draft=t.draft=_words;   // [1.1242]
       ATT_PENDING=_attRows.map(function(a){ return {tempId:'t'+a.attachmentId, fileName:a.fileName,   // [1.277]
         mimeType:a.mimeType, sizeBytes:a.sizeBytes, uploading:false, attachmentId:a.attachmentId, at:Date.now()}; }).concat(ATT_PENDING.filter(function(x){ return x.up; }));   // [1.1181] a large file already going up for the next one stays
       ATT_BUSY=0; _attKeep(ATT_OWNER);   // [1.904]
@@ -23331,7 +23407,7 @@ function _pollTick(){
       _thrPollBusy=true; _thrPollBusyAt=Date.now();   // [1.400]
       _ktPollWith({conversationType:'family_teacher', familyId:ft.familyId, teacherId:TEACHER_ID, teacherToken:TOKEN, sinceSentAt:String(_maxSentAt(ft.messages)||0), sinceAmendAt:String(_ktPollAmendAt||0)}, function(e,r){
         _thrPollBusy=false;
-        if(!ACTIVE_THREAD||ACTIVE_THREAD.familyId!==ft.familyId) return;
+        if(!ACTIVE_THREAD||ACTIVE_THREAD.familyId!==ft.familyId||ACTIVE_THREAD.who!==ft.who) return;   // [1.1242]
         if(e||!r||!r.ok) return;
         if(r.now) _ktPollAmendAt=Number(r.now)||_ktPollAmendAt;   // [1.383]
         // [1.276] — the duplication guard this used to hold inline lives in
@@ -23372,7 +23448,7 @@ function _pollTick(){
       reqData.sinceAmendAt=String(_ktPollAmendAt||0);   // [1.383]
       _ktPollWith(reqData, function(e,r){
         _thrPollBusy=false;
-        if(!ACTIVE_STAFF_THREAD||ACTIVE_STAFF_THREAD.otherId!==st.otherId) return;
+        if(!ACTIVE_STAFF_THREAD||ACTIVE_STAFF_THREAD.otherId!==st.otherId||ACTIVE_STAFF_THREAD.who!==st.who) return;   // [1.1242]
         if(e||!r||!r.ok) return;
         if(r.now) _ktPollAmendAt=Number(r.now)||_ktPollAmendAt;   // [1.383]
         var _res=_applyPoll(ACTIVE_STAFF_THREAD.messages, r);   // [1.276]
@@ -23390,6 +23466,21 @@ function _pollTick(){
   }
 }
 
+// ── [1.1242] — unsent words stay with the teacher who wrote them ───────────────────────────────────────────────────────
+// AC, 27 December 2026: *"Fix it next"*, to another teacher on the same browser finding the first one's unsent words. They were kept
+// on the device by conversation alone (Admin's is one name for everybody), so whoever opened that conversation next had them, and
+// could send them. Now what is kept on the device is kept under its teacher: the words and files of a message being written
+// (DRAFTS, _attKept), a message that did not go (UNSENT, already) and an assignment that did not go (_mstAway). A conversation says
+// whose it is (who), so an answer that comes after its teacher has left is put away for them and is never on the next one's page.
+function _ktWho(){ return String(TEACHER_ID||_ktLeft||''); }   // whose page this is: theirs still where a sign-in ended, until another teacher signs in
+function _ktOf(t){ return String((t&&t.who)||_ktWho()); }
+function _ktHere(who){ return String(who||'')===_ktWho(); }   // the page still holds what was theirs
+function _ktOther(who){ return !!TEACHER_ID && String(TEACHER_ID)!==String(who||''); }   // somebody else is signed in here now
+function _ktBy(){ return {teacherId:TEACHER_ID, teacherToken:TOKEN}; }   // the sign-in a thing is pressed under
+function _ktAs(by){ return (TOKEN && by.teacherId===TEACHER_ID) ? _ktBy() : by; }
+function _ktKept(key){ try{ return JSON.parse(localStorage.getItem(key)||'{}')||{}; }catch(e){ return {}; } }
+function _ktKeepAt(key, all){ try{ if(Object.keys(all).length) localStorage.setItem(key, JSON.stringify(all)); else localStorage.removeItem(key); }catch(e){} }
+
 // ── [1.1241] — everything the page holds that is one teacher's, forgotten in one place ─────────────────────────────────
 // Signing out runs it. So does another teacher signing in where a sign-in had ENDED: that way out keeps the page for the same teacher,
 // who comes back to what they were doing, and another one was shown the first one's open conversation, its scheduled messages with it.
@@ -23397,9 +23488,12 @@ function _pollTick(){
 // THREAD_CACHE stays: it is filed under the teacher, so nobody else's page looks there.
 var _ktLeft='';   // the teacher whose sign-in ended on this page
 var _ktTurn=0;    // goes up each time the page is cleared for somebody else: an answer from before is about a page no longer here
-function _ktAnother(id){ if(_ktLeft && _ktLeft!==String(id)) _ktForget(); }
+function _ktAnother(id){ if(_ktLeft && _ktLeft!==String(id)){ _amendAbandon(); _ktForget(); } }   // [1.1242] — an open edit gives its own teacher's words back first
 function _ktForget(){
   _ktTurn++; _ktLeft=''; _schedForget();
+  // [1.1242] — what is said beside a button (a send still on its way kept the next teacher's Send off), and the messages Ask Admin offers
+  Object.keys(_actTimers).forEach(function(k){ clearTimeout(_actTimers[k]); }); _actTimers={}; ACT={};
+  ASK={familyId:'', msgs:[], id:''}; _mstOwner='';
   // [1.465] — this teacher's shelves go with them off a shared machine, and so
   // does the panel's open state. The remembered FILTER stays: it is a tag
   // preference, not anybody's material, and it is what makes the next sign-in
@@ -23435,8 +23529,8 @@ function doSignOut(){
   API_KEEP_COPY={}; _ktKeepDay='';   // [1.1031]
   _ktClearSession();
   // [1.336] — drafts are this teacher's unsent words on a shared machine.
-  DRAFTS={}; try{ localStorage.removeItem('kl_teacher_drafts'); localStorage.removeItem('kl_teacher_draft_files'); }catch(e){}   // [1.904] — and the files kept with them
-  try{ localStorage.removeItem(_unsentStore()); }catch(e){} UNSENT={}; _unsentWho=null;   // [1.1082] — and the messages that did not go, like the drafts
+  _draftsForget();   // [1.904] — and the files kept with them; [1.1242] — theirs, and no other teacher's
+  try{ localStorage.removeItem(_unsentStore(_ktWho())); }catch(e){} UNSENT={}; _unsentWho=null;   // [1.1082] — and the messages that did not go, like the drafts
   _msEditsForget();   // [1.1059] — and the lesson notes kept while being written
   _ktForget();   // [1.1241]
   TOKEN=''; TEACHER_ID=''; TEACHER_NAME='';
@@ -23477,6 +23571,7 @@ function boot(){
   _attDropGuard();
   _ktCopyWire();   // [1.1031] — the device's copy is written as the page is put away, however it was signed in
   _msEditsWire();   // [1.1059] — and the lesson notes being written
+  _draftsAdopt();   // [1.1242]
   _draftsLoad();   // [1.336] — anything unsent from last time is back before the first render
   // [1.465] — and the remembered library filter, which is the biggest of the
   // four savings AC scoped: a piano teacher's "piano" is still on when they

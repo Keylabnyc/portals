@@ -561,6 +561,9 @@ button:active:not(:disabled),
 .att-done-row.bad .att-chip-name{flex:0 1 auto;max-width:calc(100% - 110px)}
 .att-done-row.bad .att-err{flex:1 0 100%;order:1}
 .att-done-row .att-size{white-space:nowrap}
+.pw-opts{display:flex;flex-wrap:wrap;gap:0 18px;margin-bottom:.5rem}
+.pw-show{display:inline-flex;align-items:center;gap:7px;font-size:13px;cursor:pointer;min-height:32px}
+.pw-show input{width:16px;height:16px;-webkit-appearance:checkbox;appearance:auto;margin:0;flex:0 0 auto}
 .act-note{display:flex;align-items:center;gap:6px;margin-top:6px;padding:6px 10px;
   border-radius:var(--r);font-size:12.5px;font-weight:600;line-height:1.35}
 .act-working{border:1px solid var(--blue);background:var(--bbg);color:var(--bt)}
@@ -609,6 +612,8 @@ button:active:not(:disabled),
 .kl-sup-body{padding:.25rem 0 .75rem}
 /* [1.772] — the Schedule header's red Cancel a Lesson button, inside a notice:
    the notice's own link colour and underline must not reach it. */
+.kl-crow+.kl-guide{margin-top:.75rem}   /* [1.1246] — the notes are under the contacts now */
+.kl-opus-note{font-size:12px;color:var(--text3);text-align:right;margin:-.5rem 0 .75rem}
 .kl-cancel-btn,.kl-away a.kl-cancel-btn,.kl-afterhours a.kl-cancel-btn{margin:2px 2px;text-transform:none;letter-spacing:normal;text-decoration:none;font-style:normal;vertical-align:middle;color:var(--rt)}
 .kl-afterhours{background:#FDECEC;border:1px solid #DC2626;color:#B91C1C;border-radius:8px;
   padding:9px 11px;font-size:12px;line-height:1.45;margin-bottom:.6rem;white-space:pre-wrap}
@@ -623,7 +628,9 @@ button:active:not(:disabled),
 .composer textarea:focus{border-color:var(--acc)}
 .composer .btn{width:auto;flex:0 0 auto}
 /* The one horizontal row left: Add file and Send, together, under the box. */
-.kl-send-row{display:flex;gap:8px;align-items:center;padding-top:8px}
+.kl-send-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:8px}
+/* [1.1246] — with a draft there are three buttons, and on a phone Send ran out of the side of the message box. */
+@media(max-width:480px){.kl-send-row .btn{padding-left:12px;padding-right:12px}}
 .teacher-pick-row{background:rgba(255,255,255,.45);border:1px solid var(--border);border-radius:var(--r);padding:.7rem .85rem;cursor:pointer;margin-bottom:6px;transition:background .12s}
 .teacher-pick-row:hover{background:rgba(255,255,255,.65)}
 /* [1.734] an Assignment, drawn as in its email */
@@ -1096,8 +1103,8 @@ var LK = {email:'', matches:[], done:false};
 
 // forgot password / reset password
 var RESET_TOKEN = '';
-var FP = {email:'', done:false, success:false, error:'', busy:false};
-var SPW = {pw1:'', pw2:'', busy:false, error:'', success:false, checking:false, invalid:false, email:'', resending:false, resent:false};
+var FP = {email:'', done:false, success:false, error:'', busy:false, first:false};
+var SPW = {pw1:'', pw2:'', busy:false, error:'', success:false, checking:false, invalid:false, email:'', resending:false, resent:false, unreached:false, first:false};   // [1.1244] — unreached: the link's check got no answer; first: no password yet
 
 // register form
 var RF = {
@@ -1654,9 +1661,9 @@ function _klLate(action, who, e, r){
 // second one's record, nor the availability they had sent, which kept the second one's own from being asked for.
 // Something new that belongs to a family goes in this list; check.js signs one out and compares the page with a new one.
 var KL_OURS=['TAB','_onePageSub','_regEmailFailed','students','familyParents','familyAddress','INV','_familyLoading','_familyLoadError','_lastFamilyLoadAt','busy',
-  'HOME_CONVOS','HOME_EXPANDED','_homeAsk','_shouldScrollMsgList','_shouldScrollToThread','KL_THREAD_CACHE','_klPrefetchDone','_klPrefetchBusy','_klPollAmendAt',
-  'KL_UNSENT','_klUnsentWho','KL_ATT_THUMBS','KL_ATT_PENDING','KL_ATT_BUSY','KL_ATT_FORMATS_OPEN','ATT_HELD','ACT','_actTimers',
-  'LK','FP','SPW','RESET_TOKEN','RF','SC','TC','EDIT','_siblingNudgeId','_klSavedFlash','_srOpen','_srBusy','_supportAccOpen','_homeEnrOpen','_enrExpanded','_tcPolicyOpen','_policyOpen','_qaOpen','_klAllDatesOpen'];
+  'HOME_CONVOS','HOME_EXPANDED','_homeAsk','_klGiven','_shouldScrollMsgList','_shouldScrollToThread','KL_THREAD_CACHE','_klPrefetchDone','_klPrefetchBusy','_klPollAmendAt',
+  'KL_UNSENT','_klUnsentWho','KL_ATT_THUMBS','KL_ATT_PENDING','_klAttFiles','KL_ATT_BUSY','KL_ATT_FORMATS_OPEN','ATT_HELD','ACT','_actTimers',
+  'LK','FP','SPW','PW_SHOW','RESET_TOKEN','RF','SC','TC','EDIT','_siblingNudgeId','_klSavedFlash','_srOpen','_srBusy','_supportAccOpen','_homeEnrOpen','_enrExpanded','_tcPolicyOpen','_policyOpen','_qaOpen','_klAllDatesOpen'];
 function _klForget(){
   _klTurn++;
   var reads=_klReads; _klReads=[];
@@ -2030,7 +2037,7 @@ function _renderBody(){
   if(_activeId){
     var _c=document.getElementById(_activeId);
     var _tag=_c&&_c.tagName;
-    if(_c&&(_tag==='TEXTAREA'||(_tag==='INPUT'&&/^(text|tel|email|date|search|url|number)$/i.test(_c.type||'text')))){
+    if(_c&&(_tag==='TEXTAREA'||(_tag==='INPUT'&&/^(text|password|tel|email|date|search|url|number)$/i.test(_c.type||'text')))){
       try{ _composerSel={start:_c.selectionStart,end:_c.selectionEnd}; }catch(e){ _composerSel=null; }
     } else {
       _activeId=null;
@@ -2148,6 +2155,25 @@ function rLocked(){
 // ============================================================
 // LOGIN
 // ============================================================
+// [1.1244] — AC, 27 December 2026: a request that got no answer says so. It used to say the address was not found.
+var KL_NO_ANSWER='We couldn\u2019t connect. Please try again.';
+// What a sign-in button came back with, said under that button until it is pressed again or the screen changes.
+function _klSignAt(){ return PAGE+'|'+LF.step+'|'+(LF.needsSetup?'1':''); }
+function _klSignSay(text){ ACT.signin={state:'failed', text:text, at:_klSignAt()}; render(); }
+function rSignSaid(){
+  if(ACT.signin && ACT.signin.at!==_klSignAt()) delete ACT.signin;
+  return rAct('signin');
+}
+// [1.1244] — Show password: every password box on the screen, changed in place, so what was typed and the caret stay.
+var PW_SHOW=false;
+function _klPwAttrs(){ return ' data-pw="1" type="'+(PW_SHOW?'text':'password')+'" autocapitalize="off" autocorrect="off" spellcheck="false"'; }
+function _klPwShow(on){
+  PW_SHOW=!!on;
+  [].slice.call(document.querySelectorAll('[data-pw]')).forEach(function(el){ el.type=PW_SHOW?'text':'password'; });
+}
+function rPwShow(){
+  return '<label class="pw-show"><input type="checkbox" '+(PW_SHOW?'checked':'')+' onchange="_klPwShow(this.checked)"> Show password</label>';   // PLACEHOLDER — the label
+}
 function rLogin(){
   // Step 1: email only. We don't yet know whether this account has a
   // password, so there's nothing else useful to show or ask for.
@@ -2159,6 +2185,7 @@ function rLogin(){
     // family two real next steps to read, not just "try again."
     var notFoundBanner=LF.emailNotFound
       ?('<div class="msg me">Sorry, we don\u2019t have that address in our records. Book a trial lesson or register your family to submit your availability and we\u2019ll follow up with you soon!'+
+        '<div style="margin-top:.5rem">Already a Keylab family? Try the other email address you gave us.</div>'+   // AC, 27 December 2026 ([1.1244])
         '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:.6rem">'+
         '<a class="btn btn-p btn-sm" href="https://keylab.opus1.io/w/kids-trial-lesson" target="_blank">Book A Trial Lesson</a>'+
         '<button class="btn btn-p btn-sm" onclick="PAGE=&apos;lookup&apos;;LK={email:&apos;&apos;,matches:[],done:false};render()">Submit A Lesson Request</button>'+
@@ -2172,7 +2199,7 @@ function rLogin(){
       '<p style="font-size:12px;color:var(--text3);margin-bottom:.6rem">Already a Keylab family? Sign in below.</p>'+
       '<div class="field"><label>Your email address<span class="req">*</span></label>'+
       '<input id="le" type="email" autocomplete="username" inputmode="email" placeholder="e.g. jane@example.com" value="'+esc(LF.email)+'" oninput="LF.email=this.value" onkeydown="if(event.keyCode===13)doCheckEmail()"></div>'+
-      contBtn+'</div>'+
+      contBtn+rSignSaid()+'</div>'+
       '<div class="card">'+
       '<h2>New Family</h2>'+
       '<p style="font-size:12px;color:var(--text3);margin-bottom:.6rem">New to Keylab? Create your account and submit your child\u2019s availability in less than 5 minutes.</p>'+
@@ -2196,7 +2223,7 @@ function rLogin(){
     return '<h1>Welcome back!</h1>'+
       '<div class="card"><p style="font-size:13px;color:var(--text3);margin:0 0 .5rem 0">'+esc(LF.email)+'</p>'+
       '<p style="font-size:13px;margin:0 0 .5rem 0">You need to set up a password before signing in.</p>'+
-      setupBtnInner+'</div>'+
+      setupBtnInner+rSignSaid()+'</div>'+
       backLink;
   }
 
@@ -2209,9 +2236,10 @@ function rLogin(){
     '<h2>Sign In</h2>'+
     '<p style="font-size:13px;color:var(--text3);margin:0 0 .5rem 0">'+esc(LF.email)+'</p>'+
     '<div class="field"><label>Password<span class="req">*</span></label>'+
-    '<input id="lp" type="password" autocomplete="current-password" value="'+esc(LF.password||'')+'" oninput="LF.password=this.value" onkeydown="if(event.keyCode===13)doLogin()"></div>'+
-    '<label style="display:flex;align-items:center;gap:7px;font-size:13px;cursor:pointer;margin-bottom:.6rem"><input type="checkbox" id="lf-remember" style="width:14px;height:14px;-webkit-appearance:checkbox;appearance:auto" '+(LF.remember?'checked':'')+' onchange="LF.remember=this.checked"> Remember me</label>'+
-    btn+'</div>'+
+    '<input id="lp"'+_klPwAttrs()+' autocomplete="current-password" value="'+esc(LF.password||'')+'" oninput="LF.password=this.value" onkeydown="if(event.keyCode===13)doLogin()"></div>'+
+    '<div class="pw-opts">'+rPwShow()+
+    '<label class="pw-show"><input type="checkbox" id="lf-remember" '+(LF.remember?'checked':'')+' onchange="LF.remember=this.checked"> Remember me</label></div>'+
+    btn+rSignSaid()+'</div>'+
     '<p style="font-size:13px;color:var(--text3)"><button type="button" class="lnk-btn" onclick="PAGE=&apos;forgotpw&apos;;FP={email:LF.email,done:false,success:false,error:&apos;&apos;,busy:false};render()">Forgot your password? Reset it here</button></p>'+
     backLink+
     '<p style="font-size:12px;color:var(--text4)">Having trouble logging in? Email us at <a href="mailto:info@keylab.nyc">info@keylab.nyc</a> and we\'ll get you sorted out right away.</p>';
@@ -2228,19 +2256,17 @@ function doCheckEmail(){
   var email=(document.getElementById('le')||{}).value||LF.email;
   LF.email=email.trim().toLowerCase();
   LF.emailNotFound=false;
-  if(!LF.email||LF.email.indexOf('@')===-1){showMsg('Please enter a valid email address.','e');return;}
-  LF.checking=true; render();
+  if(!LF.email||LF.email.indexOf('@')===-1){_klSignSay('Please enter a valid email address.');return;}
+  delete ACT.signin; LF.checking=true; render();
   _klAsk({action:'familyCheckEmail', data:{email:LF.email}}, function(e,r){
     LF.checking=false;
     if(e||!r||!r.ok){
       // A genuine "no account with this email" gets a persistent banner with
       // next-step buttons (BACKLOG, AC's copy 21 Aug) rather than the usual
       // 7-second toast, since the family needs time to read two real options,
-      // not just "try again." Any other failure (network hiccup, etc.) falls
-      // back to the ordinary toast.
+      // not just "try again." Any other failure is said under Continue ([1.1244]).
       if(r&&r.notFound){ LF.emailNotFound=true; render(); return; }
-      showMsg(r&&r.error?r.error:'We couldn\'t find an account with that email address. Please check your email or contact us at info@keylab.nyc.','e');
-      render(); return;
+      _klSignSay((r&&r.error)||KL_NO_ANSWER); return;
     }
     LF.step='password';
     LF.needsSetup=!r.hasPassword;
@@ -2251,16 +2277,15 @@ function doCheckEmail(){
 function doLogin(){
   var password=(document.getElementById('lp')||{}).value||LF.password||'';
   LF.password=password;
-  if(!LF.password){showMsg('Please enter your password.','e');return;}
-  busy=true; render();
+  if(!LF.password){_klSignSay('Please enter your password.');return;}
+  delete ACT.signin; busy=true; render();
   var email=LF.email;   // [1.1243] — a sign-in still on its way when another address is put in is not that one's
   _klAsk({action:'familyLogin', data:{familyEmail:LF.email, familyPassword:LF.password}}, function(e,r){
     if(LF.email!==email) return;
     busy=false;
     if(e||!r||!r.ok){
       if(r&&r.needsSetup){ LF.needsSetup=true; render(); return; }
-      showMsg(r&&r.error?r.error:'We couldn\'t find an account with that email address. Please check your email or contact us at info@keylab.nyc.','e');
-      render(); return;
+      _klSignSay((r&&r.error)||KL_NO_ANSWER); return;   // [1.1244]
     }
     _klEnter(r);   // [1.1243]
     try{sessionStorage.setItem('kl_email',LF.email);}catch(e){}
@@ -2277,12 +2302,13 @@ function doLogin(){
 // re-rendering rLogin() with 'busy' true would incorrectly show the Sign In
 // button as "Signing in..." while this unrelated action is in flight.
 function doBeginResetFromLogin(){
-  if(!LF.email||LF.email.indexOf('@')===-1){showMsg('Please enter your email address above first.','e');return;}
-  LF.settingUp=true; render();
+  if(!LF.email||LF.email.indexOf('@')===-1){_klSignSay('Please enter your email address above first.');return;}
+  delete ACT.signin; LF.settingUp=true; render();
   _klAsk({action:'familyBeginReset', data:{email:LF.email}}, function(e,r){
     LF.settingUp=false;
+    if(e||!r){ _klSignSay(KL_NO_ANSWER); return; }   // [1.1244] — nothing is known to have been sent: the button stays
     PAGE='forgotpw';
-    FP={email:LF.email, done:true, success:!!(r&&r.ok), error:(r&&r.error)||'', busy:false};
+    FP={email:LF.email, done:true, success:!!r.ok, error:r.error||'', busy:false, first:true};
     render();
   });
 }
@@ -2290,11 +2316,13 @@ function doBeginResetFromLogin(){
 // ============================================================
 // FORGOT PASSWORD
 // ============================================================
+// AC, 27 December 2026 ([1.1244]): somebody creating their first password is not told they are resetting one.
+function _klFirstSent(email){ return 'We sent a link to <strong>'+esc(email)+'</strong> to create your password.'; }
 function rForgotPassword(){
   if(FP.done){
     if(FP.success){
       return '<h1>Check your email</h1>'+
-        '<p>Check the email associated with this account to reset your password</p>'+
+        '<p>'+(FP.first ? _klFirstSent(FP.email) : 'Check the email associated with this account to reset your password')+'</p>'+
         '<button class="btn btn-p btn-sm" onclick="PAGE=&apos;login&apos;;render()">Back to Sign In</button>';
     }
     return '<h1>Check your email</h1>'+
@@ -2309,20 +2337,22 @@ function rForgotPassword(){
     '<div class="card">'+
     '<div class="field"><label>Your email address<span class="req">*</span></label>'+
     '<input id="fpe" type="email" autocomplete="username" inputmode="email" value="'+esc(FP.email)+'" oninput="FP.email=this.value" onkeydown="if(event.keyCode===13)doBeginReset()"></div>'+
-    btn+'</div>'+
+    btn+rSignSaid()+'</div>'+
     '<p style="font-size:13px;color:var(--text3)">'+rBackBtn('Back to Sign In','PAGE=&apos;login&apos;;render()')+'</p>';
 }
 
 function doBeginReset(){
   var email=(document.getElementById('fpe')||{}).value||FP.email;
   FP.email=email.trim().toLowerCase();
-  if(!FP.email||FP.email.indexOf('@')===-1){showMsg('Please enter a valid email address.','e');return;}
-  FP.busy=true; render();
+  if(!FP.email||FP.email.indexOf('@')===-1){_klSignSay('Please enter a valid email address.');return;}
+  delete ACT.signin; FP.busy=true; render();
   _klAsk({action:'familyBeginReset', data:{email:FP.email}}, function(e,r){
     FP.busy=false;
+    if(e||!r){ _klSignSay(KL_NO_ANSWER); return; }   // [1.1244] — it said the address was not on file
     FP.done=true;
-    FP.success=!!(r&&r.ok);
-    FP.error=(r&&r.error)||'';
+    FP.success=!!r.ok;
+    FP.first=!!r.first;
+    FP.error=r.error||'';
     render();
   });
 }
@@ -2330,14 +2360,31 @@ function doBeginReset(){
 // ============================================================
 // SET / RESET PASSWORD (reached via emailed ?resetToken= link)
 // ============================================================
+// [1.1244] — a link whose check got no answer is not an expired one. Try again asks about the same link, which is already off
+// the address bar (the teacher page's rule, [1.947]).
+function _spwCheck(){
+  SPW.checking=true; SPW.unreached=false; render();
+  _klAsk({action:'familyValidateResetToken', data:{resetToken:RESET_TOKEN}}, function(e,r){
+    SPW.checking=false;
+    if(e||!r){ SPW.unreached=true; render(); return; }
+    SPW.invalid=!r.ok; SPW.email=r.email||''; SPW.first=!!r.first;
+    render();
+  });
+}
+function _spwTitle(){ return '<h1>'+(SPW.first?'Create':'Reset')+' your Family Portal password</h1>'; }   // PLACEHOLDER — "Create your Family Portal password"
 function rSetPassword(){
+  if(SPW.unreached){
+    return '<div class="act-note act-failed">! '+esc(KL_NO_ANSWER)+'</div>'+
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:.6rem"><button class="btn btn-p" onclick="_spwCheck()">Try again</button>'+
+      '<button class="btn btn-s" onclick="PAGE=&apos;login&apos;;render()">Back to Sign In</button></div>';
+  }
   if(SPW.checking){
     return '<div style="text-align:center;padding:4rem;color:var(--text3)"><span class="spin" style="font-size:22px">\u21bb</span></div>';
   }
   if(SPW.invalid){
     if(SPW.resent){
-      return '<h1>Reset your Family Portal password</h1>'+
-        '<p>We\u2019ve sent a fresh reset link to <strong>'+esc(SPW.email)+'</strong>. Check your email and click the new link to continue.</p>'+
+      return _spwTitle()+
+        '<p>'+(SPW.first ? _klFirstSent(SPW.email) : 'We\u2019ve sent a fresh reset link to <strong>'+esc(SPW.email)+'</strong>. Check your email and click the new link to continue.')+'</p>'+
         '<button class="btn btn-p" onclick="PAGE=&apos;login&apos;;render()">Back to Sign In</button>';
     }
     var resendBtn=SPW.email
@@ -2345,10 +2392,10 @@ function rSetPassword(){
         ?'<button class="btn btn-p" disabled><span class="spin">\u21bb</span> Sending...</button>'
         :'<button class="btn btn-p" onclick="doResendResetLink()">Send me a new link</button>')
       :'';
-    return '<h1>Reset your Family Portal password</h1>'+
-      '<p style="color:var(--rt)">This reset link has expired.</p>'+
+    return _spwTitle()+
+      '<p style="color:var(--rt)">This '+(SPW.first?'':'reset ')+'link has expired.</p>'+
       (resendBtn?'<div style="display:flex;gap:8px;flex-wrap:wrap">'+resendBtn+
-        '<button class="btn btn-s" onclick="PAGE=&apos;login&apos;;render()">Back to Sign In</button></div>'
+        '<button class="btn btn-s" onclick="PAGE=&apos;login&apos;;render()">Back to Sign In</button></div>'+rSignSaid()
       :'<button class="btn btn-p" onclick="PAGE=&apos;login&apos;;render()">Back to Sign In</button>');
   }
   if(SPW.success){
@@ -2357,16 +2404,17 @@ function rSetPassword(){
   var btn=SPW.busy
     ?'<button class="btn btn-p" disabled><span class="spin">\u21bb</span> Saving...</button>'
     :'<button class="btn btn-p" onclick="doCompleteReset()">Save Password</button>';
-  return '<h1>Reset your Family Portal password</h1>'+
+  return _spwTitle()+
     '<p style="font-size:13px;color:var(--text3)">Your password must be at least 8 characters and is case-sensitive.</p>'+
     (SPW.error?'<p style="color:var(--rt)">'+esc(SPW.error)+'</p>':'')+
     '<div class="card">'+
     (SPW.email?'<input type="email" autocomplete="username" value="'+esc(SPW.email)+'" readonly style="position:absolute;left:-9999px" aria-hidden="true">'+
       '<p style="font-size:13px;color:var(--text3);margin:0 0 .6rem 0">Setting a password for <strong>'+esc(SPW.email)+'</strong></p>':'')+
     '<div class="field"><label>New password<span class="req">*</span></label>'+
-    '<input id="spw1" type="password" autocomplete="new-password" value="'+esc(SPW.pw1)+'" oninput="SPW.pw1=this.value"></div>'+
+    '<input id="spw1"'+_klPwAttrs()+' autocomplete="new-password" value="'+esc(SPW.pw1)+'" oninput="SPW.pw1=this.value"></div>'+
     '<div class="field"><label>Confirm password<span class="req">*</span></label>'+
-    '<input id="spw2" type="password" autocomplete="new-password" value="'+esc(SPW.pw2)+'" oninput="SPW.pw2=this.value" onkeydown="if(event.keyCode===13)doCompleteReset()"></div>'+
+    '<input id="spw2"'+_klPwAttrs()+' autocomplete="new-password" value="'+esc(SPW.pw2)+'" oninput="SPW.pw2=this.value" onkeydown="if(event.keyCode===13)doCompleteReset()"></div>'+
+    '<div class="pw-opts">'+rPwShow()+'</div>'+
     btn+'</div>'+
     '<p style="font-size:13px;color:var(--text3)">'+rBackBtn('Back to Sign In','PAGE=&apos;login&apos;;render()')+'</p>';
 }
@@ -2381,7 +2429,7 @@ function doCompleteReset(){
   _klAsk({action:'familyCompleteReset', data:{resetToken:RESET_TOKEN, newPassword:pw1}}, function(e,r){
     SPW.busy=false;
     if(e||!r||!r.ok){
-      SPW.error=(r&&r.error)||'Something went wrong. Please try again.';
+      SPW.error=(r&&r.error)||KL_NO_ANSWER;   // [1.1244]
       render(); return;
     }
     // Auto-login — they just proved their identity via the emailed link,
@@ -2405,13 +2453,10 @@ function doCompleteReset(){
 // itself, so the family never has to navigate back and re-type it.
 function doResendResetLink(){
   if(!SPW.email)return;
-  SPW.resending=true; render();
+  delete ACT.signin; SPW.resending=true; render();
   _klAsk({action:'familyBeginReset', data:{email:SPW.email}}, function(e,r){
     SPW.resending=false;
-    if(e||!r||!r.ok){
-      showMsg((r&&r.error)||'Something went wrong. Please try again.','e');
-      render(); return;
-    }
+    if(e||!r||!r.ok){ _klSignSay((r&&r.error)||KL_NO_ANSWER); return; }   // [1.1244]
     SPW.resent=true; render();
   });
 }
@@ -2429,7 +2474,7 @@ function rLookup(){
       '<div class="card">'+
       '<div class="field"><label>Your email address<span class="req">*</span></label>'+
       '<input id="lkn" type="email" autocomplete="email" inputmode="email" placeholder="e.g. jane@email.com" value="'+esc(LK.email)+'" oninput="LK.email=this.value" onkeydown="if(event.keyCode===13)doLookup()"></div>'+
-      btn+'</div>'+
+      btn+rSignSaid()+'</div>'+
       '<p style="font-size:13px;color:var(--text3)">Already have an account? <button type="button" class="lnk-btn" onclick="PAGE=&apos;login&apos;;render()">Sign in here.</button></p>';
   }
   // Checked and not on file. (An address that IS on file never reaches here —
@@ -2453,11 +2498,11 @@ function rLookup(){
 function doLookup(){
   var email=(document.getElementById('lkn')||{}).value||LK.email;
   LK.email=email.trim();
-  if(!LK.email){showMsg('Please enter your email address.','e');return;}
-  busy=true; render();
+  if(!LK.email){_klSignSay('Please enter your email address.');return;}
+  delete ACT.signin; busy=true; render();
   _klAsk({action:'familyLookup', data:{email:LK.email}}, function(e,r){
     busy=false;
-    if(e||!r||!r.ok){ showMsg((r&&r.error)||'Something went wrong. Please try again.','e'); return; }
+    if(e||!r||!r.ok){ _klSignSay((r&&r.error)||KL_NO_ANSWER); return; }   // [1.1244]
     if(r.found){
       LF.email=LK.email.toLowerCase(); LF.step='email'; LF.emailNotFound=false;
       LK={email:'',matches:[],done:false};
@@ -2494,9 +2539,10 @@ function rRegisterParent(){
   // emails for one action was AC's complaint; with this, the registration
   // summary is the single welcome email.
   h+='<div class="field"><label>Create a password<span class="req">*</span></label>'+
-    '<input id="r-pw" type="password" autocomplete="new-password" placeholder="At least 8 characters" value="'+esc(RF.password)+'" oninput="RF.password=this.value"></div>';
+    '<input id="r-pw"'+_klPwAttrs()+' autocomplete="new-password" placeholder="At least 8 characters" value="'+esc(RF.password)+'" oninput="RF.password=this.value"></div>';
   h+='<div class="field"><label>Confirm password<span class="req">*</span></label>'+
-    '<input id="r-pw2" type="password" autocomplete="new-password" placeholder="Re-enter your password" value="'+esc(RF.password2)+'" oninput="RF.password2=this.value"></div>';
+    '<input id="r-pw2"'+_klPwAttrs()+' autocomplete="new-password" placeholder="Re-enter your password" value="'+esc(RF.password2)+'" oninput="RF.password2=this.value"></div>';
+  h+='<div class="pw-opts">'+rPwShow()+'</div>';   // [1.1244]
   h+='</div>';
 
   // Second parent — always optional, collapsed by default until the family
@@ -3438,12 +3484,12 @@ function rHomeMessages(){
 
   var unreadTotal=(HOME_CONVOS.list||[]).reduce(function(n,c){ return n+(c.unread||0); },0);
   var h='<h2>Messages'+(unreadTotal?'<span class="ct">'+unreadTotal+' new</span>':'')+'</h2>';
-  h+=rHomeMsgGuide();
-
+  // [1.1246] — AC, 27 December 2026: the conversations first, how to use them under. On a phone the notes filled the first
+  // screen, and the conversations started more than a screen down.
   if(HOME_CONVOS.loading && !HOME_CONVOS.list.length){
-    return h+'<div style="text-align:center;padding:1rem;color:var(--text3)"><span class="spin" style="font-size:18px">↻</span></div>';
+    return h+'<div style="text-align:center;padding:1rem;color:var(--text3)"><span class="spin" style="font-size:18px">↻</span></div>'+rHomeMsgGuide();
   }
-  if(!HOME_CONVOS.list.length) return h;
+  if(!HOME_CONVOS.list.length) return h+rHomeMsgGuide();
 
   if(unreadTotal){
     h+='<div style="text-align:right;margin-bottom:.4rem">'+
@@ -3452,7 +3498,7 @@ function rHomeMessages(){
   }
   h+='<div class="kl-subhd">Your contacts</div>';
   h+=HOME_CONVOS.list.map(rHomeContactRow).join('');
-  return h;
+  return h+rHomeMsgGuide();
 }
 
 // The thread, in place of the list. "Back" is AC's wording (19 Aug).
@@ -3474,7 +3520,7 @@ function rHomeThreadView(){
       rAct('thread')+   // [1.562] — loading and refreshing report here, together
     '</span></div>';
   var _tAdm=_klRealId(t)==='admin';   // [1.1138] — her own conversation with the office is the office's too
-  h+='<div class="kl-thead">'+
+  if(c.teacherId||t.teacherName) h+='<div class="kl-thead">'+   // [1.1245] — not named yet: an emailed link, before the list is here
     '<div class="kl-cav'+(_tAdm?' adm':'')+'">'+esc(_tAdm?'K':_klInitials(c.teacherName||t.teacherName))+'</div>'+
     '<div><div class="kl-tname">'+esc(c.teacherId?_klConvName(c):t.teacherName)+'</div>'+
     (sub?'<div class="kl-tsub">'+esc(sub)+'</div>':'')+'</div></div>';
@@ -3550,18 +3596,20 @@ function rHomeThreadView(){
   // changed their mind had to select the words and delete them by hand — and
   // any file they had attached stayed attached with nothing to remove it.
   //
-  // **It is always drawn, and disabled when there is nothing to cancel.** A
+  // ~~It is always drawn, and disabled when there is nothing to cancel. A
   // button that appears only when it applies reads as something having gone
-  // wrong; a resting state is what makes it a normal part of the screen.
+  // wrong; a resting state is what makes it a normal part of the screen.~~
+  // **Changed 27 December 2026 ([1.1246], AC: "Build all 12"): shown only while there is a draft.** On a phone it took the
+  // room Send needed, for a button that did nothing. Typing does not redraw the page, so the box shows it itself.
   //
   // **It asks first, and that is the one place a confirm belongs here.**
   // [1.276]'s rule is that only what cannot be undone asks — and this cannot:
   // the words are the parent's own and there is nowhere to get them back from.
   var _hasDraft=!!String(t.draft||'').trim() || (KL_ATT_PENDING||[]).length>0;
-  var cancelBtn='<button class="btn btn-s"'+((_hasDraft&&!_sending)?'':' disabled')+
+  var cancelBtn='<button id="kl-draft-x" class="btn btn-s"'+(_hasDraft?'':' style="display:none"')+(_sending?' disabled':'')+
     ' onclick="askCancelHomeDraft()">'+esc(KL_STATE_COPY.cancelDraft)+'</button>';
   h+='<div class="composer">'+
-    '<textarea id="home-composer" placeholder="Type your message here..." oninput="HOME_EXPANDED.draft=this.value;_famDraftSet(HOME_EXPANDED.teacherId,this.value);actClear(\'send\')">'+esc(t.draft)+'</textarea>'+
+    '<textarea id="home-composer" placeholder="Type your message here..." oninput="HOME_EXPANDED.draft=this.value;_famDraftSet(HOME_EXPANDED.teacherId,this.value);_klDraftBtn();actClear(\'send\')">'+esc(t.draft)+'</textarea>'+
     // [1.361] — the rules, then the picker beside Send, then the chips.
     rKlAttachRow()+
     // ── [1.455] — ONE working line, not two ────────────────────────────
@@ -3673,6 +3721,9 @@ function _familyHasMessaging(){
 // answered (asked again at ten seconds, _askTwice), or 45 seconds at most, so a lost answer cannot stop it ([1.400]).
 // Only the check is held (_pollTick): closing a conversation and Mark All Read still ask at once.
 var _homeAsk=null;   // the request on its way: {at}
+// [1.1245] — what came with an emailed message link's first answer: the sign-in, the family, the conversations and the one the
+// link is for. Used once, in place of asking for each; whatever is missing from it is asked for.
+var _klGiven=null;
 function loadHomeConversations(silent){
   // Called before the family's own record has loaded (from loadFamily) as
   // well as after, and on every poll tick — so the gate lives here rather
@@ -3685,7 +3736,8 @@ function loadHomeConversations(silent){
   if(!silent && HOME_CONVOS.loading) return;
   if(!silent){ HOME_CONVOS.loading=true; render(); }
   var _ask=_homeAsk={at:Date.now()};
-  fapi('getFamilyConversations', {}, function(e,r){
+  var given=_klGiven; _klGiven=null;   // [1.1245]
+  var landed=function(e,r){
     if(_homeAsk===_ask) _homeAsk=null;
     HOME_CONVOS.loading=false;
     if(e||!r||!r.ok) return; // silent — this runs on a poll timer, don't spam errors
@@ -3699,7 +3751,7 @@ function loadHomeConversations(silent){
       // [1.1138] — a link to a conversation of one parent's own opens it only where it is in this list: signed in as
       // the other parent, the page is the home page, with nothing of it.
       if(match || !/~p$/.test(target)){
-        toggleHomeThread(target, match?_klConvName(match):(target==='admin'?'Admin':''));
+        toggleHomeThread(target, match?_klConvName(match):(target==='admin'?'Admin':''), given&&given.teacherId===target?given.conversation:null);
         return; // toggleHomeThread() already renders
       }
     }
@@ -3713,7 +3765,9 @@ function loadHomeConversations(silent){
     HOME_CONVOS.list=next;
     if(!silent||changed) render();
     _klPrefetchThreads();   // [1.398]
-  });
+  };
+  if(given && given.conversations) landed(null, given.conversations);
+  else fapi('getFamilyConversations', {}, landed);
 }
 
 // ── [1.398] — a conversation is already there when it is opened ──────────
@@ -3882,7 +3936,7 @@ function _klMarkThreadRead(teacherId){
   fapi('markConversationRead', {conversationType:'family_teacher', familyId:FAMILY_ID, teacherId:teacherId}, function(){});
 }
 
-function toggleHomeThread(teacherId, teacherName){
+function toggleHomeThread(teacherId, teacherName, given){   // given: [1.1245], the conversation itself, already here
   // [1.361] — same rule as the staff portals: a file picked in one
   // conversation must not travel into another.
   _klAttClear();
@@ -3914,8 +3968,7 @@ function toggleHomeThread(teacherId, teacherName){
   // a long page, so opening it has to move the page too — otherwise a family
   // clicks a contact and nothing appears to happen (1.40).
   _shouldScrollToThread=true;
-  render();
-  fapi('getConversation', {conversationType:'family_teacher', familyId:FAMILY_ID, teacherId:teacherId}, function(e,r){
+  var landed=function(e,r){
     if(!HOME_EXPANDED||HOME_EXPANDED.teacherId!==teacherId) return;
     HOME_EXPANDED.loading=false;
     // ── [1.505] — and `refreshing`, which nothing ever cleared ────────────
@@ -3940,7 +3993,10 @@ function toggleHomeThread(teacherId, teacherName){
     HOME_EXPANDED.lastSentAt=_maxSentAt(HOME_EXPANDED.messages);
     _shouldScrollMsgList=true; render();
     _klMarkThreadRead(teacherId);   // [1.263] — after the thread is drawn, never before
-  });
+  };
+  if(given && given.ok){ landed(null, given); return; }   // [1.1245]
+  render();
+  fapi('getConversation', {conversationType:'family_teacher', familyId:FAMILY_ID, teacherId:teacherId}, landed);
 }
 
 // Manual "Refresh" — same fetch as opening the thread, without the polling
@@ -4277,6 +4333,11 @@ function sendHomeMessage(){
   _klSendGo(t, pending, {conversationType:'family_teacher', familyId:FAMILY_ID, teacherId:t.teacherId, messageText:text, studentId:_stuId, senderParentSlot:MY_PARENT_SLOT, attachmentIds:_att});
 }
 
+// [1.1246] — Delete Draft comes and goes with the draft, as it is typed.
+function _klDraftBtn(){
+  var b=document.getElementById('kl-draft-x'), t=HOME_EXPANDED;
+  if(b && t) b.style.display=(String(t.draft||'').trim() || KL_ATT_PENDING.length) ? '' : 'none';
+}
 // ── [1.444] — cancelling a message a parent has started ──────────────────
 function askCancelHomeDraft(){
   var t=HOME_EXPANDED; if(!t) return;
@@ -4463,9 +4524,23 @@ function klAttachUpload(file){
   if(!file.size){ _klAttRefuse(file,KL_ATT_EMPTY); return; }   // [1.1184] on its row, as above
   var rec={tempId:'k'+Date.now()+Math.random(), fileName:file.name, mimeType:file.type,
            sizeBytes:file.size, uploading:true, attachmentId:''};
-  KL_ATT_PENDING.push(rec); KL_ATT_BUSY++; render();
+  KL_ATT_PENDING.push(rec); _klAttUp(rec, file);
+}
+// [1.1246] — one try at sending a file up. One that did not get there keeps its row, with Try Again on it: the whole file had to
+// be removed and chosen again. The file itself is held here for that, never on the record.
+var _klAttFiles={};   // tempId -> the chosen file, until it is up or taken off
+function klAttachAgain(tempId){
+  var rec=KL_ATT_PENDING.filter(function(x){ return x.tempId===tempId; })[0], file=_klAttFiles[tempId];
+  if(!rec || !rec.failed || !file) return;
+  rec.failed=false; rec.again=false; rec.error=''; rec.uploading=true;
+  _klAttSaidClear(); _klAttUp(rec, file);
+}
+// [1.1184] — "Message send failed ... remove file" goes with the file it was about.
+function _klAttSaidClear(){ if(!_klAttAnyFailed() && ACT['send'] && ACT['send'].text===KL_STATE_COPY.sendBlocked) delete ACT['send']; }
+function _klAttUp(rec, file){
+  _klAttFiles[rec.tempId]=file; KL_ATT_BUSY++; render();
   var reader=new FileReader(), turn=_klTurn;
-  reader.onerror=function(){ if(turn===_klTurn) _klAttFail(rec,'That file could not be read.'); };
+  reader.onerror=function(){ if(turn===_klTurn) _klAttFail(rec,'That file could not be read.',true); };
   reader.onload=function(){
     if(turn!==_klTurn) return;   // [1.1243] — its family has left: it does not go up as the next one's
     var b64=String(reader.result||'');
@@ -4473,7 +4548,9 @@ function klAttachUpload(file){
     fapi('uploadAttachment', {fileName:file.name, mimeType:file.type, dataBase64:b64,
          conversationType:'family_teacher', familyId:FAMILY_ID,
          teacherId:HOME_EXPANDED?HOME_EXPANDED.teacherId:''}, function(e,r){
-      if(e||!r||!r.ok||!r.attachment){ _klAttFail(rec,(r&&r.error)||'That file could not be attached.'); return; }
+      // Try Again on anything but a file the studio does not take: that answer is the same every time.
+      if(e||!r||!r.ok||!r.attachment){ _klAttFail(rec, (r&&r.error)||'That file could not be attached.', !(r&&r.refused)); return; }
+      delete _klAttFiles[rec.tempId];
       rec.uploading=false;
       rec.attachmentId=r.attachment.attachmentId;
       rec.fileName=r.attachment.fileName;   // the server cleans the name; show what it stored
@@ -4492,11 +4569,13 @@ function klAttachUpload(file){
 // all three are the point: there is something to remove; a sender with several
 // files can see WHICH one failed; and Try again has a target. A file that
 // removes itself is the same silent state this whole group exists to remove.
-function _klAttFail(rec, msg){
+function _klAttFail(rec, msg, again){
   rec.uploading=false;
   rec.failed=true;
+  rec.again=!!again;   // [1.1246]
   rec.error=msg||KL_STATE_COPY.attachFailed;
-  KL_ATT_BUSY--; showMsg(msg,'e'); render();
+  // [1.1246] — on the file's own row alone. It was said at the top of the page too, which on a phone is out of sight.
+  KL_ATT_BUSY--; render();
 }
 // [1.402]'s held press was REMOVED on 8 September 2026 — see [1.428]. AC used
 // it and preferred the button plainly unavailable with a reason on screen.
@@ -4506,8 +4585,8 @@ function klAttachRemove(tempId){
   // message, and the server's sweep clears it a day later.
   KL_ATT_PENDING=KL_ATT_PENDING.filter(function(x){ return x.tempId!==tempId; });
   KL_ATT_BUSY=KL_ATT_PENDING.filter(function(x){ return x.uploading; }).length;
-  // [1.1184] — "Message send failed ... remove file" goes with the file it was about.
-  if(!_klAttAnyFailed() && ACT['send'] && ACT['send'].text===KL_STATE_COPY.sendBlocked) delete ACT['send'];
+  delete _klAttFiles[tempId];
+  _klAttSaidClear();
   render();
 }
 function _klAttTakeIds(){
@@ -4523,7 +4602,7 @@ function _klAttAnyUploading(){
 function _klAttAnyFailed(){
   return KL_ATT_PENDING.some(function(x){ return x.failed; });
 }
-function _klAttClear(){ KL_ATT_PENDING=[]; KL_ATT_BUSY=0; }
+function _klAttClear(){ KL_ATT_PENDING=[]; KL_ATT_BUSY=0; _klAttFiles={}; }
 // The picker, its rules and the chips. The rules are ON SCREEN rather than in
 // a tooltip — AC's ruling for the staff side on 6 September, and a parent has
 // less reason than a teacher to go looking for them.
@@ -4566,7 +4645,8 @@ function rKlAttachRow(){
            '<span class="att-tick">'+(a.failed?'&#33;':'&#10003;')+'</span>'+
            '<span class="att-chip-name'+(a.failed?'':_fk(a.fileName))+'">'+esc(a.fileName)+'</span>'+
            '<span class="att-size">'+esc(_klAttSize(a.sizeBytes))+'</span>'+
-           (a.failed?'<span class="att-err">'+esc(a.error||KL_STATE_COPY.attachFailed)+'</span>':'')+
+           (a.failed?'<span class="att-err">'+esc(a.error||KL_STATE_COPY.attachFailed)+
+             (a.again?' <button type="button" class="lnk-btn" onclick="klAttachAgain('+jsq(a.tempId)+')">'+esc(KL_STATE_COPY.tryAgain)+'</button>':'')+'</span>':'')+
            '<button type="button" class="att-x" aria-label="'+esc(KL_ATT_REMOVE)+'"'+
              ' onclick="klAttachRemove('+jsq(a.tempId)+')">&#215;</button></div>';
        }).join('')+'</div>';
@@ -6262,6 +6342,8 @@ var KL_DATES_HIDE='Hide Dates';
 function toggleAllDates(){ _klAllDatesOpen=!_klAllDatesOpen; render(); }
 var _klAllDatesOpen=false;
 
+// AC, 27 December 2026 ([1.1246]): said beside each Cancel a Lesson button, which opened a sign-in page that is not this one.
+var KL_OPUS_NOTE='Opens Opus, which has its own sign-in.';
 function rHomeSchedule(){
   // [1.756] — AC, 4 October 2026: a red "Cancel a lesson" button on the
   // Schedule header. The address is Settings' Scheduling & Billing one, the
@@ -6269,7 +6351,8 @@ function rHomeSchedule(){
   // point at different places; keylab.opus1.io/login if Settings has none.
   var _cxl=_klBillingUrl();
   var h='<div class="card"><h2 style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">Schedule'+
-    '<a class="btn btn-d btn-sm" href="'+esc(_cxl)+'" target="_blank" rel="noopener" style="text-transform:none;letter-spacing:normal">Cancel a Lesson</a></h2>';
+    '<a class="btn btn-d btn-sm" href="'+esc(_cxl)+'" target="_blank" rel="noopener" style="text-transform:none;letter-spacing:normal">Cancel a Lesson</a></h2>'+
+    '<div class="kl-opus-note">'+esc(KL_OPUS_NOTE)+'</div>';
   var sb=esc(_klBillingUrl());
 
   // ── Next lesson, soonest first — the child who has one tomorrow belongs
@@ -7082,7 +7165,7 @@ function rHomeOnePage(){
   // Schedule" has no sentence by his choice ("no explanation text").
   h+='<div class="card" id="kl-support"><h2>Keylab Support</h2>'+
     _supRow('Cancel A Lesson',
-      'You must cancel lessons directly here so that your teacher is notified.',
+      'You must cancel lessons directly here so that your teacher is notified. '+esc(KL_OPUS_NOTE),
       '<a class="btn btn-d btn-sm" href="'+sb+'" target="_blank" rel="noopener">Cancel a Lesson</a>')+
     _klEnrolled().map(function(st){
       var f=String(st.studentName||'').trim().split(/\s+/)[0]||'your child';
@@ -9567,8 +9650,9 @@ function boot(){
     } else {
       _magicSettled=true;
       api({action:'claimMagicLink', data:{kind:'family', token:loginTokenFromUrl,
-                                          deviceId:_klDeviceId()}}, function(ce,cr){
+                                          deviceId:_klDeviceId(), openTeacherId:_pendingOpenTeacherId}}, function(ce,cr){
         if(cr&&cr.ok&&cr.parentSlot) _magicSlot=cr.parentSlot;   // [1.753]
+        _klGiven=(cr&&cr.ok&&cr.opening)||null;   // [1.1245]
         if(ce||!cr||!cr.ok){
           _magicRefused=true;
           // [1.948] — no answer says so; the link stays in the address bar, so a reload asks again.
@@ -9639,18 +9723,7 @@ function boot(){
     // clearly right away instead of after the family fills out the form.
     RESET_TOKEN = resetTokenFromUrl;
     PAGE = 'setpw';
-    SPW.checking = true;
-    render();
-    api({action:'familyValidateResetToken', data:{resetToken:resetTokenFromUrl}}, function(e2,r2){
-      SPW.checking = false;
-      if(e2||!r2||!r2.ok){
-        SPW.invalid = true;
-        SPW.email = (r2&&r2.email)||'';
-      } else {
-        SPW.email = r2.email||'';
-      }
-      render();
-    });
+    _spwCheck();   // [1.1244]
     return;
   }
 
@@ -9684,6 +9757,17 @@ function boot(){
       PAGE='home'; TAB='home'; _familyLoading=false;
       render();
     }
+    // [1.1245] — a link that names a conversation, opened where this family is already signed in. With home drawn from the saved
+    // copy, the conversation opens now and is asked for beside everything else (it waited for the list, which waited for the
+    // family). With no saved copy, the sign-in check brings all of it in one answer.
+    var _linkTo = /~p$/.test(_pendingOpenTeacherId) ? '' : _pendingOpenTeacherId;
+    var _early = !!(_linkTo && _snap && _familyHasMessaging());
+    if(_early){
+      _pendingOpenTeacherId='';
+      toggleHomeThread(_linkTo, _linkTo==='admin' ? 'Admin' : '');   // who it is with comes with the list, a moment later
+    }
+    // The sign-in turned out to have ended, or the server could not be reached: the link still opens its conversation after.
+    var _linkBack = function(){ if(_early){ _early=false; HOME_EXPANDED=null; _pendingOpenTeacherId=_linkTo; } };
 
     var _bootSettle = function(){
       // [1.1240] — this runs again when the second of the two answers. A parent sent to the sign-in page by the first, who had
@@ -9692,7 +9776,7 @@ function boot(){
       if(_sessionOk === false){
         // Saved login isn't valid — discard whatever the data fetch
         // returned (even if it already arrived) and show the login screen.
-        _klClearSession(); _klOut();   // [1.1243]
+        _linkBack(); _klClearSession(); _klOut();   // [1.1243]
         render();
         return;
       }
@@ -9705,11 +9789,13 @@ function boot(){
       }
       if(_sessionOk === true && _propArrived){
         if(!_propErr && _propResp && _propResp.ok){
+          var _whole=!!(_klGiven && _klGiven.conversations);   // [1.1245] — drawn from here on, by _applyProposalResp
+          PAGE='home'; TAB='home'; _familyLoading=false;
           _applyProposalResp(_propResp);
           _prefetchSchedulingData();
-          PAGE='home'; TAB='home'; _familyLoading=false;
           render();
-          loadHomeConversations();
+          if(!_whole) loadHomeConversations();
+          _klGiven=null;
           _startMessagePolling();
         } else {
           // Login's confirmed valid but this particular fetch hit a
@@ -9719,24 +9805,41 @@ function boot(){
       }
     };
 
-    api({action:'familyCheckSession', data:{familyToken:saved.token}}, function(e3,r3){
+    var _checked = function(e3,r3){
       if(TOKEN!==saved.token) return;   // [1.1240]
       // [1.181] — a failed REQUEST is not an invalid LOGIN. Treating them the
       // same deleted the saved session, so one dropped connection signed a
       // family out for good; during the 1 Sept outage it did that to everyone
       // who opened the portal. Unreachable means unknown, and unknown waits.
-      if(e3||!r3){ _klBootRetry(saved); return; }
+      if(e3||!r3){ _linkBack(); _klBootRetry(saved); return; }
+      if(r3.opening) _klGiven = r3.opening;   // [1.1245]
       _sessionOk = r3.ok ? true : false;
       if(_sessionOk) FAMILY_ID = r3.familyId;
       _privOk = !!(r3.ok && r3.proven && r3.parentSlot === _klPrivFor);   // [1.1138]
       if(r3.ok && r3.parentSlot) MY_PARENT_SLOT = r3.parentSlot;   // [1.1138] — the server knows which parent
+      // [1.1245] — a device signed in by an emailed link kept its sign-in without the family's id, so its home screen was never
+      // kept ([1.743]) and every visit waited for the server. The check says whose it is.
+      if(r3.ok && r3.familyId && saved.familyId !== r3.familyId){ saved.familyId = r3.familyId; _klSaveSession(saved.token, r3.familyId, MY_PARENT_SLOT); }
       _bootSettle();
-    });
-
-    fapi('getProposal', {}, function(e4,r4){
+    };
+    var _proposed = function(e4,r4){
       _propArrived = true; _propErr = e4; _propResp = r4;
       _bootSettle();
-    });
+    };
+    var _askFamily = function(){
+      if(_klGiven && _klGiven.proposal) _proposed(null, _klGiven.proposal);
+      else fapi('getProposal', {}, _proposed);
+    };
+    if(_klGiven && _klGiven.session){ _checked(null, _klGiven.session); _askFamily(); }   // [1.1245] — all of it came with the link
+    else if(_linkTo && !_snap && !loginTokenFromUrl){
+      api({action:'familyCheckSession', data:{familyToken:saved.token, openTeacherId:_linkTo}}, function(e3,r3){
+        _checked(e3,r3);
+        if(r3 && r3.ok && TOKEN===saved.token) _askFamily();
+      });
+    } else {
+      api({action:'familyCheckSession', data:{familyToken:saved.token}}, _checked);
+      _askFamily();
+    }
     return;
   }
 

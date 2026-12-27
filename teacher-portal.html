@@ -100,6 +100,7 @@ button:active:not(:disabled),
 .spin{display:inline-block;animation:spin .9s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .remember-row{display:flex;align-items:center;gap:7px;font-size:13px;cursor:pointer;margin-bottom:.8rem}
+.pw-opts{display:flex;flex-wrap:wrap;gap:0 18px}
 .remember-row input{width:14px;height:14px;-webkit-appearance:checkbox;appearance:auto;margin:0;flex:0 0 auto}
 .linkline{font-size:13px;color:var(--text3);text-align:center;margin-top:.5rem}
 .tabbar{display:flex;gap:6px;margin-bottom:1rem;padding:5px;background:rgba(255,255,255,.35);border:1px solid var(--border);border-radius:10px}
@@ -704,7 +705,8 @@ button:active:not(:disabled),
 /* The searchable dropdown. */
 .msg-search{position:relative;margin-bottom:.75rem}
 .msg-search input{width:100%;font-size:13px}
-.msg-search-x{position:absolute;right:8px;top:7px;font-size:12px}
+.msg-search .msg-search-x{position:absolute;right:3px;top:6px;bottom:2px;min-height:0;padding-top:0;padding-bottom:0;font-size:12px}   /* [1.1247] — inside its box, whose own margin is the 4px above it */
+.msg-search.has-x input{padding-right:54px}   /* [1.1247] — the words stop short of the ✕ */
 .msg-search-menu{position:absolute;left:0;right:0;top:100%;z-index:20;background:var(--bg5);
   border:1px solid var(--border2);border-radius:var(--r);box-shadow:0 6px 18px rgba(0,0,0,.18);
   max-height:260px;overflow-y:auto}
@@ -2972,13 +2974,15 @@ function _apiRetryOnce(payload, cb){
 // Sent once at sign-in, beside the roster. What it brings is held for the
 // clicks above; the trial lessons go straight onto their tab.
 var _ktBootDay='';   // [1.954] — New York's day the bundle was last asked for
+var _ktBootOn=false;   // [1.1247] — it is on its way
 function _bootTeacher(failed){
   var tok=TOKEN, sent=Date.now(), gen=Object.assign({},API_KEEP_GEN);
-  _ktBootDay=_nyYmdOf();
+  _ktBootDay=_nyYmdOf(); _ktBootOn=true;
   TT.asked=true;   // the trials come in this call; rHome need not ask separately
   _apiFetch({action:'teacherBootstrap',data:{teacherToken:TOKEN}},function(e,r){
     if(tok!==TOKEN) return;
-    if(e||!r||!r.ok){ if(!TT.data) loadTrials(true); if(failed) failed(); return; }   // the old per-click loads still work
+    _ktBootOn=false;
+    if(e||!r||!r.ok){ if(!TT.data) loadTrials(true); if(failed) failed(); render(); return; }   // the old per-click loads still work
     var now=Date.now();
     // [1.954] — never over a week or a page asked for, or saved to, after this was: it is newer than what this read.
     // Asked again after midnight while the teacher works, the bundle would otherwise put back the words before a save.
@@ -3033,7 +3037,7 @@ function _ktToSignIn(){
   // asked for and unanswered: the next sign-in asks again.
   LIB_MINE=[]; LIB_SHELF_STUDIO=[]; LIB_MY_LINKS=[]; LIB_STUDIO_LINKS=[]; LIB_TAGS=[]; LIB_PICKS={}; _libLoaded=false; _libInFlight=false; _libHad=false;
   SAVED_LINKS=[]; _savedLinksLoaded=false; _savedLinksInFlight=false; THREADS._inFlight=false;
-  _mstDayWarmed=''; _ktBootDay=''; _savedTplsHad=false;
+  _mstDayWarmed=''; _ktBootDay=''; _ktBootOn=false; _savedTplsHad=false;
   PAGE='login'; render();
 }
 function _apiFetch(payload, cb){
@@ -4039,6 +4043,7 @@ function _renderBody(){
   // both went back to their top on every press — a ticked file, a poll — taking the composer out of sight.
   var _prevPaneTops=[];
   Array.prototype.forEach.call(el.querySelectorAll('.pane'), function(p){ _prevPaneTops.push(p.scrollTop); });
+  var _prevMenuTop=(function(){ var p=el.querySelector('.msg-search-menu'); return p?p.scrollTop:0; })();   // [1.1247]
   var _prevPickTop=(function(){ var p=el.querySelector('.pick-in-thread'); return p?p.scrollTop:0; })();
   var _prevLibTops=[];
   Array.prototype.forEach.call(el.querySelectorAll('.lib-list'), function(l){
@@ -4185,6 +4190,7 @@ function _renderBody(){
   // when it is still the same conversation, so another one opens at its own top rather than at this one's place.
   var _paneKey=_klPaneKey(), _samePane=(_paneKey===_lastPaneKey);
   Array.prototype.forEach.call(el.querySelectorAll('.pane'), function(p, i){ if(_prevPaneTops[i] && (i===0 || _samePane)) p.scrollTop=_prevPaneTops[i]; });
+  if(_prevMenuTop && MSG_SEARCH.pick && !MSG_SEARCH.query){ var _sm=el.querySelector('.msg-search-menu'); if(_sm) _sm.scrollTop=_prevMenuTop; }
   if(_prevPickTop && _samePane){ var _pp=el.querySelector('.pick-in-thread'); if(_pp) _pp.scrollTop=_prevPickTop; }
   _lastPaneKey=_paneKey;
   // [1.221] — and the page itself, last, after every other restore above has
@@ -4313,6 +4319,23 @@ function rBoot(){
 // LOGIN — single screen, email + password + Remember me together
 // (not the family portal's two-step email-then-password flow)
 // ============================================================
+// [1.1244] — AC, 27 December 2026: a sign-in that got no answer says so. It said "Login failed", as for a wrong password.
+// What a sign-in button came back with, said under that button until it is pressed again or the screen changes.
+function _ktSignSay(text){ ACT.signin={state:'failed', text:text, at:PAGE}; render(); }
+function rSignSaid(){
+  if(ACT.signin && ACT.signin.at!==PAGE) delete ACT.signin;
+  return rAct('signin');
+}
+// [1.1244] — Show password: every password box on the screen, changed in place, so what was typed and the caret stay.
+var PW_SHOW=false;
+function _ktPwAttrs(){ return ' data-pw="1" type="'+(PW_SHOW?'text':'password')+'" autocapitalize="off" autocorrect="off" spellcheck="false"'; }
+function _ktPwShow(on){
+  PW_SHOW=!!on;
+  [].slice.call(document.querySelectorAll('[data-pw]')).forEach(function(el){ el.type=PW_SHOW?'text':'password'; });
+}
+function rPwShow(){
+  return '<label class="remember-row"><input type="checkbox" '+(PW_SHOW?'checked':'')+' onchange="_ktPwShow(this.checked)"> '+esc(TCH_COPY.showPassword)+'</label>';
+}
 function rLogin(){
   var btn=busy
     ?'<button class="btn btn-p" disabled><span class="spin">↻</span> Signing in...</button>'
@@ -4321,9 +4344,10 @@ function rLogin(){
     '<div class="field"><label>Email<span class="req">*</span></label>'+
     '<input id="te" type="email" autocomplete="username" inputmode="email" value="'+esc(LF.email)+'" oninput="LF.email=this.value" onkeydown="if(event.keyCode===13)doLogin()"></div>'+
     '<div class="field"><label>Password<span class="req">*</span></label>'+
-    '<input id="tp" type="password" autocomplete="current-password" value="'+esc(LF.password)+'" oninput="LF.password=this.value" onkeydown="if(event.keyCode===13)doLogin()"></div>'+
-    '<label class="remember-row"><input type="checkbox" id="tf-remember" '+(LF.remember?'checked':'')+' onchange="LF.remember=this.checked"> Remember me</label>'+
-    btn+
+    '<input id="tp"'+_ktPwAttrs()+' autocomplete="current-password" value="'+esc(LF.password)+'" oninput="LF.password=this.value" onkeydown="if(event.keyCode===13)doLogin()"></div>'+
+    '<div class="pw-opts">'+rPwShow()+
+    '<label class="remember-row"><input type="checkbox" id="tf-remember" '+(LF.remember?'checked':'')+' onchange="LF.remember=this.checked"> Remember me</label></div>'+
+    btn+rSignSaid()+
     '<p class="linkline"><button type="button" class="lnk-btn" onclick="PAGE=&apos;forgotpw&apos;;FP={email:LF.email,done:false,success:false,error:&apos;&apos;,busy:false};render()">Forgot your password?</button></p>'+
     '</div>';
 }
@@ -4333,9 +4357,9 @@ function doLogin(){
   var password=(document.getElementById('tp')||{}).value||LF.password;
   LF.email=(email||'').trim().toLowerCase();
   LF.password=password||'';
-  if(!LF.email||LF.email.indexOf('@')===-1){ showMsg('Please enter a valid email address.','e'); return; }
-  if(!LF.password){ showMsg('Please enter your password.','e'); return; }
-  busy=true; render();
+  if(!LF.email||LF.email.indexOf('@')===-1){ _ktSignSay('Please enter a valid email address.'); return; }
+  if(!LF.password){ _ktSignSay('Please enter your password.'); return; }
+  delete ACT.signin; busy=true; render();
   api({action:'teacherLogin', data:{teacherEmail:LF.email, teacherPassword:LF.password}}, function(e,r){
     busy=false;
     if(e||!r||!r.ok){
@@ -4347,9 +4371,9 @@ function doLogin(){
         doBeginResetFromLogin();
         return;
       }
-      showMsg((r&&r.error)||'Login failed','e');
-      render(); return;
+      _ktSignSay((r&&r.error)||TCH_COPY.noAnswer); return;   // [1.1244]
     }
+    PW_SHOW=false;
     _ktAnother(r.teacherId);   // [1.1241]
     TOKEN=r.token; TEACHER_ID=r.teacherId; TEACHER_NAME=r.teacherName||'';
     var _back=_openThreadObj(); if(_back) _attForThread(_attKeyOf(_back), false);   // [1.1242] — back in the conversation they were in, with its files as well as its words
@@ -4363,8 +4387,9 @@ function doBeginResetFromLogin(){
   busy=true; render();
   api({action:'teacherBeginReset', data:{email:LF.email}}, function(e,r){
     busy=false;
+    if(e||!r){ _ktSignSay(TCH_COPY.noAnswer); return; }   // [1.1244]
     PAGE='forgotpw';
-    FP={email:LF.email, done:true, success:!!(r&&r.ok), error:(r&&r.error)||'', busy:false};
+    FP={email:LF.email, done:true, success:!!r.ok, error:r.error||'', busy:false, first:true};
     render();
   });
 }
@@ -4377,7 +4402,7 @@ function rForgotPassword(){
     if(FP.success){
       return '<div class="login-w">'+loginHeader()+
         '<h1>Check your email</h1>'+
-        '<p>If that email is on file, we’ve sent a link to set your password.</p>'+
+        '<p>'+(FP.first ? 'We sent a link to <strong>'+esc(FP.email)+'</strong> to create your password.' : 'If that email is on file, we’ve sent a link to set your password.')+'</p>'+   // [1.1244]
         '<button class="btn btn-p" onclick="PAGE=&apos;login&apos;;render()">Back to Sign In</button></div>';
     }
     return '<div class="login-w">'+loginHeader()+
@@ -4393,20 +4418,21 @@ function rForgotPassword(){
     '<h1>Reset your password</h1>'+
     '<div class="field"><label>Email<span class="req">*</span></label>'+
     '<input id="fpe" type="email" autocomplete="username" inputmode="email" value="'+esc(FP.email)+'" oninput="FP.email=this.value" onkeydown="if(event.keyCode===13)doBeginReset()"></div>'+
-    btn+
+    btn+rSignSaid()+
     '<p class="linkline">'+rBackBtn('Back to Sign In','PAGE=&apos;login&apos;;render()')+'</p></div>';
 }
 
 function doBeginReset(){
   var email=(document.getElementById('fpe')||{}).value||FP.email;
   FP.email=(email||'').trim().toLowerCase();
-  if(!FP.email||FP.email.indexOf('@')===-1){ showMsg('Please enter a valid email address.','e'); return; }
-  FP.busy=true; render();
+  if(!FP.email||FP.email.indexOf('@')===-1){ _ktSignSay('Please enter a valid email address.'); return; }
+  delete ACT.signin; FP.busy=true; render();
   api({action:'teacherBeginReset', data:{email:FP.email}}, function(e,r){
     FP.busy=false;
+    if(e||!r){ _ktSignSay(TCH_COPY.noAnswer); return; }   // [1.1244]
     FP.done=true;
-    FP.success=!!(r&&r.ok);
-    FP.error=(r&&r.error)||'';
+    FP.success=!!r.ok;
+    FP.error=r.error||'';
     render();
   });
 }
@@ -4437,7 +4463,7 @@ function rSetPassword(){
   // [1.947] — the check got no answer: say so, and Try again asks once more.
   if(SPW.unreached){
     return '<div class="login-w">'+loginHeader()+
-      '<p style="color:var(--rt)">'+esc(TCH_COPY.linkUnchecked)+'</p>'+
+      '<p style="color:var(--rt)">'+esc(TCH_COPY.noAnswer)+'</p>'+
       '<button class="btn btn-p" onclick="_spwCheck()">Try again</button>'+
       '<button class="btn btn-s" style="margin-top:.5rem" onclick="PAGE=&apos;login&apos;;render()">Back to Sign In</button></div>';
   }
@@ -4451,7 +4477,7 @@ function rSetPassword(){
   var resendBtn=SPW.email
     ?(SPW.resending
       ?'<button class="btn btn-p" disabled><span class="spin">↻</span> Sending...</button>'
-      :'<button class="btn btn-p" onclick="doResendResetLink()">Send me a new link</button>')
+      :'<button class="btn btn-p" onclick="doResendResetLink()">Send me a new link</button>')+rSignSaid()
     :'';
   if(SPW.invalid){
     return '<div class="login-w">'+loginHeader()+
@@ -4473,9 +4499,10 @@ function rSetPassword(){
     (SPW.dead?'<div style="margin-bottom:1rem">'+resendBtn+'<button class="btn btn-s" style="margin-top:.5rem" onclick="PAGE=&apos;login&apos;;render()">Back to Sign In</button></div>':'')+
     (SPW.email?'<p style="font-size:13px;color:var(--text3)">Setting a password for <strong>'+esc(SPW.email)+'</strong></p>':'')+
     '<div class="field"><label>New password<span class="req">*</span></label>'+
-    '<input id="spw1" type="password" autocomplete="new-password" value="'+esc(SPW.pw1)+'" oninput="SPW.pw1=this.value"></div>'+
+    '<input id="spw1"'+_ktPwAttrs()+' autocomplete="new-password" value="'+esc(SPW.pw1)+'" oninput="SPW.pw1=this.value"></div>'+
     '<div class="field"><label>Confirm password<span class="req">*</span></label>'+
-    '<input id="spw2" type="password" autocomplete="new-password" value="'+esc(SPW.pw2)+'" oninput="SPW.pw2=this.value" onkeydown="if(event.keyCode===13)doCompleteReset()"></div>'+
+    '<input id="spw2"'+_ktPwAttrs()+' autocomplete="new-password" value="'+esc(SPW.pw2)+'" oninput="SPW.pw2=this.value" onkeydown="if(event.keyCode===13)doCompleteReset()"></div>'+
+    '<div class="pw-opts">'+rPwShow()+'</div>'+
     btn+'</div>';
 }
 
@@ -4489,12 +4516,13 @@ function doCompleteReset(){
   api({action:'teacherCompleteReset', data:{resetToken:RESET_TOKEN, newPassword:pw1}}, function(e,r){
     SPW.busy=false;
     if(e||!r||!r.ok){
-      SPW.error=(r&&r.error)||'Something went wrong. Please try again.';
+      SPW.error=(r&&r.error)||TCH_COPY.noAnswer;   // [1.1244]
       SPW.dead=!e&&!!r&&(!!r.expired||/\binvalid\b/i.test(String(r.error||'')));   // [1.947] — the server says the link itself is expired or used
       render(); return;
     }
     SPW.success=true;
     render();
+    PW_SHOW=false;
     if(r.token&&r.teacherId){
       TOKEN=r.token; TEACHER_ID=r.teacherId; TEACHER_NAME=r.teacherName||'';
       _ktSaveSession(r.token, r.teacherId, r.teacherName);
@@ -4508,13 +4536,10 @@ function doCompleteReset(){
 
 function doResendResetLink(){
   if(!SPW.email) return;
-  SPW.resending=true; render();
+  delete ACT.signin; SPW.resending=true; render();
   api({action:'teacherBeginReset', data:{email:SPW.email}}, function(e,r){
     SPW.resending=false;
-    if(e||!r||!r.ok){
-      showMsg((r&&r.error)||'Something went wrong. Please try again.','e');
-      render(); return;
-    }
+    if(e||!r||!r.ok){ _ktSignSay((r&&r.error)||TCH_COPY.noAnswer); return; }   // [1.1244]
     SPW.resent=true; render();
   });
 }
@@ -4530,6 +4555,12 @@ function doResendResetLink(){
 // [1.176], AC: the Message Response Timer Key showed for admin and not for
 // teachers, "who are the people the colours are aimed at". Same wording and
 // same order as admin's, so the two screens cannot explain it differently.
+// [1.1247] — the key explains the colors on the list. On a phone the list is not on screen while a conversation is open, and the
+// key, several lines tall there, pushed the newest message down to the bottom of it.
+function rMsgKey(){
+  var open=(FAMILY_VIEW==='thread'&&!MSG_LOCK.locked)||STAFF_VIEW==='thread'||DAY_VIEW==='panel'||!!(_pendingOpenFamilyId||_pendingOpenStaff);
+  return open ? '<div class="only-lg">'+rTimerKey()+'</div>' : rTimerKey();
+}
 function rTimerKey(){
   return '<div class="mp-key">'+
     '<span style="font-weight:700;color:var(--text3)">'+esc(CMP_COPY.keyLead)+'</span>'+
@@ -4685,7 +4716,7 @@ var GUIDE_COPY={
       // [1.848] — the menu is "Select Day View" (AC, 8 October); "All days" is its first choice.
       // [1.886] [1.892] — the day's materials and last week's lesson summaries. PLACEHOLDER sentences for AC to read.
       {n:'Select Day View', k:'student list day week schedule find today lesson students all days last week latest summaries prepare materials books sheets',
-       q:'Your students are listed by the day of their lesson. Choose a day from {{Select Day View}} to see that day\u2019s materials and each student\u2019s latest lesson summary, in the order of the day\u2019s schedule. Choose {{All days}} to see everyone. Click a student in the list to open their page.', m:[
+       q:'Students opens on today\u2019s lessons, or on all your students when you have none today. Choose a day from {{Select Day View}} to see that day\u2019s materials and each student\u2019s latest lesson summary, in the order of the day\u2019s schedule. Choose {{All days}} to see everyone. Click a student in the list to open their page.', m:[
         // [1.894] — the latest lesson with notes or an assignment, not strictly last week's. PLACEHOLDER sentences for AC to read.
         'Under the materials, each student shows the date of their most recent lesson with notes or an assignment, and the first line of its notes. If that lesson was more than a week before their last lesson day, it also says how long ago. Click the student to read the notes, materials and assignment, and click {{Close}} to fold them. Click {{Go to}} the student to open their page.',
         // [1.896] — read from the notes and assignments, each thing once. PLACEHOLDER sentence for AC to read.
@@ -4776,7 +4807,7 @@ var GUIDE_COPY={
     ]},
     {id:'messages', h:'Messages', topics:[
       {n:'New Message', k:'new compose write start contact find family search parent student',
-       q:'Click {{New Message}} and type a student\u2019s or parent\u2019s name, then click the result.', m:[
+       q:'Click {{New Message}} and choose a student from the list, or type a student\u2019s or parent\u2019s name, then click the result.', m:[
         'The search box above your conversations also finds words in past messages, including in {{Archived Conversations}}.',
         'On the {{Students}} tab, click {{Message Family}} on a student\u2019s page to open the same conversation.'
       ]},
@@ -5231,7 +5262,7 @@ function rHome(){
            : HOME_TAB==='students' ? rMyStudents()
            : HOME_TAB==='library' ? mstLibraryPage()   // [1.794]
            : HOME_TAB==='photos' ? rSocialPhotos()   // [1.1013]
-           : rTimerKey()+rMessagesPage();
+           : rMsgKey()+rMessagesPage();
   return '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem">'+
     '<div class="login-brand" style="margin:0">KEYLAB</div>'+
     '<span class="mst-hdr-r">'+mstStatusBtn()+'<button type="button" class="lnk-btn"  onclick="doSignOut()">Sign Out</button></span></div>'+
@@ -7700,7 +7731,7 @@ var MST_SENT_NOW_MS=20000;   // [1.888] — how long a just-sent assignment says
 // [1.888] — messageId -> when THIS page heard it was sent, by this device's clock: a card fetched again from the server
 // keeps its green line, and a device whose clock differs from the server's still shows it for the twenty seconds.
 var _mstJustSent={};
-var MST={view:'',day:'',open:'',arch:false,archShow:'all',archQ:'',archDate:'',dayOpen:{},matsShut:false,tick:{},bulk:false,bulkAt:'',sched:false,schedAt:'',preview:false,previewHtml:'',
+var MST={view:'',day:'',dayPicked:false,open:'',arch:false,archShow:'all',archQ:'',archDate:'',dayOpen:{},matsShut:false,tick:{},bulk:false,bulkAt:'',sched:false,schedAt:'',preview:false,previewHtml:'',
   flash:'',top:false,busy:'',err:'',errFor:'',bulkErr:'',bulkBusy:false,listErr:'',
   lwMore:{},rem:null,mv:null};   // [1.1056] [1.1057] [1.1058]
 var MST_DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
@@ -7872,6 +7903,7 @@ function mstLibraryPage(){LIB_STANDALONE=true;var p=rLibraryPanel('');LIB_STANDA
 // ── My Students: the list, and what is open beside it ────────────────────
 function rMyStudents(){
   if(!MS.roster)return '<div class="empty-state">'+(MS.rosterLoading?'<span class="spin">↻</span>':esc(MST.listErr||''))+'</div>';
+  _mstDayStart();   // [1.1247]
   var v=MST.view;
   return '<div class="mst-panes">'+
     '<div class="mst-pane mst-left'+(v?' mst-lg':'')+'" id="mst-left">'+mstListPane()+'</div>'+
@@ -7887,8 +7919,16 @@ function mstBack(){_msNoteFlush();MST.view='';_mstFormReset();MS.asg=null;render
 // open student, as All Students does — unless an assignment is open with words or materials not yet saved, which would be
 // lost: then the student stays, and the day still changes in the list. A lesson summary being edited is kept either way
 // (MS.edits), as it is when All Students is pressed.
+// [1.1247] — AC, 27 December 2026: Students opens on today. Until the teacher chooses a day (All days is one of the choices), the
+// day shown is today's when they have lessons today, and All days when they do not or today is a day off. Worked out as it is
+// drawn, so a page left open overnight has moved on to the new day.
+function _mstDayStart(){
+  if(MST.dayPicked)return;
+  var t=_mstToday(),d=_MS_DAY[_msDow(t)];
+  MST.day=_mstDayHas(d)&&_mstNextLessonDay(d)===t?d:'';
+}
 function mstDayPick(v){
-  MST.day=v;
+  MST.day=v;MST.dayPicked=true;
   var a=MS.asg,writing=!!(a&&a.snap!=null&&_mstSnap(a)!==a.snap);
   if(MST.view==='student'&&!writing){_msNoteFlush();MST.view='';_mstFormReset();MS.asg=null;}
   render();
@@ -8009,7 +8049,7 @@ function _mstLatestWritten(c,s,before){
 }
 var _mstDayAsked={};
 function _mstDayAsk(id){
-  if(_mstDayAsked[id])return;
+  if(_mstDayAsked[id]||!_ktBootDay||_ktBootOn)return;   // [1.1247] — at sign-in every student's page comes in one call: not one more each
   _mstDayAsked[id]=true;
   api({action:'teacherStudentCard',data:{teacherToken:TOKEN,studentId:id}},function(e,r){delete _mstDayAsked[id];if(!e&&r&&r.ok)render();});
 }
@@ -8131,7 +8171,10 @@ function mstDayMats(day,list){
   var h='<div class="ms-day mst-mats"><button type="button" class="ms-day-h ms-hbtn" aria-expanded="'+(open?'true':'false')+'" onclick="MST.matsShut=!MST.matsShut;render()">'+
     '<span>'+esc(MST_COPY.matsFor(_mstLongDate(_mstNextLessonDay(day))))+'</span><span class="mst-hstate">'+esc(open?MS_COPY.close:MS_COPY.open)+'</span></button>';
   if(open){
-    var ai=_mstDayAi(asked),groups=_mstMatGroups(list,att,ai.items||[]);
+    // [1.1247] — the day is on screen at sign-in now, before the students' pages are in: Claude is asked once they all are, not
+    // again as each one comes ([1.954]'s rule for the same list, in _mstDayWarm).
+    var wait=list.some(function(s){var k='c|'+s.studentId;return !API_KEEP[k]||(_ktBootOn&&API_KEEP_COPY[k]);});
+    var ai=wait?{state:'going',items:[]}:_mstDayAi(asked),groups=_mstMatGroups(list,att,ai.items||[]);
     if(groups.length)h+='<div class="ms-lf">'+groups.map(_mstMatGroupHtml).join('')+'</div>';
     if(ai.state==='going')h+='<div class="ms-lf"><div class="lib-said working"><span class="spin">&#8635;</span> '+esc(MST_COPY.aiLoading)+'</div></div>';
     else if(ai.state==='failed')h+='<div class="ms-lf"><span class="mst-aierr">'+esc(MST_COPY.aiFailed)+'</span> <button type="button" class="btn btn-s ms-sm" onclick="mstDayAiRetry('+jsq(ai.sig)+')">'+esc(MST_COPY.aiRetry)+'</button></div>';
@@ -11321,15 +11364,16 @@ function rSectionedRoster(){
 // what makes this safe; there is a check that the rule still covers it.
 function rMsgSearch(){
   var q=MSG_SEARCH.query||'';
-  var h='<div class="msg-search">'+
+  var all=!!MSG_SEARCH.pick && !q;   // [1.1247]
+  var h='<div class="msg-search'+(q||all?' has-x':'')+'">'+
     '<input id="msg-search" type="text" autocomplete="off" placeholder="'+esc(TCH_COPY.searchPlaceholder)+'" '+
       'value="'+esc(q)+'" oninput="onMsgSearch(this.value)" onfocus="MSG_SEARCH.open=true;render()">';
-  if(q){
+  if(q || all){
     h+='<button type="button" class="lnk-btn msg-search-x" onclick="clearMsgSearch()" '+
        'aria-label="Clear search">✕</button>';
   }
-  if(MSG_SEARCH.open && q){
-    var hits=_searchNames(q);
+  if(MSG_SEARCH.open && (q || all)){
+    var hits=_searchNames(q, all);
     // [1.947] — the message-text search still running, or failed, is said as that, never as "Nothing matches that."
     var _sFail=!!MSG_SEARCH.failedFor && MSG_SEARCH.failedFor===q.trim();
     h+='<div class="msg-search-menu">'+
@@ -11339,7 +11383,8 @@ function rMsgSearch(){
       }).join('')+
       (MSG_SEARCH.searching ? '<div class="msg-search-item q"><span class="spin">↻</span> '+esc(TCH_COPY.searching)+'</div>'
         : _sFail ? '<div class="act-note act-failed">! '+esc(TCH_COPY.searchFailed)+'</div>'
-        : hits.length ? '' : '<div class="msg-search-item q">Nothing matches that.</div>')+
+        : hits.length ? '' : all ? '<div class="msg-search-item q"><span class="spin">↻</span></div>'
+        : '<div class="msg-search-item q">Nothing matches that.</div>')+
       '</div>';
   }
   return h+'</div>';
@@ -11347,8 +11392,16 @@ function rMsgSearch(){
 
 // [1.568] — the button's whole job: put the teacher in the box that finds
 // people, with its menu open, so the next keystroke is the useful one.
+// [1.1247] — AC, 27 December 2026: every student at once. It opened an empty box and nothing under it until something was typed.
+// Typing narrows it as it always has; choosing somebody, a click anywhere else, or Escape puts it away. A click into the
+// search box itself, without New Message, still shows nothing until something is typed: the conversations are right under it.
+document.addEventListener('click', function(ev){
+  if(!MSG_SEARCH.pick || (ev.target.closest && ev.target.closest('.msg-search,.tch-new-msg'))) return;
+  MSG_SEARCH.pick=false; render();
+});
+document.addEventListener('keydown', function(ev){ if(ev.key==='Escape' && MSG_SEARCH.pick) clearMsgSearch(); });
 function tchNewMessage(){
-  MSG_SEARCH.open=true;
+  MSG_SEARCH.open=true; MSG_SEARCH.pick=true;
   render();
   setTimeout(function(){
     var el=document.getElementById('msg-search');
@@ -11387,7 +11440,7 @@ function onMsgSearch(v){
   },350);
 }
 function clearMsgSearch(){
-  MSG_SEARCH.query=''; MSG_SEARCH.open=false;
+  MSG_SEARCH.query=''; MSG_SEARCH.open=false; MSG_SEARCH.pick=false;
   MSG_SEARCH.hits={}; MSG_SEARCH.hitsFor='';
   MSG_SEARCH.searching=false; MSG_SEARCH.failedFor='';   // [1.947] — a cleared box is searching nothing
   if(MSG_SEARCH._t) clearTimeout(MSG_SEARCH._t);
@@ -11405,9 +11458,9 @@ function _msgSearchHit(r){
 // Every name the dropdown can offer: each family by its parents, each student
 // by their own name, and every staff conversation. A student and their parent
 // open the same thread, because there is one conversation per family.
-function _searchNames(q){
+function _searchNames(q, all){   // all: [1.1247], everybody, by name
   var needle=String(q||'').toLowerCase().trim();
-  if(!needle) return [];
+  if(!needle && !all) return [];
   var out=[];
   // ── [1.408] — ONE result per student, carrying its parents ─────────────
   //
@@ -11433,7 +11486,7 @@ function _searchNames(q){
   // on. That used to key on the PARENT LABEL — the label this change removed —
   // so without this a family found by name AND by message content would come
   // back twice, once as its student and once as its parents. Found in review.
-  (FAMILY_THREADS.list||[]).forEach(function(t){
+  ((all && MSG_LOCK.locked) ? [] : (FAMILY_THREADS.list||[])).forEach(function(t){
     var parents=_rosterParentLine(t)||'Family';
     var open='openFamilyRow('+jsq(t.familyId)+');clearMsgSearch()';
     var parentHit=parents.toLowerCase().indexOf(needle)!==-1;
@@ -11451,6 +11504,7 @@ function _searchNames(q){
       out.push({label:parents, sub:_rosterStudentLine(t), open:open, _fid:t.familyId});
     }
   });
+  if(all) out.sort(function(a,b){ return a.label.toLowerCase()<b.label.toLowerCase()?-1:1; });
   (STAFF_THREADS.list||[]).forEach(function(x){
     var nm=x.contactType==='admin'?'Admin':(x.teacherName||'');
     if(nm.toLowerCase().indexOf(needle)===-1) return;
@@ -11463,7 +11517,7 @@ function _searchNames(q){
   // find. Found by running it: the list below the box narrowed to one family
   // while the box itself still said "Nothing matches that", which is the two
   // halves of one screen disagreeing about what exists.
-  if(needle===MSG_SEARCH.hitsFor){
+  if(needle && needle===MSG_SEARCH.hitsFor){
     // Keyed on familyId, not on the label. [1.408] relabelled these rows by
     // STUDENT, and a guard reading the parent label stopped matching them —
     // which would have put a family found by name AND by message content on
@@ -11486,7 +11540,7 @@ function _searchNames(q){
                 open:'openFamilyRow('+jsq(fid)+');clearMsgSearch()'});
     });
   }
-  return out.slice(0,12);
+  return all ? out : out.slice(0,12);
 }
 
 // Which conversations survive a search, for the sections themselves — the same
@@ -14009,7 +14063,7 @@ function rDaySend(){
 
 function openDaySend(){
   _openPane('day');
-  MSG_SEARCH.open=false;
+  MSG_SEARCH.open=false; MSG_SEARCH.pick=false;
   render();
 }
 function closeDaySend(){ _openPane(''); render(); }
@@ -20242,7 +20296,9 @@ var TCH_COPY={
   linkExpired:'This link has expired. Please log in.',
   // [1.947] — no answer from the server is not an expired link.
   linkNoAnswer:'This link could not be opened. Please check your connection and try again, or log in.',   // [1.947]; the Family Portal's words too ([1.948]). AC, 29 October: "the most professional and concise language"
-  linkUnchecked:'This link could not be checked. Check your connection and try again.',   // PLACEHOLDER — [1.947], AC to word
+  // AC, 27 December 2026 ([1.1244]): his words for a request that got no answer, on every sign-in screen of both portals.
+  noAnswer:'We couldn\u2019t connect. Please try again.',
+  showPassword:'Show password',   // PLACEHOLDER
   attachTooMany:'You can add 10 files to one message.',
   // ── [1.404] — the working/done/failed wording. PLACEHOLDERS, flagged. ──
   // ── AC's wording, 8 September 2026. FINAL, not placeholders. ─────────
@@ -21448,14 +21504,29 @@ function attachUpload(file){
            sizeBytes:file.size, uploading:true, attachmentId:''};
   ATT_PENDING.push(rec); ATT_BUSY++; render();
   if(file.size>ATT_ONE_BYTES){ _attachBig(rec, file); return; }   // [1.1181]
+  _attachSmall(rec, file);
+}
+// [1.1247] — one try at sending a file of the usual size. One that did not get there keeps its row with Try again on it, as a
+// large one has since [1.1181]: the whole file had to be removed and chosen again. Not for a file the studio does not take.
+function _attachSmall(rec, file){
+  var failed=function(msg, no){
+    if(!no) rec.again=rec.again||_upCan(function(){
+      if(!rec.failed || ATT_PENDING.indexOf(rec)<0) return;
+      rec.failed=false; rec.error=''; rec.uploading=true; ATT_BUSY++;
+      if(!_attAnyFailed() && ACT['send'] && ACT['send'].text===TCH_COPY.sendBlocked) actClear('send');   // it was about this file
+      render(); _attachSmall(rec, file);
+    });
+    _attFail(rec, msg);
+  };
   var reader=new FileReader();
-  reader.onerror=function(){ _attFail(rec,'That file could not be read.'); };
+  reader.onerror=function(){ failed('That file could not be read.'); };
   reader.onload=function(){
     var b64=String(reader.result||'');
     b64=b64.slice(b64.indexOf(',')+1);   // strip the data: prefix
     api({action:'uploadAttachment', data:{fileName:file.name, mimeType:file.type,
          dataBase64:b64, teacherId:TEACHER_ID, teacherToken:TOKEN}}, function(e,r){
-      if(e||!r||!r.ok||!r.attachment){ _attFail(rec,(r&&r.error)||'That file could not be attached.'); return; }
+      if(e||!r||!r.ok||!r.attachment){ failed((r&&r.error)||'That file could not be attached.', !!(r&&r.refused)); return; }
+      if(rec.again){ delete _upAgain[rec.again]; delete rec.again; }
       rec.uploading=false;
       rec.attachmentId=r.attachment.attachmentId;
       rec.fileName=r.attachment.fileName;   // the server cleans the name; show what it stored
@@ -21524,6 +21595,7 @@ function attachRemove(tempId){
   // never sent is never bound to a message, and the server's sweep removes it
   // a day later. Deleting it here would need a second endpoint to do what
   // doing nothing already does.
+  if(off && off.again) delete _upAgain[off.again];   // [1.1247] — it holds the file
   ATT_PENDING=ATT_PENDING.filter(function(x){ return x.tempId!==tempId; });
   ATT_BUSY=ATT_PENDING.filter(function(x){ return x.uploading; }).length;
   _attKeep(ATT_OWNER);   // [1.904]
@@ -23500,7 +23572,7 @@ function _ktForget(){
   // two clicks instead of four.
   PICK=''; PICK_Q=''; LINK_ADDED={}; LIBRARY_OPEN=false; LIB_EDIT=''; LIB_DEL=''; LIB_KEPT={};
   LIB_MINE=[]; LIB_SHELF_STUDIO=[]; LIB_TAGS=[]; LIB_PICKS={}; LIB_CUSTOM=[]; LIB_SEL={}; _libLoaded=false; _libInFlight=false;   // [1.818] [1.822]
-  LIB_MY_LINKS=[]; LIB_STUDIO_LINKS=[]; _libHad=false; _mstDayWarmed=''; _ktBootDay=''; _savedTplsHad=false;   // [1.954]
+  LIB_MY_LINKS=[]; LIB_STUDIO_LINKS=[]; _libHad=false; _mstDayWarmed=''; _ktBootDay=''; _ktBootOn=false; _savedTplsHad=false;   // [1.954]
   // [1.823] — and the templates: the one list, and the studio's, are this teacher's until they sign out.
   TSET.tpls=null; TSET.tplsAt=0; TSET.tplEdit=-1; TSET.tplDel=-1; TSET.tplBackup=null; TSET._delUndo=null;
   TSET.loaded=false; TSET.awayEnabled=false; TSET.absentUntil=''; TSET.saving=false; actClear('away');   // [1.947] — the next teacher on this page does not see this one's Away, or its note
@@ -23511,7 +23583,9 @@ function _ktForget(){
   TT={asked:false,loading:false,data:null,guideOpen:false,ans:{},timer:{},sending:{},err:{},open:{},miss:{}};   // [1.731]
   MS={edits:{},asked:false,roster:null,rosterAsked:false,rosterLoading:false,card:null,cardStu:'',cardDate:'',cardTime:'',cardLoading:false,
     open:{},trialOpen:{},note:null,lesson:{},timer:{},st:'',pick:null,asg:null};   // [1.732]
-  MST={view:'',day:'',open:'',arch:false,tick:{},bulk:false,bulkAt:'',sched:false,schedAt:'',preview:false,previewHtml:'',
+  // [1.1247] — all of it: the day view's own (dayOpen, matsShut) and Archived Lessons' were left out, so a teacher who signed in again on
+  // the same page and chose a day had a blank page. Students opens on today now, so it would have been blank at once.
+  MST={view:'',day:'',dayPicked:false,open:'',arch:false,archShow:'all',archQ:'',archDate:'',dayOpen:{},matsShut:false,tick:{},bulk:false,bulkAt:'',sched:false,schedAt:'',preview:false,previewHtml:'',
     flash:'',top:false,busy:'',err:'',errFor:'',bulkErr:'',bulkBusy:false,listErr:'',lwMore:{},rem:null,mv:null};   // [1.793] [1.1056]
   _mstLocal={}; _msNotePend={}; _msNoteOk={}; _msNoteSeq={}; _mstOut={}; _mstHide={};   // [1.805]/[1.806] — nothing unconfirmed carries over to the next teacher
   _msStuNote={}; _msNoteWait=null;   // [1.849]

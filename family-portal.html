@@ -1001,7 +1001,7 @@ function _klBootRetry(saved){
         MY_PARENT_SLOT=saved.parent||MY_PARENT_SLOT||'parent1';
         loadFamily();
       }
-      else { _klClearSession(); TOKEN=''; FAMILY_ID=''; MY_PARENT_SLOT=''; PAGE='login'; render(); }
+      else { _klClearSession(); _klOut(); render(); }   // [1.1243]
     });
   }, _klRetryMs);
 }
@@ -1606,7 +1606,12 @@ function _askSince(k, n, s){
   return s;
 }
 function _askWait(){ return Math.max(ASK_AGAIN_MS, _pollDelay()); }
-function _askSend(payload, cb){ _ASK.pass=true; api(payload, cb); }
+// [1.1243] — a read still on its way when its family leaves ends there (_klForget): its late answer is nobody's, and it is not asked again.
+var _klReads=[];
+function _askSend(payload, cb){
+  _ASK.pass=true; _klReads.push(cb);
+  api(payload, function(e,r){ var i=_klReads.indexOf(cb); if(i===-1) return; _klReads.splice(i,1); cb(e,r); });
+}
 function api(payload, cb){
   if(typeof _askTwice==='function' && _askTwice(payload, cb)) return;   // [1.1229] — a read of messages, asked again if no answer comes
   var t0=Date.now();
@@ -1622,8 +1627,50 @@ function api(payload, cb){
   })();
 }
 function fapi(action, data, cb){
-  api({action:action, data:Object.assign({familyToken:TOKEN}, data)}, cb);
+  var who=FAMILY_ID;
+  _klAsk({action:action, data:Object.assign({familyToken:TOKEN}, data)}, cb, function(e,r){ _klLate(action, who, e, r); });
 }
+// ── [1.1243] — on a browser two families share, what one of them sends or opens is never on the other's page ──
+// Google can take from a second to a minute to answer, so an answer can come after its family has signed out and another
+// has signed in. It put the first family's children, prices, address and messages on the second one's page, and opened
+// their file there. Every change of who is signed in is one turn, and an answer is used only in the turn it was asked in.
+// All of it goes through here: what a family asks for (fapi), and what the sign-in screens ask for. A message being sent is
+// the one exception, because a refused one is kept for its own family (_klSendGo).
+var _klTurn=0;
+function _klAsk(payload, cb, late){
+  var turn=_klTurn;
+  api(payload, function(e,r){ if(turn===_klTurn) cb(e,r); else if(late) late(e,r); });
+}
+// Something a family saved just before leaving. 1: its refusal is still said, as it was, unless another family is signed in
+// now. Saved, with the same family signed in again: their record is asked for again, since the one on screen may be older.
+var KL_SAVES={submitTandC:1, saveFamilyAvailability:1, saveSelfRelease:1, familySaveContact:0, familyInviteCoParent:0};
+function _klLate(action, who, e, r){
+  if(!KL_SAVES.hasOwnProperty(action) || (TOKEN && FAMILY_ID!==who)) return;
+  if(e||!r||!r.ok){ if(KL_SAVES[action]) showMsg((r&&r.error)||'Something went wrong. Please try again.','e'); return; }
+  if(TOKEN) fapi('getProposal', {}, function(e2,r2){ if(!e2&&r2&&r2.ok&&!r2.familyMissing){ _applyProposalResp(r2); render(); } });
+}
+// Everything this page holds of a family. Each is put back to what a page just opened holds (_klFresh, at the end of the
+// script), so the next family finds nothing of theirs: not a form left open, whose Save wrote the first one's address on the
+// second one's record, nor the availability they had sent, which kept the second one's own from being asked for.
+// Something new that belongs to a family goes in this list; check.js signs one out and compares the page with a new one.
+var KL_OURS=['TAB','_onePageSub','_regEmailFailed','students','familyParents','familyAddress','INV','_familyLoading','_familyLoadError','_lastFamilyLoadAt','busy',
+  'HOME_CONVOS','HOME_EXPANDED','_homeAsk','_shouldScrollMsgList','_shouldScrollToThread','KL_THREAD_CACHE','_klPrefetchDone','_klPrefetchBusy','_klPollAmendAt',
+  'KL_UNSENT','_klUnsentWho','KL_ATT_THUMBS','KL_ATT_PENDING','KL_ATT_BUSY','KL_ATT_FORMATS_OPEN','ATT_HELD','ACT','_actTimers',
+  'LK','FP','SPW','RESET_TOKEN','RF','SC','TC','EDIT','_siblingNudgeId','_klSavedFlash','_srOpen','_srBusy','_supportAccOpen','_homeEnrOpen','_enrExpanded','_tcPolicyOpen','_policyOpen','_qaOpen','_klAllDatesOpen'];
+function _klForget(){
+  _klTurn++;
+  var reads=_klReads; _klReads=[];
+  reads.forEach(function(cb){ cb(null, {ok:false, error:'Session expired'}); });   // ends their second asking too ([1.1229])
+  Object.keys(_actTimers).forEach(function(k){ clearTimeout(_actTimers[k]); });
+  if(_pollTimer){ clearTimeout(_pollTimer); _pollTimer=null; }
+  Object.keys(ATT_PREOPEN).forEach(_attDropPreopen);   // a tab waiting for a file that will not come to it now
+  Object.keys(ATT_HELD).forEach(function(id){ try{ URL.revokeObjectURL(ATT_HELD[id].url); }catch(e){} });
+  JSON.parse(_klFresh).forEach(function(v,i){ window[KL_OURS[i]]=v; });
+  LF.checking=false; LF.settingUp=false;
+}
+// Nobody is signed in: signed out, or a sign-in that has ended.
+function _klOut(){ _klForget(); TOKEN=''; FAMILY_ID=''; MY_PARENT_SLOT=''; PAGE='login'; }
+function _klEnter(r){ _klForget(); TOKEN=r.token; FAMILY_ID=r.familyId; MY_PARENT_SLOT=r.parent||''; }
 
 // ── Un-acknowledged sends (BACKLOG 1.46) ────────────────────────────────
 // A message appears in the thread the moment Send is clicked and posts in the
@@ -2174,7 +2221,7 @@ function rLogin(){
 function _klPrivNote(){ return _klPrivFor ? '<div class="msg mi">'+esc(KL_PRIV_SIGNIN)+'</div>' : ''; }
 
 function doBackToEmailStep(){
-  LF.step='email'; LF.password=''; LF.needsSetup=false; render();
+  LF.step='email'; LF.password=''; LF.needsSetup=false; busy=false; render();   // [1.1243] — busy: the next address has a Sign In to press
 }
 
 function doCheckEmail(){
@@ -2183,7 +2230,7 @@ function doCheckEmail(){
   LF.emailNotFound=false;
   if(!LF.email||LF.email.indexOf('@')===-1){showMsg('Please enter a valid email address.','e');return;}
   LF.checking=true; render();
-  api({action:'familyCheckEmail', data:{email:LF.email}}, function(e,r){
+  _klAsk({action:'familyCheckEmail', data:{email:LF.email}}, function(e,r){
     LF.checking=false;
     if(e||!r||!r.ok){
       // A genuine "no account with this email" gets a persistent banner with
@@ -2206,14 +2253,16 @@ function doLogin(){
   LF.password=password;
   if(!LF.password){showMsg('Please enter your password.','e');return;}
   busy=true; render();
-  api({action:'familyLogin', data:{familyEmail:LF.email, familyPassword:LF.password}}, function(e,r){
+  var email=LF.email;   // [1.1243] — a sign-in still on its way when another address is put in is not that one's
+  _klAsk({action:'familyLogin', data:{familyEmail:LF.email, familyPassword:LF.password}}, function(e,r){
+    if(LF.email!==email) return;
     busy=false;
     if(e||!r||!r.ok){
       if(r&&r.needsSetup){ LF.needsSetup=true; render(); return; }
       showMsg(r&&r.error?r.error:'We couldn\'t find an account with that email address. Please check your email or contact us at info@keylab.nyc.','e');
       render(); return;
     }
-    TOKEN=r.token; FAMILY_ID=r.familyId; MY_PARENT_SLOT=r.parent||'';
+    _klEnter(r);   // [1.1243]
     try{sessionStorage.setItem('kl_email',LF.email);}catch(e){}
     if(LF.remember) _klSaveSession(r.token, r.familyId, MY_PARENT_SLOT);
     loadFamily();
@@ -2230,7 +2279,7 @@ function doLogin(){
 function doBeginResetFromLogin(){
   if(!LF.email||LF.email.indexOf('@')===-1){showMsg('Please enter your email address above first.','e');return;}
   LF.settingUp=true; render();
-  api({action:'familyBeginReset', data:{email:LF.email}}, function(e,r){
+  _klAsk({action:'familyBeginReset', data:{email:LF.email}}, function(e,r){
     LF.settingUp=false;
     PAGE='forgotpw';
     FP={email:LF.email, done:true, success:!!(r&&r.ok), error:(r&&r.error)||'', busy:false};
@@ -2269,7 +2318,7 @@ function doBeginReset(){
   FP.email=email.trim().toLowerCase();
   if(!FP.email||FP.email.indexOf('@')===-1){showMsg('Please enter a valid email address.','e');return;}
   FP.busy=true; render();
-  api({action:'familyBeginReset', data:{email:FP.email}}, function(e,r){
+  _klAsk({action:'familyBeginReset', data:{email:FP.email}}, function(e,r){
     FP.busy=false;
     FP.done=true;
     FP.success=!!(r&&r.ok);
@@ -2329,7 +2378,7 @@ function doCompleteReset(){
   if(!pw1||pw1.length<8){SPW.error='Password must be at least 8 characters.';render();return;}
   if(pw1!==pw2){SPW.error='Passwords don\'t match';render();return;}
   SPW.busy=true; render();
-  api({action:'familyCompleteReset', data:{resetToken:RESET_TOKEN, newPassword:pw1}}, function(e,r){
+  _klAsk({action:'familyCompleteReset', data:{resetToken:RESET_TOKEN, newPassword:pw1}}, function(e,r){
     SPW.busy=false;
     if(e||!r||!r.ok){
       SPW.error=(r&&r.error)||'Something went wrong. Please try again.';
@@ -2340,7 +2389,7 @@ function doCompleteReset(){
     SPW.success=true;
     render();
     if(r.token&&r.familyId){
-      TOKEN=r.token; FAMILY_ID=r.familyId; MY_PARENT_SLOT=r.parent||'';
+      _klEnter(r);   // [1.1243]
       _klSaveSession(r.token, r.familyId, MY_PARENT_SLOT);
       loadFamily();
     } else {
@@ -2357,7 +2406,7 @@ function doCompleteReset(){
 function doResendResetLink(){
   if(!SPW.email)return;
   SPW.resending=true; render();
-  api({action:'familyBeginReset', data:{email:SPW.email}}, function(e,r){
+  _klAsk({action:'familyBeginReset', data:{email:SPW.email}}, function(e,r){
     SPW.resending=false;
     if(e||!r||!r.ok){
       showMsg((r&&r.error)||'Something went wrong. Please try again.','e');
@@ -2406,7 +2455,7 @@ function doLookup(){
   LK.email=email.trim();
   if(!LK.email){showMsg('Please enter your email address.','e');return;}
   busy=true; render();
-  api({action:'familyLookup', data:{email:LK.email}}, function(e,r){
+  _klAsk({action:'familyLookup', data:{email:LK.email}}, function(e,r){
     busy=false;
     if(e||!r||!r.ok){ showMsg((r&&r.error)||'Something went wrong. Please try again.','e'); return; }
     if(r.found){
@@ -2960,7 +3009,7 @@ function doCompleteRegistration(){
       };
     })
   };
-  api({action:'familyRegister', data:payload}, function(e,r){
+  _klAsk({action:'familyRegister', data:payload}, function(e,r){
     if(e||!r||!r.ok){
       SC.busy=false;
       SC.submitError=(r&&r.error)||'Something went wrong. Please try again or email us at info@keylab.nyc.';
@@ -2971,6 +3020,7 @@ function doCompleteRegistration(){
       SC.submitError='Something went wrong creating your account. Please try again or email us at info@keylab.nyc.';
       render(); return;
     }
+    _klTurn++;   // [1.1243] — a turn of its own; the form is not forgotten, its answers are saved next
     TOKEN=r.token; FAMILY_ID=r.familyId; MY_PARENT_SLOT=r.parent||'parent1';
     _klSaveSession(r.token, r.familyId, MY_PARENT_SLOT);
     // Account (and every child's student record) now exists — save each
@@ -3107,9 +3157,7 @@ function loadFamily(){
     // "we're still getting your information set up" screen here strands them
     // on a page that can never resolve -- BACKLOG 1.101. Drop to login.
     if(r.familyMissing){
-      _klClearSession();
-      TOKEN=''; FAMILY_ID=''; MY_PARENT_SLOT='';
-      PAGE='login'; _familyLoading=false; students=[];
+      _klClearSession(); _klOut();   // [1.1243]
       render();
       return;
     }
@@ -3985,39 +4033,70 @@ function fmtMsgTime(ms){
 // conversation or reloading does not lose it ([1.332]'s rule for a draft, kept for the message). [1.439]'s
 // *Sending your message…* and *Sent* beside Send are unchanged.
 var KL_UNSENT={}, _klUnsentWho=null;
-function _klUnsentKey(){ return 'kl_family_unsent_'+String(FAMILY_ID||''); }
-function _klUnsentLoad(){
-  if(_klUnsentWho===String(FAMILY_ID||'')) return;
-  _klUnsentWho=String(FAMILY_ID||''); KL_UNSENT={};
-  try{ KL_UNSENT=JSON.parse(localStorage.getItem(_klUnsentKey())||'{}')||{}; }catch(e){ KL_UNSENT={}; }
+function _klUnsentKey(who){ return 'kl_family_unsent_'+String((who===undefined ? FAMILY_ID : who)||''); }
+function _klKept(key){ try{ return JSON.parse(localStorage.getItem(key)||'{}')||{}; }catch(e){ return {}; } }
+function _klKeepAt(key, all){ try{ if(Object.keys(all).length) localStorage.setItem(key, JSON.stringify(all)); else localStorage.removeItem(key); }catch(e){} }
+// [1.1243] — in a conversation of one parent's own ([1.1138]), only what this parent wrote: the other one can have theirs with the same teacher.
+function _klUnsentSeen(teacherId, u){ var s=u.req&&u.req.senderParentSlot; return !/~p$/.test(teacherId) || !s || s===MY_PARENT_SLOT; }
+// Signing out: all this parent could see of them. One the other parent wrote in a conversation of their own stays for them.
+function _klUnsentForget(){
+  _klUnsentLoad();
+  Object.keys(KL_UNSENT).forEach(function(k){
+    KL_UNSENT[k]=(KL_UNSENT[k]||[]).filter(function(u){ return !_klUnsentSeen(k,u); });
+    if(!KL_UNSENT[k].length) delete KL_UNSENT[k];
+  });
+  _klUnsentSave(); KL_UNSENT={}; _klUnsentWho=null;
 }
-function _klUnsentSave(){
+// Kept before [1.1243] was live, under the family signed in when the refusal came, or under none: each says whose it is, and goes back to them.
+function _klUnsentSettle(){
   try{
-    if(Object.keys(KL_UNSENT).length) localStorage.setItem(_klUnsentKey(), JSON.stringify(KL_UNSENT));
-    else localStorage.removeItem(_klUnsentKey());
+    var P=_klUnsentKey(''), keys=[];
+    for(var i=0;i<localStorage.length;i++) if(String(localStorage.key(i)).indexOf(P)===0) keys.push(localStorage.key(i));
+    keys.forEach(function(key){
+      var who=key.slice(P.length), all=_klKept(key), moved=false;
+      Object.keys(all).forEach(function(k){
+        all[k]=(all[k]||[]).filter(function(u){
+          var f=String((u.req&&u.req.familyId)||who); if(f===who) return true;
+          var o=_klKept(_klUnsentKey(f)); o[k]=(o[k]||[]).concat([u]); _klKeepAt(_klUnsentKey(f), o);
+          moved=true; return false;
+        });
+        if(!all[k].length) delete all[k];
+      });
+      if(moved) _klKeepAt(key, all);
+    });
   }catch(e){}
 }
-function _klUnsentKeep(teacherId, m, req){
-  _klUnsentLoad();
-  var l=(KL_UNSENT[teacherId]||[]).filter(function(x){ return x.cid!==m.clientMsgId; });
+function _klUnsentLoad(){
+  if(_klUnsentWho===String(FAMILY_ID||'')) return;
+  _klUnsentWho=String(FAMILY_ID||''); KL_UNSENT=_klKept(_klUnsentKey());
+}
+function _klUnsentSave(){ _klKeepAt(_klUnsentKey(), KL_UNSENT); }
+// [1.1243] — who: the family who sent it, who may have left. Refused then, it was kept as the next family's, with Try Again.
+function _klUnsentOf(who){
+  if(String(who)!==String(FAMILY_ID||'')) return _klKept(_klUnsentKey(who));
+  _klUnsentLoad(); return KL_UNSENT;
+}
+function _klUnsentKeep(teacherId, m, req, who){
+  var all=_klUnsentOf(who);
+  var l=(all[teacherId]||[]).filter(function(x){ return x.cid!==m.clientMsgId; });
   l.push({cid:m.clientMsgId, text:m.messageText||'', at:Number(m.sentAt)||Date.now(), studentId:m.studentId||'',
           att:m.attachments||[], err:m._err||'', req:req});
-  KL_UNSENT[teacherId]=l; _klUnsentSave();
+  all[teacherId]=l; _klKeepAt(_klUnsentKey(who), all);
 }
 function _klUnsentGet(teacherId, cid){
   _klUnsentLoad();
   return (KL_UNSENT[teacherId]||[]).filter(function(x){ return x.cid===cid; })[0]||null;
 }
-function _klUnsentDrop(cid){
+function _klUnsentDrop(cid, who){
   if(!cid) return;
-  _klUnsentLoad();
-  var ch=false;
-  Object.keys(KL_UNSENT).forEach(function(k){
-    var l=(KL_UNSENT[k]||[]).filter(function(x){ return x.cid!==cid; });
-    if(l.length===(KL_UNSENT[k]||[]).length) return;
-    ch=true; if(l.length) KL_UNSENT[k]=l; else delete KL_UNSENT[k];
+  if(who===undefined) who=FAMILY_ID;
+  var all=_klUnsentOf(who), ch=false;
+  Object.keys(all).forEach(function(k){
+    var l=(all[k]||[]).filter(function(x){ return x.cid!==cid; });
+    if(l.length===(all[k]||[]).length) return;
+    ch=true; if(l.length) all[k]=l; else delete all[k];
   });
-  if(ch) _klUnsentSave();
+  if(ch) _klKeepAt(_klUnsentKey(who), all);
 }
 // Not yet the server's: on its way, or Not Delivered. Never the poll's watermark (its time is this device's clock).
 function _klLocalOnly(m){ return !!(m && !m.messageId && (m._pending || m._failed)); }
@@ -4027,7 +4106,7 @@ function _klWithUnsent(list, teacherId){
   _klUnsentLoad();
   list=(list||[]).filter(function(m){ return !(m && !m.messageId && m._failed); });
   var have={}; list.forEach(function(m){ if(m && m.clientMsgId) have[m.clientMsgId]=true; });
-  var add=(KL_UNSENT[teacherId]||[]).filter(function(u){ return !have[u.cid]; }).map(function(u){
+  var add=(KL_UNSENT[teacherId]||[]).filter(function(u){ return !have[u.cid] && _klUnsentSeen(teacherId,u); }).map(function(u){
     return {messageId:'', clientMsgId:u.cid, senderId:FAMILY_ID, senderName:'', messageText:u.text, sentAt:u.at,
             studentId:u.studentId, attachments:u.att||[], _failed:true, _err:u.err||''};
   });
@@ -4048,7 +4127,7 @@ function _klKeepLocal(cur, server, teacherId){
 }
 // One send. The message is already on screen; the answer gives it its id, or marks it Not Delivered.
 function _klSendGo(t, m, req){
-  var teacherId=t.teacherId;
+  var teacherId=t.teacherId, who=FAMILY_ID, turn=_klTurn;   // [1.1243]
   t._sendInFlight=true;
   _shouldScrollMsgList=true;
   // [1.439] — AC's finding, verbatim: "No indication a message is sending on
@@ -4068,14 +4147,19 @@ function _klSendGo(t, m, req){
     m._pending=false;
     if(e||!r||!r.ok){
       m._failed=true; m._err=String((r&&r.error)||'');
-      _klUnsentKeep(teacherId, m, req);
+      _klUnsentKeep(teacherId, m, req, who);
+      if(turn!==_klTurn){   // [1.1243] — they have left: it is kept for them, and is on the page only if they are back in that conversation
+        if(FAMILY_ID===who && HOME_EXPANDED && HOME_EXPANDED.teacherId===teacherId){ HOME_EXPANDED.messages=_klWithUnsent(HOME_EXPANDED.messages, teacherId); render(); }
+        return;
+      }
       // The message says it now, on itself, with what to do; a second red line beside Send would say it twice.
       actClear('send');
       render();
       return;
     }
     m._failed=false; m._err='';
-    _klUnsentDrop(m.clientMsgId);
+    _klUnsentDrop(m.clientMsgId, who);
+    if(turn!==_klTurn) return;   // [1.1243] — it went, and its family has left: nothing on this page is about it
     // Reconcile in place, from the server's own copy of the row.
     if(r.message){
       m.messageId=r.message.messageId||'';
@@ -4380,9 +4464,10 @@ function klAttachUpload(file){
   var rec={tempId:'k'+Date.now()+Math.random(), fileName:file.name, mimeType:file.type,
            sizeBytes:file.size, uploading:true, attachmentId:''};
   KL_ATT_PENDING.push(rec); KL_ATT_BUSY++; render();
-  var reader=new FileReader();
-  reader.onerror=function(){ _klAttFail(rec,'That file could not be read.'); };
+  var reader=new FileReader(), turn=_klTurn;
+  reader.onerror=function(){ if(turn===_klTurn) _klAttFail(rec,'That file could not be read.'); };
   reader.onload=function(){
+    if(turn!==_klTurn) return;   // [1.1243] — its family has left: it does not go up as the next one's
     var b64=String(reader.result||'');
     b64=b64.slice(b64.indexOf(',')+1);   // strip the data: prefix
     fapi('uploadAttachment', {fileName:file.name, mimeType:file.type, dataBase64:b64,
@@ -7180,21 +7265,12 @@ function rHome(){
 // previously closing the tab was the only way to end a session.
 function doSignOut(){
   // [1.1082] — messages that did not go are this family's, on this device: a shared computer does not keep them.
-  try{ localStorage.removeItem(_klUnsentKey()); }catch(e){}
-  KL_UNSENT={}; _klUnsentWho=null;
+  _klUnsentForget();
   _klClearSession();
-  TOKEN=''; FAMILY_ID=''; MY_PARENT_SLOT='';
-  students=[];
-  PAGE='login';
+  // [1.753] stage 6, [1.1243] — nothing held for one family survives signing out: one list of it, KL_OURS.
+  _klOut();
+  MSG={m:'', t:''}; _pendingOpenTeacherId=''; _klPrivFor='';   // what was said to them, and the conversation an email of theirs named
   LF.step='email'; LF.password=''; LF.needsSetup=false;
-  if(_pollTimer){ clearTimeout(_pollTimer); _pollTimer=null; }
-  HOME_CONVOS={loading:false, list:[]};
-  HOME_EXPANDED=null;
-  // [1.753] stage 6 — the thread cache is keyed by teacher alone, so on a
-  // shared computer the next family to sign in was shown the last family's
-  // messages for a moment on opening Admin (every family has Admin). Nothing
-  // held for one family survives signing out.
-  KL_THREAD_CACHE={}; _klPrefetchDone=false; _klPollAmendAt=0;
   render();
 }
 
@@ -9442,6 +9518,7 @@ function _klDeviceId(){
 // treated as if it were never in the URL at all.
 var _magicSettled=false, _magicRefused=false, _magicSlot='';   // [1.753] — which parent the link was sent to
 function boot(){
+  _klUnsentSettle();   // [1.1243]
   var resetTokenFromUrl = '';
   var loginTokenFromUrl = '';
   try {
@@ -9615,17 +9692,14 @@ function boot(){
       if(_sessionOk === false){
         // Saved login isn't valid — discard whatever the data fetch
         // returned (even if it already arrived) and show the login screen.
-        _klClearSession();
-        TOKEN=''; FAMILY_ID=''; MY_PARENT_SLOT='';
-        PAGE = 'login';
+        _klClearSession(); _klOut();   // [1.1243]
         render();
         return;
       }
       // [1.1138] — a private message's link, on a device not signed in as that parent with her own password: the
       // sign-in page, with AC's line. The saved sign-in is kept; signing in here replaces it.
       if(_sessionOk === true && _klPrivFor && !_privOk){
-        TOKEN=''; FAMILY_ID=''; MY_PARENT_SLOT='';
-        PAGE = 'login';
+        _klOut();   // [1.1243]
         render();
         return;
       }
@@ -9740,6 +9814,7 @@ function _klLoadPublicConfig(attempt){
 }
 
 
+var _klFresh=JSON.stringify(KL_OURS.map(function(k){ return window[k]; }));   // [1.1243] — a page just opened, before anyone is in it
 document.addEventListener('DOMContentLoaded', function(){
   if (_klAckPage) return;   // [1.945] — the email's ✅: the banner is the whole page
   render();

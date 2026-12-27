@@ -3020,6 +3020,7 @@ function _ktSessionGone(r){
 }
 function _ktToSignIn(){
   if(_pollTimer){ clearTimeout(_pollTimer); _pollTimer=null; }
+  _ktLeft=String(TEACHER_ID||_ktLeft); _schedForget();   // [1.1241] — whose page this was
   _ktClearSession(); TOKEN=''; TEACHER_ID=''; TEACHER_NAME='';
   API_KEEP={}; API_KEEP_AT={};
   // [1.823] — as signing out does: the next teacher on this page must not find these files or templates
@@ -3680,10 +3681,7 @@ function _ktBootRetry(saved){
         _ktSaveSession(TOKEN, TEACHER_ID, TEACHER_NAME);
         PAGE='home'; render();
         _ktFirstLoads();   // [1.824]
-      } else {
-        _ktClearSession(); TOKEN=''; TEACHER_ID=''; TEACHER_NAME='';
-        PAGE='login'; render();
-      }
+      } else _ktToSignIn();   // [1.1241] — as boot() does: what the page had loaded by then goes with it
     });
   }, _ktRetryMs);
 }
@@ -4351,6 +4349,7 @@ function doLogin(){
       showMsg((r&&r.error)||'Login failed','e');
       render(); return;
     }
+    _ktAnother(r.teacherId);   // [1.1241]
     TOKEN=r.token; TEACHER_ID=r.teacherId; TEACHER_NAME=r.teacherName||'';
     if(LF.remember) _ktSaveSession(r.token, r.teacherId, r.teacherName);
     PAGE='home'; render();
@@ -8922,7 +8921,9 @@ function mstCard(d,m,st){
 function mstCancelSend(id){
   var sc=_mstR().scheduled.filter(function(x){return x.messageId===id;})[0];if(!sc||MST.busy)return;
   MST.busy='cancel';MST.err='';render();
+  var turn=_ktTurn;
   api({action:'unscheduleMessage',data:{conversationType:'family_teacher',familyId:sc.familyId,teacherId:TEACHER_ID,teacherToken:TOKEN,messageId:id}},function(e,r){
+    if(turn!==_ktTurn)return;   // [1.1241] — its teacher has left this page
     if(MST.busy==='cancel')MST.busy='';   // [1.947] — its own working state only, never a send started since on another student
     if(e||!r||!r.ok){
       var d=sc.lessonDate;
@@ -21838,6 +21839,9 @@ function _canAmendMsg(m){
 var SCHED={mode:'', messageId:'', at:''};
 // The Scheduled list, loaded on demand and kept for the count.
 var SCHED_LIST={loading:false, loaded:false, rows:[], open:false};
+// [1.1241] — one teacher's scheduled messages leave with them, whether they signed out or their sign-in ended. On a browser two teachers
+// share, the second was shown the first one's list until their own came; and with the first one's still on its way, their own was never asked for.
+function _schedForget(){ SCHED_LIST={loading:false, loaded:false, rows:[], open:false}; SCHED={mode:'', messageId:'', at:''}; }
 
 // TIME IS THE DEVICE'S LOCAL TIME, and that is a correction to the plan.
 //
@@ -22135,8 +22139,10 @@ function cancelSendAsg(id){
   if(!_oncePress('cancel:'+id)) return;
   var row=null; (c.t.scheduled||[]).forEach(function(m){ if(m.messageId===id) row=m; });
   var a=_msgAsg(row); if(!a){ _onceDone('cancel:'+id); return; }
+  var turn=_ktTurn;
   api({action:'unscheduleMessage', data:Object.assign({}, c.req, {messageId:id})}, function(e,r){
     _onceDone('cancel:'+id);
+    if(turn!==_ktTurn) return;   // [1.1241]
     if(e||!r||!r.ok){ actFail('msg:'+id,(r&&r.error)||TCH_COPY.unsendFailed); render(); return; }
     SCHED_GONE[id]=true;
     c.t.scheduled=(c.t.scheduled||[]).filter(function(m){ return m.messageId!==id; });
@@ -22223,12 +22229,13 @@ function _schedToDraft(c, row, opts){
   render();
   var box=document.getElementById(c.composerId);
   if(box && !opts.missed) box.focus();
-  var tries=0;
+  var tries=0, turn=_ktTurn;
   (function ask(){
     tries++;
     api({action:'unscheduleMessage', data:Object.assign({}, c.req, {messageId:id})}, function(e,r){
       if(e && tries<2){ setTimeout(ask, 1500); return; }   // no answer: ask once more
       if(opts.done) opts.done();
+      if(turn!==_ktTurn) return;   // [1.1241] — its teacher has left this page: nothing of it is put back
       if(!e && r && r.ok){ _schedInvalidate(); return; }
       if(e){
         // Twice without an answer: the words stay in the box, and the list is
@@ -22337,9 +22344,11 @@ function _schedSweepDue(){
   if(stuDue.length) _mstAfterRelease(stuDue);   // [1.864]
 }
 function loadScheduled(){
-  if(SCHED_LIST.loading) return;
+  if(!TOKEN || SCHED_LIST.loading) return;   // [1.1241] — nobody signed in: nothing to ask for
   SCHED_LIST.loading=true;
+  var tok=TOKEN;
   api({action:'getScheduledMessages', data:{teacherToken:TOKEN}}, function(e,r){
+    if(tok!==TOKEN) return;   // [1.1241] — signed out while it came: it is not the next teacher's list
     SCHED_LIST.loading=false;
     if(e||!r||!r.ok) return;   // a list that will not load is not worth a toast
     SCHED_LIST.loaded=true;
@@ -23381,16 +23390,16 @@ function _pollTick(){
   }
 }
 
-function doSignOut(){
-  _amendAbandon();   // [1.782] — while the session can still tell the server the edit ended
-  _msNoteFlush();   // [1.849] — and the note being typed, while the sign-in still works
-  API_KEEP={}; API_KEEP_AT={}; API_THISWEEK='';   // [1.736] — nothing held survives signing out
-  API_KEEP_COPY={}; _ktKeepDay='';   // [1.1031]
-  _ktClearSession();
-  // [1.336] — drafts are this teacher's unsent words on a shared machine.
-  DRAFTS={}; try{ localStorage.removeItem('kl_teacher_drafts'); localStorage.removeItem('kl_teacher_draft_files'); }catch(e){}   // [1.904] — and the files kept with them
-  try{ localStorage.removeItem(_unsentStore()); }catch(e){} UNSENT={}; _unsentWho=null;   // [1.1082] — and the messages that did not go, like the drafts
-  _msEditsForget();   // [1.1059] — and the lesson notes kept while being written
+// ── [1.1241] — everything the page holds that is one teacher's, forgotten in one place ─────────────────────────────────
+// Signing out runs it. So does another teacher signing in where a sign-in had ENDED: that way out keeps the page for the same teacher,
+// who comes back to what they were doing, and another one was shown the first one's open conversation, its scheduled messages with it.
+// What is kept on the DEVICE (drafts, lesson notes being written, messages that did not go) is signing out's alone to remove, and
+// THREAD_CACHE stays: it is filed under the teacher, so nobody else's page looks there.
+var _ktLeft='';   // the teacher whose sign-in ended on this page
+var _ktTurn=0;    // goes up each time the page is cleared for somebody else: an answer from before is about a page no longer here
+function _ktAnother(id){ if(_ktLeft && _ktLeft!==String(id)) _ktForget(); }
+function _ktForget(){
+  _ktTurn++; _ktLeft=''; _schedForget();
   // [1.465] — this teacher's shelves go with them off a shared machine, and so
   // does the panel's open state. The remembered FILTER stays: it is a tag
   // preference, not anybody's material, and it is what makes the next sign-in
@@ -23412,13 +23421,26 @@ function doSignOut(){
     flash:'',top:false,busy:'',err:'',errFor:'',bulkErr:'',bulkBusy:false,listErr:'',lwMore:{},rem:null,mv:null};   // [1.793] [1.1056]
   _mstLocal={}; _msNotePend={}; _msNoteOk={}; _msNoteSeq={}; _mstOut={}; _mstHide={};   // [1.805]/[1.806] — nothing unconfirmed carries over to the next teacher
   _msStuNote={}; _msNoteWait=null;   // [1.849]
-  TOKEN=''; TEACHER_ID=''; TEACHER_NAME='';
-  LF={email:'', password:'', remember:true};
   HOME_TAB='students';   // [1.794]
   _pendingOpenFamilyId=''; _pendingOpenStaff='';   // [1.951] — an emailed link was this teacher's
   _openPane('');   // [1.336] — both flags, both threads, one call
   THREADS={loading:false, list:[], _sig:'', locked:false};   // [1.292]
   STAFF_PICKER={loading:false, query:'', all:[]};
+  clearTimeout(MSG_SEARCH._t); MSG_SEARCH={query:'', open:false, hits:{}, hitsFor:'', searching:false, failedFor:'', _t:null};   // and what was typed in the search
+}
+function doSignOut(){
+  _amendAbandon();   // [1.782] — while the session can still tell the server the edit ended
+  _msNoteFlush();   // [1.849] — and the note being typed, while the sign-in still works
+  API_KEEP={}; API_KEEP_AT={}; API_THISWEEK='';   // [1.736] — nothing held survives signing out
+  API_KEEP_COPY={}; _ktKeepDay='';   // [1.1031]
+  _ktClearSession();
+  // [1.336] — drafts are this teacher's unsent words on a shared machine.
+  DRAFTS={}; try{ localStorage.removeItem('kl_teacher_drafts'); localStorage.removeItem('kl_teacher_draft_files'); }catch(e){}   // [1.904] — and the files kept with them
+  try{ localStorage.removeItem(_unsentStore()); }catch(e){} UNSENT={}; _unsentWho=null;   // [1.1082] — and the messages that did not go, like the drafts
+  _msEditsForget();   // [1.1059] — and the lesson notes kept while being written
+  _ktForget();   // [1.1241]
+  TOKEN=''; TEACHER_ID=''; TEACHER_NAME='';
+  LF={email:'', password:'', remember:true};
   PAGE='login'; render();
 }
 

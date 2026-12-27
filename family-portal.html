@@ -988,7 +988,9 @@ var BOOT_OFFLINE=false;
 function _klBootRetry(saved){
   PAGE='boot'; BOOT_OFFLINE=true; render();
   setTimeout(function(){
+    if(TOKEN!==saved.token) return;   // [1.1240] — signed out, or in again, since: nothing left to check
     api({action:'familyCheckSession', data:{familyToken:saved.token}}, function(e,r){
+      if(TOKEN!==saved.token) return;
       if(e||!r){ _klRetryMs=Math.min(_klRetryMs*2, 60000); _klBootRetry(saved); return; }
       BOOT_OFFLINE=false; _klRetryMs=4000;
       if(r.ok){
@@ -3090,7 +3092,9 @@ function loadFamily(){
   PAGE='home'; TAB='home'; students=[]; _familyLoading=true; _familyLoadError=''; render();
   loadHomeConversations();
   _startMessagePolling();
+  var tok=TOKEN;
   fapi('getProposal', {}, function(e,r){
+    if(tok!==TOKEN) return;   // [1.1240] — signed out, or in again, while it came
     _familyLoading=false;
     if(e||!r||!r.ok){
       var _lfMsg=(r&&r.error)||'We couldn\u2019t load your family\u2019s information. This is usually temporary \u2014 try again in a moment, or email us at info@keylab.nyc if it keeps happening.';
@@ -9605,6 +9609,9 @@ function boot(){
     }
 
     var _bootSettle = function(){
+      // [1.1240] — this runs again when the second of the two answers. A parent sent to the sign-in page by the first, who had
+      // signed in before the second came, was signed out by it and the new sign-in forgotten.
+      if(TOKEN!==saved.token) return;
       if(_sessionOk === false){
         // Saved login isn't valid — discard whatever the data fetch
         // returned (even if it already arrived) and show the login screen.
@@ -9639,6 +9646,7 @@ function boot(){
     };
 
     api({action:'familyCheckSession', data:{familyToken:saved.token}}, function(e3,r3){
+      if(TOKEN!==saved.token) return;   // [1.1240]
       // [1.181] — a failed REQUEST is not an invalid LOGIN. Treating them the
       // same deleted the saved session, so one dropped connection signed a
       // family out for good; during the 1 Sept outage it did that to everyone

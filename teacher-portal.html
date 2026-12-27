@@ -3042,7 +3042,18 @@ function _apiFetch(payload, cb){
   // goes to sign-in. It went straight to sign-in: a send's own failure path never ran, so
   // the words it had taken out of the box were lost and Send stayed "Sending…" after
   // signing back in (found by the pre-launch audit, 7 October 2026).
-  cb=function(e,r){ if(!e && _ktSessionGone(r)){ try{ _cb(e,r); }catch(x){} _ktToSignIn(); return; } _cb(e,r); };
+  // [1.1240] — a refusal is about the sign-in the request was SENT with. One that comes after the teacher has signed in again (a
+  // request that sat for a minute on its way) says nothing about the new one, and it put the sign-in screen back and forgot the new
+  // sign-in. The server refuses before it reads or writes anything, so what loads the page is asked for again under the new sign-in, by
+  // the same teacher only; a change is told it was refused, as before, and says so where it was made.
+  var by=TEACHER_ID;
+  cb=function(e,r){
+    if(e || !_ktSessionGone(r)){ _cb(e,r); return; }
+    if(String((payload.data||{}).teacherToken||'')===TOKEN){ try{ _cb(e,r); }catch(x){} _ktToSignIn(); return; }
+    if(!by || by!==TEACHER_ID || !(KL_LISTS[payload.action] || ASK_READS[payload.action])){ _cb(e,r); return; }
+    _klPass=true; _ASK.pass=true;
+    _apiFetch(Object.assign({}, payload, {data:Object.assign({}, payload.data, {teacherToken:TOKEN})}), _cb);
+  };
   var t0=Date.now();   // [1.1088] 3 — see _busyAgain
   (function go(){
     fetch(GAS_URL, {
@@ -3658,7 +3669,9 @@ function _ktBootRetry(saved){
   if(!_ktCopyShown) PAGE='boot';
   BOOT_OFFLINE=true; render();
   setTimeout(function(){
+    if(TOKEN!==saved.token) return;   // [1.1240] — signed out, or in again, since: nothing left to check
     api({action:'teacherCheckSession', data:{teacherToken:saved.token}}, function(e2,r2){
+      if(TOKEN!==saved.token) return;
       if(e2||!r2){ _ktRetryMs=Math.min(_ktRetryMs*2, 60000); _ktBootRetry(saved); return; }
       BOOT_OFFLINE=false; _ktRetryMs=4000;
       if(r2.ok){
@@ -23541,6 +23554,7 @@ function boot(){
     var _early=String(saved.teacherId||'');
     if(_early){ TEACHER_ID=_early; TEACHER_NAME=saved.teacherName||''; }
     api({action:'teacherCheckSession', data:{teacherToken:saved.token}}, function(e,r){
+      if(TOKEN!==saved.token) return;   // [1.1240] — signed out, or in again, while it came: it is about a sign-in no longer used
       // [1.181] — a failed REQUEST is not an invalid LOGIN. This used to treat
       // them the same and delete the saved session, so a dropped connection,
       // a phone waking on bad wifi, or an Apps Script hiccup logged the

@@ -534,8 +534,7 @@ button:active:not(:disabled),
    writing to should not be shown two different treatments of one control. */
 .att-input{display:none}
 .att-guide{font-size:11px;line-height:1.45;color:var(--text4);padding:6px 0 0}
-.att-formats{background:none;border:0;padding:0;font:inherit;font-weight:600;
-  color:var(--link);text-decoration:underline;cursor:pointer}
+.att-guide .att-formats{padding:3px 9px;font-size:11.5px;margin:4px 0}   /* [1.1257] — a button; it was underlined words */
 .att-formats-list{display:block;font-weight:600;color:var(--text3);padding-top:2px;
   letter-spacing:.02em}
 .att-chips{display:flex;flex-wrap:wrap;gap:6px;padding:6px 0 0}
@@ -603,32 +602,34 @@ button:active:not(:disabled),
    portal's dark grey band ([1.938]'s --hd), at the family page's own size. */
 :root{--hd:#5A5A5A;--hd-line:#4A4A4A;--hd-s:#E2E2E2}
 .card.kl-dk>h2:first-child{background:var(--hd);border-bottom-color:var(--hd-line);color:#fff;text-transform:none;letter-spacing:.01em;font-size:14px;font-weight:650}
-.card.kl-dk>h2:first-child .kl-tlink{color:var(--hd-s);font-size:12px;font-weight:500}
-/* A plain text link drawn as a button, for the small "do this" words inside a card. */
-.kl-tlink{background:none;border:0;padding:0;font-family:inherit;font-size:13px;font-weight:500;color:var(--link);cursor:pointer;text-decoration:none;text-align:left}
-.kl-tlink:hover{text-decoration:underline}
-/* The page's own header, one line, with Sign Out as a quiet link. */
+/* [1.1257] — AC, 28 December 2026: "change the arrows and text links to match my rules" (1.190: "NO HYPERLINK TEXT!
+   Buttons only. For everyone."). These cards had a text-link style of their own; every control here is .lnk-btn now. */
+.card.kl-dk>h2:first-child .lnk-btn{background:var(--hd-s);border-color:var(--hd-s);color:var(--text)}
+.card.kl-dk>h2:first-child .lnk-btn:hover{background:#fff;border-color:#fff}
+a.lnk-btn,a.lnk-btn:hover{text-decoration:none}
+/* The page's own header, one line, with Sign Out at the end of it. */
 .kl-top{display:flex;align-items:center;gap:10px;margin-bottom:1rem}
 .kl-top img{width:36px;height:36px;display:block}
 .kl-top-t{flex:1;font-size:17px;font-weight:500;color:var(--text);letter-spacing:-.01em}
-.kl-top .kl-tlink{color:var(--text4)}
-.kl-links{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:.5rem}
+.kl-top .lnk-btn,.kl-kid-row .lnk-btn{white-space:nowrap;flex:none}
+@media (max-width:360px){.kl-top-t{font-size:15px}}   /* the narrowest phones: still one line beside the button */
+.kl-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:.75rem}
 /* The one way into the scheduling and billing portal: two buttons and one sentence. */
 .kl-portal{margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border)}
 .kl-portal .kl-btns{display:flex;gap:8px;flex-wrap:wrap}
 .kl-portal p{font-size:12px;color:var(--text3);margin:.5rem 0 0}
 @media (max-width:600px){
-  .kl-portal .kl-btns .btn{flex:1 1 100%;justify-content:center}   /* a phone: one under the other, the same width */
+  .kl-portal .kl-btns .btn,.kl-links .lnk-btn{flex:1 1 100%;justify-content:center}   /* a phone: one under the other, the same width */
   .kl-portal p{font-size:13px}
 }
 .kl-msg-foot{font-size:12px;color:var(--text3);margin-top:.6rem}
-.kl-msg-foot .kl-tlink{font-size:12px}
+.kl-msg-foot .lnk-btn{display:flex;width:fit-content;margin-top:.5rem}
 /* Your Children: a line for each child, the details under it when asked for. */
 .kl-kid{padding:.65rem 0;border-top:1px solid var(--border)}
 .kl-kids>.kl-kid:first-child{border-top:0;padding-top:0}
 .kl-kid-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.kl-kid-row+*{margin-top:.6rem}
 .kl-kid-name{font-weight:600;font-size:14px;margin-right:6px}
-.kl-kid .kl-tlink{white-space:nowrap}
 /* Keylab Support: a short list, each row opening in place or going to the portal. */
 .kl-help-row{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;padding:.65rem 0;
   border:0;border-top:1px solid var(--border);background:none;font-family:inherit;font-size:13.5px;color:var(--text);
@@ -2078,10 +2079,10 @@ function _renderBody(){
   var logoSrc=KEYLAB_LOGO_SRC;
   var h;
   if(_klOnePageNow()){
-    // AC, 28 December 2026 — the enrolled family's page opens on one line: the logo, the portal's name, and Sign Out as a
-    // quiet link at the end of it (it was a button on a line of its own under a centred logo and title).
+    // AC, 28 December 2026 — the enrolled family's page opens on one line: the logo, the portal's name, and Sign Out at
+    // the end of it (it was on a line of its own under a centred logo and title).
     h='<div class="kl-top"><img src="'+logoSrc+'" alt="Keylab"><div class="kl-top-t">Keylab Family Portal</div>'+
-      '<button type="button" class="kl-tlink" onclick="doSignOut()">Sign Out</button></div>';
+      '<button type="button" class="lnk-btn" onclick="doSignOut()">Sign Out</button></div>';
   } else {
     h='<div style="text-align:center;margin-bottom:1.5rem">';
     h+='<img src="'+logoSrc+'" alt="Keylab" style="width:56px;height:56px;border-radius:0;margin-bottom:.6rem;display:block;margin-left:auto;margin-right:auto">';
@@ -3412,7 +3413,7 @@ function rHomeMsgGuide(){
   // works", so the card is the conversations and not a page of guidance. Cancel a Lesson is at the foot of Schedule now,
   // so its line says "in Schedule" rather than "at the top of Schedule".
   var h='<div class="kl-msg-foot">We will respond to your message as soon as possible, and within 1 business day maximum. '+
-    '<button type="button" class="kl-tlink" onclick="_klMsgGuideOpen=!_klMsgGuideOpen;render()">'+
+    '<button type="button" class="lnk-btn" onclick="_klMsgGuideOpen=!_klMsgGuideOpen;render()">'+
     (_klMsgGuideOpen?'Hide':'How messaging works')+'</button></div>';
   if(!_klMsgGuideOpen) return h;
   return h+'<div class="kl-guide" style="margin-top:.5rem"><ul>'+
@@ -3588,7 +3589,7 @@ function rHomeMessages(){
   // AC, 28 December 2026: Mark all read is in the band now, beside the count, instead of on a line of its own above the
   // conversations. [1.562]'s status for it still sits right under the band, where the button is.
   var h='<h2><span>Messages'+(unreadTotal?' <span class="ct">'+unreadTotal+' new</span>':'')+'</span>'+
-    (unreadTotal&&HOME_CONVOS.list.length?'<button type="button" class="kl-tlink" onclick="markAllHomeRead()">Mark all read</button>':'')+'</h2>';
+    (unreadTotal&&HOME_CONVOS.list.length?'<button type="button" class="lnk-btn" onclick="markAllHomeRead()">Mark all read</button>':'')+'</h2>';
   // [1.1246] — AC, 27 December 2026: the conversations first, how to use them under. On a phone the notes filled the first
   // screen, and the conversations started more than a screen down.
   if(HOME_CONVOS.loading && !HOME_CONVOS.list.length){
@@ -4694,7 +4695,7 @@ function rKlAttachRow(){
   var h='<input type="file" id="kl-att-file" class="att-input" multiple '+
         'accept="'+_klAttAccept()+'" onchange="klAttachChosen(this)">'+
         '<div class="att-guide">'+esc(KL_ATT_HINT)+
-          ' <button type="button" class="att-formats" onclick="klAttToggleFormats()">'+
+          ' <button type="button" class="lnk-btn att-formats" onclick="klAttToggleFormats()">'+
           esc(KL_ATT_FORMATS)+'</button>'+
           (KL_ATT_FORMATS_OPEN?'<span class="att-formats-list">'+esc(_klAttFormatList())+'</span>':'')+
         '</div>';
@@ -6589,11 +6590,11 @@ function rHomeSchedule(){
       h+='<p class="hint">No closures fall on your lesson days.</p>';
     }
   }
-  // AC, 28 December 2026: All Important Dates and the Keylab Google Calendar are links on one line now, not two buttons.
+  // AC, 28 December 2026: All Important Dates and the Keylab Google Calendar side by side; buttons again since [1.1257].
   // The calendar is hidden entirely until its URL is set in admin Settings, so it can never be a dead control (19 Aug).
   var _dLinks=[];
-  if(events.length) _dLinks.push('<button type="button" class="kl-tlink" onclick="toggleAllDates()">'+esc(_klAllDatesOpen?KL_DATES_HIDE:KL_DATES_ALL)+'</button>');
-  if(publicCfg.keylabCalendarUrl) _dLinks.push('<a class="kl-tlink" href="'+esc(publicCfg.keylabCalendarUrl)+'" target="_blank" rel="noopener">Keylab Google Calendar \u2197</a>');
+  if(events.length) _dLinks.push('<button type="button" class="lnk-btn" onclick="toggleAllDates()">'+esc(_klAllDatesOpen?KL_DATES_HIDE:KL_DATES_ALL)+'</button>');
+  if(publicCfg.keylabCalendarUrl) _dLinks.push('<a class="lnk-btn" href="'+esc(publicCfg.keylabCalendarUrl)+'" target="_blank" rel="noopener">Keylab Google Calendar</a>');
   if(_dLinks.length) h+='<div class="kl-links">'+_dLinks.join('')+'</div>';
   if(events.length) h+='<p class="kl-datenote">'+esc(KL_DATE_NOTE)+'</p>';
 
@@ -7319,7 +7320,7 @@ function rHomeOnePage(){
   // Here it opens under its row, with the other person on this account next to the family's own contact info.
   h+=_helpRow(_p2Label,'_klToggleParent2()',!!_supportAccOpen.parent2);
   if(_supportAccOpen.parent2) h+='<div class="kl-help-body">'+_rHomeParent2(true)+'</div>';
-  h+='<a class="kl-help-row" href="'+sb+'" target="_blank" rel="noopener"><span>Update Your Billing Info</span><span class="ch">\u2197</span></a>';
+  h+='<a class="kl-help-row" href="'+sb+'" target="_blank" rel="noopener"><span>Update Your Billing Info</span><span class="ch">\u203a</span></a>';
   h+='</div><p style="font-size:13px;color:var(--text3);margin:.75rem 0 0">Questions? Email us at <a href="mailto:info@keylab.nyc">info@keylab.nyc</a>.</p></div>';
   // "Your enrollment details" was removed from Support on 26 Aug: each child's own details carry the record (and the
   // accepted policy text). doGetProposal() overlays a pending change's not-yet-accepted terms onto s.day/s.teacher/etc.,
@@ -7343,8 +7344,8 @@ function _rHomeChildrenCard(kids){
     var lbl=phaseLabel(s.phase, s.availabilitySubmitted, avOpen, s.tcAcceptedAt, s.needsManualInvoice, _klPropExpired(s));
     h+='<div class="kl-kid" id="kl-enr-'+esc(s.studentId)+'">'+
       '<div class="kl-kid-row"><div>'+_klKidName(s, lbl)+'</div>'+
-      '<button type="button" class="kl-tlink" onclick="_homeEnrOpen['+jsq(s.studentId)+']=!_homeEnrOpen['+jsq(s.studentId)+'];render()">'+
-        (open?'Hide Details':'Enrollment Details \u203a')+'</button></div>';
+      '<button type="button" class="lnk-btn" onclick="_homeEnrOpen['+jsq(s.studentId)+']=!_homeEnrOpen['+jsq(s.studentId)+'];render()">'+
+        (open?'Hide Details':'Enrollment Details')+'</button></div>';
     // The same record the old card's Show Details drew: the un-overlaid one when a change is pending ([1.421], 26 Aug).
     if(open) h+=(s.currentEnrollment?_klCurrentEnrollmentFactsHtml(s):_klEnrollmentFactsHtml(s))+_rHomeChildDetail(s);
     h+=_rHomeSelfRelease(s);
@@ -8359,7 +8360,7 @@ function rSchedForm(forReg){
       var delNoteVal2=SC.slotNotes[i]||'';
       h+='<div class="av-slot" style="opacity:.75;font-size:13px;color:var(--text3);margin-bottom:.6rem">'+
         '<div style="margin-bottom:.35rem">'+esc(slot.day||'Time window '+(i+1))+' \u2014 removed. '+
-        '<a href=\'#\' onclick=\'SC.slotDeleted['+i+']=false;render();return false\' style=\'color:var(--acc)\'>Undo</a>'+
+        '<button type="button" class="lnk-btn" onclick="SC.slotDeleted['+i+']=false;render();return false">Undo</button>'+
         '</div>'+
         (isEdit?'<div class="field" style="margin:0">'+
           '<label style="font-size:11px;color:var(--text4)">Why removing this? (optional)</label>'+

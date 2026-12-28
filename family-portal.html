@@ -1655,7 +1655,7 @@ function _klLate(action, who, e, r){
 // second one's record, nor the availability they had sent, which kept the second one's own from being asked for.
 // Something new that belongs to a family goes in this list; check.js signs one out and compares the page with a new one.
 var KL_OURS=['TAB','_onePageSub','_regEmailFailed','students','familyParents','familyAddress','INV','_familyLoading','_familyLoadError','_lastFamilyLoadAt','busy',
-  'HOME_CONVOS','HOME_EXPANDED','_homeAsk','_klGiven','_shouldScrollMsgList','_shouldScrollToThread','KL_THREAD_CACHE','_klPrefetchDone','_klPrefetchBusy','_klPollAmendAt',
+  'HOME_CONVOS','HOME_EXPANDED','_homeAsk','_klGiven','_klBeside','_shouldScrollMsgList','_shouldScrollToThread','KL_THREAD_CACHE','_klPrefetchDone','_klPrefetchBusy','_klPollAmendAt',
   'KL_UNSENT','_klUnsentWho','KL_ATT_THUMBS','KL_ATT_PENDING','_klAttFiles','KL_ATT_BUSY','KL_ATT_FORMATS_OPEN','ATT_HELD','ACT','_actTimers',
   'LK','FP','SPW','PW_SHOW','RESET_TOKEN','RF','SC','TC','EDIT','_siblingNudgeId','_klSavedFlash','_srOpen','_srBusy','_supportAccOpen','_homeEnrOpen','_enrExpanded','_tcPolicyOpen','_policyOpen','_qaOpen','_klAllDatesOpen'];
 function _klForget(){
@@ -2247,6 +2247,7 @@ function doBackToEmailStep(){
 }
 
 function doCheckEmail(){
+  if(LF.checking) return;   // [1.1254] — nor here: Enter pressed again while it says Checking…
   var email=(document.getElementById('le')||{}).value||LF.email;
   LF.email=email.trim().toLowerCase();
   LF.emailNotFound=false;
@@ -2269,13 +2270,17 @@ function doCheckEmail(){
 }
 
 function doLogin(){
+  if(busy) return;   // [1.1254] — Enter pressed again while it says Signing in… sent the sign-in a second time; the button is off by then
   var password=(document.getElementById('lp')||{}).value||LF.password||'';
   LF.password=password;
   if(!LF.password){_klSignSay('Please enter your password.');return;}
   delete ACT.signin; busy=true; render();
   var email=LF.email;   // [1.1243] — a sign-in still on its way when another address is put in is not that one's
-  // [1.1251] — `open`: the answer brings the home page with it, and the conversation an emailed link was waiting to open.
-  _klAsk({action:'familyLogin', data:{familyEmail:LF.email, familyPassword:LF.password, open:true, openTeacherId:_pendingOpenTeacherId}}, function(e,r){
+  // [1.1254] — the page opens on the password's own answer, as the teacher's does; the rest is asked for in the same moment and
+  // comes after it. ([1.1251] had one answer bring all of it, so Signing in… stayed up while the server read the children and
+  // then the conversations: 12 seconds on the live tool, where the teacher's took 4.)
+  var key=_klSignKey(), ahead=null;
+  _klAsk({action:'familyLogin', data:{familyEmail:LF.email, familyPassword:LF.password, signInKey:key}}, function(e,r){
     if(LF.email!==email) return;
     busy=false;
     if(e||!r||!r.ok){
@@ -2285,10 +2290,10 @@ function doLogin(){
     _klEnter(r);   // [1.1243]
     try{sessionStorage.setItem('kl_email',LF.email);}catch(e){}
     if(LF.remember) _klSaveSession(r.token, r.familyId, MY_PARENT_SLOT);
-    _klGiven=r.opening||null;   // [1.1251]
-    if(window.scrollTo) window.scrollTo(0,0);   // it opens at once now, where the sign-in screen (and a phone's keyboard) had scrolled to
-    loadFamily();
+    if(window.scrollTo) window.scrollTo(0,0);   // [1.1251] — it opens from its top, not where the sign-in screen (and a phone's keyboard) had scrolled to
+    loadFamily(ahead);
   });
+  ahead=_klAheadOfSignIn(key);
 }
 
 // Triggered from the login screen's "Please create a password" button when
@@ -3181,11 +3186,54 @@ function _prefetchSchedulingData(){
   }
 }
 
-function loadFamily(){
-  // [1.1251] — the family came with the sign-in: drawn at once, with nothing left to wait for. Whatever did not come is asked for.
-  var given=(_klGiven && _klGiven.proposal)||null;
+// ── [1.1254] — a family's sign-in as quick as a teacher's ───────────────────
+// AC, 28 December 2026: *"It still takes a long time. The teacher portal login is super fast. Can the family login be the
+// same?"* The page opens on the password alone, and what fills it is never asked for in a row:
+//  - Their children and their conversations are asked for in the same moment as the password, with a key made for this one press
+//    of Sign In. The server waits for that password to be accepted, then answers as that sign-in; refused, they get nothing.
+//  - Whatever did not come that way is asked for as it always was, and so is all of it on the other ways in (a new password,
+//    a new family, Try Again), the conversations beside the children rather than after them. Whether a family has messaging is
+//    known only once their children are (_familyHasMessaging); a family without it has the conversations dropped unread.
+//  - The conversation an emailed link is waiting to open goes out as the page opens. Never a private one ([1.1138]): that opens
+//    only when the list says it is this parent's.
+var _klBeside=null;   // {list, conv, teacherId}: each a request on its way, or its answer (_klAhead)
+// A request sent before its answer can be used. What comes back takes the answer when it is wanted: one that failed is asked
+// for the ordinary way, and so is one ten seconds late, the first of the two to come being the one used. As everything here
+// ([1.1243]), only while the family it was taken for is still the one signed in.
+function _klAhead(send){
+  var got=null, use=null;
+  send(function(e,r){ got=[e,r]; if(use) use(e,r); });
+  return function(cb, ask){
+    var turn=_klTurn, done=false, asked=false;
+    var fin=function(e,r){ if(done || turn!==_klTurn) return; done=true; cb(e,r); };
+    var again=function(){ if(asked || done || turn!==_klTurn) return; asked=true; ask(fin); };
+    use=function(e,r){ if(!e && r && r.ok) fin(null,r); else again(); };
+    if(got) use(got[0],got[1]); else setTimeout(again, ASK_AGAIN_MS);
+  };
+}
+// The key: 48 characters nobody can guess, or none where the browser cannot make one, and then nothing is sent ahead.
+function _klSignKey(){
+  try{ var b=new Uint8Array(24); window.crypto.getRandomValues(b); return [].map.call(b, function(x){ return ('0'+x.toString(16)).slice(-2); }).join(''); }
+  catch(e){ return ''; }
+}
+// Straight to the server, not through _askTwice: signing in ends every read already out (_klForget), and these are that sign-in's own.
+function _klAheadOfSignIn(key){
+  if(!key) return null;
+  var send=function(action){ return _klAhead(function(cb){ _ASK.pass=true; api({action:action, data:{signInKey:key}}, cb); }); };
+  return { proposal:send('getProposal'), list:send('getFamilyConversations') };
+}
+function _klAskBeside(ahead){
+  if(_klGiven && _klGiven.conversations){ _klBeside=null; return; }   // already here, with an emailed link's answer
+  var id=/~p$/.test(_pendingOpenTeacherId) ? '' : _pendingOpenTeacherId;
+  var ask=function(cb){ fapi('getFamilyConversations', {}, cb); };
+  _klBeside={ teacherId:id,
+    list:_klAhead(function(cb){ if(ahead) ahead.list(cb, ask); else ask(cb); }),   // one refused is asked for now, not once the children are here
+    conv: id ? _klAhead(function(cb){ fapi('getConversation', {conversationType:'family_teacher', familyId:FAMILY_ID, teacherId:id}, cb); }) : null };
+}
+
+function loadFamily(ahead){   // ahead: [1.1254], what was asked for with the password
   PAGE='home'; TAB='home'; students=[]; _familyLoading=true; _familyLoadError='';
-  if(!given){ render(); loadHomeConversations(); }
+  render(); loadHomeConversations();
   _startMessagePolling();
   var tok=TOKEN;
   var landed=function(e,r){
@@ -3207,11 +3255,13 @@ function loadFamily(){
       return;
     }
     _applyProposalResp(r);
-    _klGiven=null;
+    _klGiven=null; _klBeside=null;   // [1.1254] — taken by now, or not theirs to have
     _prefetchSchedulingData();
     render();
   };
-  if(given) landed(null, given); else fapi('getProposal', {}, landed);
+  _klAskBeside(ahead);   // [1.1254] — before the children, whose answer may be here already and takes the conversations with it
+  var ask=function(cb){ fapi('getProposal', {}, cb); };
+  if(ahead) ahead.proposal(landed, ask); else ask(landed);
 }
 
 function rApp(){
@@ -3234,10 +3284,15 @@ function rApp(){
   // tuition, self-release) now live on Home. Families still mid-enrollment keep
   // both tabs, because they genuinely need them.
   var onePage=!_familyLoading && !_familyLoadError && _familyUsesOnePage();
+  var _signOut='<div style="display:flex;justify-content:flex-end;margin-bottom:1rem">'+
+    '<button type="button" class="lnk-btn" style="white-space:nowrap" onclick="doSignOut()">Sign Out</button>'+
+    '</div>';
+  // [1.1254] — their children are still on the way, so which of the two pages is theirs is not known: the wheel, as on a visit
+  // where they are signed in already, and Sign Out where the enrolled page has it. It drew the enrolling families' tabs and
+  // "Please use this page to submit your children's availability" for everybody, then took them away.
+  if(_familyLoading && !students.length && TAB==='home')
+    return _signOut+'<div style="text-align:center;padding:3rem"><span class="spin" style="font-size:20px">\u21bb</span></div>';
   if(onePage){
-    var _signOut='<div style="display:flex;justify-content:flex-end;margin-bottom:1rem">'+
-      '<button type="button" class="lnk-btn" style="white-space:nowrap" onclick="doSignOut()">Sign Out</button>'+
-      '</div>';
     // A deliberate sub-page visit for one child (BACKLOG 1.90) — the family
     // clicked a real CTA on a sibling's action card. Honoured instead of being
     // snapped Home, and always carries its own way back, since there is no tab
@@ -3717,6 +3772,7 @@ function loadHomeConversations(silent){
   if(!silent){ HOME_CONVOS.loading=true; render(); }
   var _ask=_homeAsk={at:Date.now()};
   var given=_klGiven; _klGiven=null;   // [1.1245]
+  var beside=_klBeside; _klBeside=null;   // [1.1254]
   var landed=function(e,r){
     if(_homeAsk===_ask) _homeAsk=null;
     HOME_CONVOS.loading=false;
@@ -3731,7 +3787,8 @@ function loadHomeConversations(silent){
       // [1.1138] — a link to a conversation of one parent's own opens it only where it is in this list: signed in as
       // the other parent, the page is the home page, with nothing of it.
       if(match || !/~p$/.test(target)){
-        toggleHomeThread(target, match?_klConvName(match):(target==='admin'?'Admin':''), given&&given.teacherId===target?given.conversation:null);
+        toggleHomeThread(target, match?_klConvName(match):(target==='admin'?'Admin':''), given&&given.teacherId===target?given.conversation:null,
+          beside&&beside.teacherId===target?beside.conv:null);   // [1.1254]
         return; // toggleHomeThread() already renders
       }
     }
@@ -3746,8 +3803,10 @@ function loadHomeConversations(silent){
     if(!silent||changed) render();
     _klPrefetchThreads();   // [1.398]
   };
+  var ask=function(cb){ fapi('getFamilyConversations', {}, cb); };
   if(given && given.conversations) landed(null, given.conversations);
-  else fapi('getFamilyConversations', {}, landed);
+  else if(beside) beside.list(landed, ask);   // [1.1254]
+  else ask(landed);
 }
 
 // ── [1.398] — a conversation is already there when it is opened ──────────
@@ -3916,7 +3975,7 @@ function _klMarkThreadRead(teacherId){
   fapi('markConversationRead', {conversationType:'family_teacher', familyId:FAMILY_ID, teacherId:teacherId}, function(){});
 }
 
-function toggleHomeThread(teacherId, teacherName, given){   // given: [1.1245], the conversation itself, already here
+function toggleHomeThread(teacherId, teacherName, given, beside){   // given: [1.1245], the conversation itself, already here; beside: [1.1254], asked for already
   // [1.361] — same rule as the staff portals: a file picked in one
   // conversation must not travel into another.
   _klAttClear();
@@ -3976,7 +4035,8 @@ function toggleHomeThread(teacherId, teacherName, given){   // given: [1.1245], 
   };
   if(given && given.ok){ landed(null, given); return; }   // [1.1245]
   render();
-  fapi('getConversation', {conversationType:'family_teacher', familyId:FAMILY_ID, teacherId:teacherId}, landed);
+  var ask=function(cb){ fapi('getConversation', {conversationType:'family_teacher', familyId:FAMILY_ID, teacherId:teacherId}, cb); };
+  if(beside) beside(landed, ask); else ask(landed);   // [1.1254]
 }
 
 // Manual "Refresh" — same fetch as opening the thread, without the polling

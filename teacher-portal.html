@@ -4361,6 +4361,7 @@ function rLogin(){
 }
 
 function doLogin(){
+  if(busy) return;   // [1.1254] — Enter pressed again while it says Signing in… sent the sign-in a second time; the button is off by then
   var email=(document.getElementById('te')||{}).value||LF.email;
   var password=(document.getElementById('tp')||{}).value||LF.password;
   LF.email=(email||'').trim().toLowerCase();

@@ -593,13 +593,6 @@ button:active:not(:disabled),
    means "not right now". */
 .kl-away{background:#FDECEC;border:1px solid #DC2626;color:#B91C1C;border-radius:8px;
   padding:9px 11px;font-size:12px;line-height:1.45;margin-bottom:.6rem;white-space:pre-wrap}
-/* "About [child]" pills (BACKLOG 1.161 #4). Only ever shown when a family has
-   more than one child with this teacher — otherwise the answer is obvious and
-   a control would be friction. */
-.kl-about{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11px;color:var(--text3,#5A5A55);margin-bottom:.5rem}
-.kl-about-pill{border:1px solid var(--border,#E3E3DE);background:var(--bg2,#F6F6F4);border-radius:20px;
-  padding:2px 10px;cursor:pointer;font-weight:600}
-.kl-about-pill.on{background:var(--acc,#1747C0);border-color:var(--acc,#1747C0);color:#fff}
 /* [1.756] — AC, 4 October 2026: the after-hours notice in the same red as the
    away notice. */
 .kl-sup-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:.7rem 0;border-top:1px solid var(--border,#E3E3DE)}
@@ -614,6 +607,7 @@ button:active:not(:disabled),
    the notice's own link colour and underline must not reach it. */
 .kl-crow+.kl-guide{margin-top:.75rem}   /* [1.1246] — the notes are under the contacts now */
 .kl-opus-note{font-size:12px;color:var(--text3);text-align:right;margin:-.5rem 0 .75rem}
+.kl-opus-note.under{text-align:left;margin:.3rem 0 0}
 .kl-cancel-btn,.kl-away a.kl-cancel-btn,.kl-afterhours a.kl-cancel-btn{margin:2px 2px;text-transform:none;letter-spacing:normal;text-decoration:none;font-style:normal;vertical-align:middle;color:var(--rt)}
 .kl-afterhours{background:#FDECEC;border:1px solid #DC2626;color:#B91C1C;border-radius:8px;
   padding:9px 11px;font-size:12px;line-height:1.45;margin-bottom:.6rem;white-space:pre-wrap}
@@ -2280,7 +2274,8 @@ function doLogin(){
   if(!LF.password){_klSignSay('Please enter your password.');return;}
   delete ACT.signin; busy=true; render();
   var email=LF.email;   // [1.1243] — a sign-in still on its way when another address is put in is not that one's
-  _klAsk({action:'familyLogin', data:{familyEmail:LF.email, familyPassword:LF.password}}, function(e,r){
+  // [1.1251] — `open`: the answer brings the home page with it, and the conversation an emailed link was waiting to open.
+  _klAsk({action:'familyLogin', data:{familyEmail:LF.email, familyPassword:LF.password, open:true, openTeacherId:_pendingOpenTeacherId}}, function(e,r){
     if(LF.email!==email) return;
     busy=false;
     if(e||!r||!r.ok){
@@ -2290,6 +2285,8 @@ function doLogin(){
     _klEnter(r);   // [1.1243]
     try{sessionStorage.setItem('kl_email',LF.email);}catch(e){}
     if(LF.remember) _klSaveSession(r.token, r.familyId, MY_PARENT_SLOT);
+    _klGiven=r.opening||null;   // [1.1251]
+    if(window.scrollTo) window.scrollTo(0,0);   // it opens at once now, where the sign-in screen (and a phone's keyboard) had scrolled to
     loadFamily();
   });
 }
@@ -3185,11 +3182,13 @@ function _prefetchSchedulingData(){
 }
 
 function loadFamily(){
-  PAGE='home'; TAB='home'; students=[]; _familyLoading=true; _familyLoadError=''; render();
-  loadHomeConversations();
+  // [1.1251] — the family came with the sign-in: drawn at once, with nothing left to wait for. Whatever did not come is asked for.
+  var given=(_klGiven && _klGiven.proposal)||null;
+  PAGE='home'; TAB='home'; students=[]; _familyLoading=true; _familyLoadError='';
+  if(!given){ render(); loadHomeConversations(); }
   _startMessagePolling();
   var tok=TOKEN;
-  fapi('getProposal', {}, function(e,r){
+  var landed=function(e,r){
     if(tok!==TOKEN) return;   // [1.1240] — signed out, or in again, while it came
     _familyLoading=false;
     if(e||!r||!r.ok){
@@ -3208,9 +3207,11 @@ function loadFamily(){
       return;
     }
     _applyProposalResp(r);
+    _klGiven=null;
     _prefetchSchedulingData();
     render();
-  });
+  };
+  if(given) landed(null, given); else fapi('getProposal', {}, landed);
 }
 
 function rApp(){
@@ -3547,21 +3548,8 @@ function rHomeThreadView(){
     h+='<div class="kl-guide">'+esc(c.closedNote||'')+'</div>';
     return h;
   }
-  // BACKLOG 1.161 #4 — which child is this about? Asked only when the answer
-  // is not obvious: one child with this teacher and it is set automatically,
-  // with nothing on screen. The thread stays one conversation per teacher
-  // (SPEC §3) — this labels the message, it does not split the thread.
-  var _kids=c.students||[];
-  if(_kids.length>1){
-    var _sel=_homeStudentId(t,_kids);
-    h+='<div class="kl-about"><span>About</span>'+
-      _kids.map(function(st){
-        return '<span class="kl-about-pill'+(_sel===st.studentId?' on':'')+'" '+
-          'onclick="HOME_EXPANDED.studentId='+jsq(st.studentId)+';render()">'+esc(st.studentName)+'</span>';
-      }).join('')+
-      '<span class="kl-about-pill'+(_sel?'':' on')+'" onclick="HOME_EXPANDED.studentId=\'\';render()">Something else</span>'+
-      '</div>';
-  }
+  // [1.1250] — "About: Mia / Eli / Something else" ([1.161] #4) stood here for a family with two children with this teacher.
+  // AC took the child's name off every message in September, so the answer reached nobody: AC, 27 December 2026, "Yes to all".
   // ~~No sending/disabled state: the message is already in the history by the
   // time the request goes out, so a spinner would be reporting on work the
   // family has no reason to care about (1.43).~~
@@ -3669,17 +3657,9 @@ function rHomeThreadView(){
   return h;
 }
 
-// Which child the composer is currently set to. Defaults to whatever the
-// conversation was last about, because a thread tends to stay on one child —
-// asking again for every message would be friction with no new information.
-function _homeStudentId(t,kids){
-  if(t.studentId!==undefined) return t.studentId;
-  var last='';
-  (t.messages||[]).forEach(function(m){ if(m.studentId) last=m.studentId; });
-  if(!last && kids.length===1) last=kids[0].studentId;
-  t.studentId=last;
-  return last;
-}
+// Which child a message is recorded against: the one child this teacher has in the family, or nobody when there are more.
+// [1.1250] — nobody is asked any more, so nothing is guessed either (it used to follow the last one chosen).
+function _homeStudentId(kids){ return kids.length===1 ? String(kids[0].studentId||'') : ''; }
 
 function closeHomeThread(){
   _klAttClear();   // [1.361] — a file picked for one teacher does not follow you
@@ -4326,7 +4306,7 @@ function sendHomeMessage(){
   // PARENT is writing (1.24) — together they are AC's "it always needs to
   // connect to the parent, including specific parent in 2 parent accounts."
   var _kidsNow=((HOME_CONVOS.list||[]).filter(function(x){return x.teacherId===t.teacherId;})[0]||{}).students||[];
-  var _stuId=_homeStudentId(t,_kidsNow);
+  var _stuId=_homeStudentId(_kidsNow);
   pending.studentId=_stuId;
   // [1.1082] — a failed send no longer takes the message out and puts its words back in the box: it stays, Not
   // Delivered, with Try Again and Edit (_klSendGo, above).
@@ -5324,10 +5304,8 @@ function rKlAutoBubble(m,mine){
 // can ask if they need clarification from the other party."
 //
 // So no bubble in any of the three portals carries a child's name now. The
-// composer's "About" picker STAYS — it records which child a message concerns
-// on the row itself, which is what the studio reads later — but its choice is
-// no longer drawn on the message. Flagged rather than removed as well: taking
-// out the picker is a separate decision and a family-facing one.
+// composer's "About" picker was kept then, as a separate decision; [1.1250] took
+// it off both portals (AC, 27 December 2026).
 
 // Returns a one-page family from a sub-page (BACKLOG 1.90) to their Home.
 // Clearing _onePageSub is what makes rApp()'s stale-TAB guard apply again.
@@ -5522,7 +5500,10 @@ function _klIsLs(s){
 // Its next lesson still to come, {date, time}, or null once they are over.
 function _klLsNext(s){
   var today=_klNyToday();   // [1.762]
-  var l=_klLsLessons(s).filter(function(x){var d=_parseYMD(x.date);return !isNaN(d.getTime())&&d>=today;});
+  var l=_klLsLessons(s).map(function(x){   // [1.1248] — a rescheduled one, on its new date
+    var m=((s&&s.movedLessons)||[]).filter(function(y){return y&&y.from===x.date&&y.to;})[0];
+    return m?{date:m.to,time:m.time||x.time}:x;
+  }).filter(function(x){var d=_parseYMD(x.date);return !isNaN(d.getTime())&&d>=today;});
   l.sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0;});
   return l[0]||null;
 }
@@ -5987,11 +5968,15 @@ function _klFloorDate(iso){
 // on a studio closure OR a day their teacher is away (s.absenceDates — the
 // Upcoming dates list beside it said "No lesson" while this named the same
 // day); none after the school year ends or the child's withdrawal date.
+// [1.1248] — and a lesson the teacher rescheduled is on its new date, not its usual one (s.movedLessons, dates and times
+// only). A date the teacher chose stands on whatever day it falls; one put off by a pause, or due after the last lesson,
+// is not a lesson.
 function _nextLessonDate(dayName, startDate, s, fromStart){
   var idx=_klDayIdx(dayName);
   if(idx===undefined) return null;
   var closures=publicCfg.closures||{};
-  var away={};
+  var away={}, moved=(s&&s.movedLessons)||[];
+  moved.forEach(function(m){ if(m&&m.from) away[m.from]=1; });
   ((s&&s.absenceDates)||[]).forEach(function(a){ if(a&&a.date) away[a.date]=1; });
   // fromStart: the FIRST lesson from the start date, whatever today is.
   var start=fromStart?new Date(0):_klNyToday();
@@ -6004,17 +5989,41 @@ function _nextLessonDate(dayName, startDate, s, fromStart){
   // [1.1135] — a confirmed Enrollment Change, on its dates: no lesson during a pause; a move's new day from its date.
   var lc=s&&s.lessonChange;
   var mvIdx=(lc&&lc.kind==='move'&&lc.to&&lc.to.day)?_klDayIdx(lc.to.day):undefined;
+  var paused=function(key){ return !!(lc&&lc.kind==='pause'&&key>=lc.date&&(!lc.back||key<lc.back)); };
+  var mv=null;
+  moved.forEach(function(m){
+    var f=m&&_klFloorDate(m.from), t=m&&_klFloorDate(m.to);
+    if(!f||!t||t<start||(end&&f>end)||paused(m.from)) return;
+    if(!mv||t<mv) mv=t;
+  });
   var c=new Date(start.getTime());
   for(var i=0;i<120;i++,c.setDate(c.getDate()+1)){
-    if(end && c>end) return null;
+    if(end && c>end) return mv;
+    if(mv && c>=mv) return mv;
     var key=c.getFullYear()+'-'+_p2(c.getMonth()+1)+'-'+_p2(c.getDate());
     var dIdx=(mvIdx!==undefined&&key>=lc.date)?mvIdx:idx;
     if(c.getDay()!==dIdx) continue;
     if(closures[key]||away[key]) continue;
-    if(lc&&lc.kind==='pause'&&key>=lc.date&&(!lc.back||key<lc.back)) continue;
+    if(paused(key)) continue;
     return new Date(c.getTime());
   }
-  return null;
+  return mv;
+}
+// "3:30 PM" as minutes from midnight, to put lessons in order; a time it cannot read goes last.
+function _klMins(t){
+  var x=String(t||'').trim().match(/^(\d{1,2}):(\d{2})\s*([AP])/i);
+  return x?((+x[1]%12)+(/p/i.test(x[3])?12:0))*60+(+x[2]):1440;
+}
+// [1.1248] — the times of the lessons on that date, earliest first. Usually the one, at its usual time; at the time the
+// teacher chose when it was moved there; both when a rescheduled lesson landed on the day of the next one.
+function _klTimesOn(s,d){
+  var key=d.getFullYear()+'-'+_p2(d.getMonth()+1)+'-'+_p2(d.getDate()), on=_klSlotOn(s,d), mv=(s&&s.movedLessons)||[];
+  var out=mv.filter(function(m){ return m&&m.to===key; }).map(function(m){ return m.time||on.time||''; });
+  // the usual lesson too, when there is one that day: asked of the same rule, with what was moved there left out
+  var usual=_nextLessonDate(s.day,key,Object.assign({},s,{movedLessons:mv.map(function(m){ return {from:m&&m.from}; })}));
+  if(usual&&usual.getTime()===d.getTime()) out.push(on.time||'');
+  out=out.filter(function(t,i){ return out.indexOf(t)===i; }).sort(function(a,b){ return _klMins(a)-_klMins(b); });
+  return out.length?out:[''];
 }
 // [1.1135] — the lesson as it stands on a date: a confirmed move's new day, time, teacher and length from its date.
 function _klSlotOn(s,d){
@@ -6344,6 +6353,8 @@ var _klAllDatesOpen=false;
 
 // AC, 27 December 2026 ([1.1246]): said beside each Cancel a Lesson button, which opened a sign-in page that is not this one.
 var KL_OPUS_NOTE='Opens Opus, which has its own sign-in.';
+// AC, 27 December 2026 ([1.1248]), under Next lesson.
+var KL_MOVED_NOTE='For canceled or rescheduled lessons, see your ', KL_MOVED_LINK='full lesson schedule';
 function rHomeSchedule(){
   // [1.756] — AC, 4 October 2026: a red "Cancel a lesson" button on the
   // Schedule header. The address is Settings' Scheduling & Billing one, the
@@ -6366,13 +6377,15 @@ function rHomeSchedule(){
     }
     if(!s.day) return;
     var _nd=_nextLessonDate(s.day, s.startDate, s);
-    lessons.push({ s:_klSlotOn(s,_nd), d:_nd });   // [1.1135] — after a move's date, the new time and teacher
+    // [1.1135] — after a move's date, the new time and teacher; [1.1248] — at the time the teacher rescheduled it to
+    (_nd?_klTimesOn(s,_nd):['']).forEach(function(t){ lessons.push({ s:_klSlotOn(s,_nd), d:_nd, time:t }); });
   });
   lessons.sort(function(a,b){
     if(!a.d && !b.d) return 0;
     if(!a.d) return 1;   // rows we couldn't date sink to the bottom
     if(!b.d) return -1;
-    return a.d - b.d;
+    // [1.1248] — two on one day: the earlier first. They stood in the children's order, so 6:30 PM could be above 5:00 PM.
+    return (a.d - b.d) || (_klMins(a.time||a.s.time) - _klMins(b.time||b.s.time));
   });
   if(lessons.length){
     h+='<div class="kl-subhd">Next lesson</div>';
@@ -6393,6 +6406,8 @@ function rHomeSchedule(){
         '<div class="kl-sub">'+esc([s.instrument,s.teacher].filter(Boolean).join(' · '))+'</div>'+
         '</div><div class="kl-when">'+when+'</div></div>';
     });
+    // [1.1248] — a lesson canceled or moved in Opus is known only there. His words; the last three open it.
+    h+='<p class="kl-datenote">'+esc(KL_MOVED_NOTE)+'<a href="'+sb+'" target="_blank" rel="noopener">'+esc(KL_MOVED_LINK)+'</a>.</p>';
   }
 
   // ── Important dates: always the next three, however far out.
@@ -6457,7 +6472,8 @@ function rHomeSchedule(){
   // "See your child's full lesson schedule" (BACKLOG 1.62) — same destination
   // as Support's "Check your schedule or cancel a lesson"; deliberate per AC,
   // since it's the natural place to look from here too.
-  h+='<div style="margin-top:.6rem"><a class="btn btn-s btn-sm" href="'+sb+'" target="_blank">See your child’s full lesson schedule</a></div>';
+  h+='<div style="margin-top:.6rem"><a class="btn btn-s btn-sm" href="'+sb+'" target="_blank">See your child’s full lesson schedule</a>'+
+    '<div class="kl-opus-note under">'+esc(KL_OPUS_NOTE)+'</div></div>';   // [1.1252]
 
   // Hidden entirely until the URL is set in admin Settings, so this can never
   // ship as a dead control (agreed with AC, 19 Aug).
@@ -7159,6 +7175,9 @@ function rHomeOnePage(){
   var _contacts=(HOME_CONVOS.list||[]);
   var _tchs=_contacts.filter(function(c){ return c.teacherId!=='admin' && c.canReply!==false && !c.privateTo; });   // [1.1138] — one row per teacher
   var _adm=_contacts.filter(function(c){ return c.teacherId==='admin'; })[0];
+  var _kidNames=_klEnrolled().map(function(st){ return String(st.studentName||'').trim().split(/\s+/)[0]||'your child'; })
+    .filter(function(x,i,arr){ return arr.indexOf(x)===i; });
+  _kidNames=_kidNames.length>1 ? _kidNames.slice(0,-1).join(', ')+' and '+_kidNames[_kidNames.length-1] : (_kidNames[0]||'');
   // [1.764] — AC's own wording, 4 October 2026, replacing Claude's ("you wrote
   // all of your own keylab support language … needs to be rewritten"). Every
   // heading, sentence and button label below is his; "See [first]'s Full
@@ -7167,11 +7186,9 @@ function rHomeOnePage(){
     _supRow('Cancel A Lesson',
       'You must cancel lessons directly here so that your teacher is notified. '+esc(KL_OPUS_NOTE),
       '<a class="btn btn-d btn-sm" href="'+sb+'" target="_blank" rel="noopener">Cancel a Lesson</a>')+
-    _klEnrolled().map(function(st){
-      var f=String(st.studentName||'').trim().split(/\s+/)[0]||'your child';
-      return _supRow('See '+esc(f)+'\u2019s Full Schedule','',
-        '<a class="btn btn-p btn-sm" href="'+sb+'" target="_blank" rel="noopener">See Full Schedule</a>');
-    }).filter(function(x,i,arr){ return arr.indexOf(x)===i; }).join('')+
+    // [1.1252] — one row for the family: every child's button opened the same page.
+    (_kidNames ? _supRow('See '+esc(_kidNames)+'\u2019s Full Schedule',esc(KL_OPUS_NOTE),
+      '<a class="btn btn-p btn-sm" href="'+sb+'" target="_blank" rel="noopener">See Full Schedule</a>') : '')+
     _tchs.map(function(c){
       var first=String(c.teacherName||'').trim().split(/\s+/)[0]||'your teacher';
       return _supRow('Message '+esc(c.teacherName||'your teacher'),
@@ -7193,7 +7210,7 @@ function rHomeOnePage(){
     _supRow('Update Your Contact Info','',
       '<button type="button" class="btn btn-p btn-sm" onclick="_supportAccOpen.contactDetails=!_supportAccOpen.contactDetails;render()">'+(_supportAccOpen.contactDetails?'Close':'Update Contact')+'</button>')+
     (_supportAccOpen.contactDetails ? '<div class="kl-sup-body">'+rHomeContactDetails()+'</div>' : '')+
-    _supRow('Update Your Billing Info','',
+    _supRow('Update Your Billing Info',esc(KL_OPUS_NOTE),
       '<a class="btn btn-p btn-sm" href="'+sb+'" target="_blank" rel="noopener">Update Billing</a>')+
     '<p style="font-size:13px;color:var(--text3);margin:.75rem 0 0">Questions? Email us at <a href="mailto:info@keylab.nyc">info@keylab.nyc</a>.</p>'+
     // "Your enrollment details" removed 26 Aug -- Enrollment Change

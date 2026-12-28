@@ -144,11 +144,6 @@ button:active:not(:disabled),
    it is the one that has to be the parent's name. */
 .row-parent{font-size:14.5px;font-weight:600;color:var(--text)}
 .row-student{font-size:12.5px;color:var(--text3);margin-top:2px}
-/* "About [child]" pills (1.161 #4), shown only when a teacher has more than
-   one child in that family. */
-.about-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11px;color:var(--text3);margin-bottom:.5rem}
-.about-pill{border:1px solid var(--border);background:var(--bg2);border-radius:20px;padding:2px 10px;cursor:pointer;font-weight:600}
-.about-pill.on{background:var(--acc);border-color:var(--acc);color:#fff}
 /* A system message never looks like a person's (AC, 1 Sept): no colour, a
    dashed edge, and one line until you ask for the rest. */
 /* [1.189] — the one bubble on the screen the family cannot see, and the only
@@ -507,10 +502,12 @@ button:active:not(:disabled),
 /* [1.127] — the offer to keep an edited template, and the naming step. Its
    own strip under the composer, never a browser prompt ([1.34]). */
 .tpl-saveas{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 0 0}
-/* [1.351] — the one line that connects an unfilled placeholder to the About
-   row that fills it. Amber rather than red: nothing is wrong yet. */
-.tpl-unfilled{font-size:11.5px;line-height:1.4;color:var(--at);background:var(--abg);
-  border:1px solid var(--amber);border-radius:var(--r);padding:5px 8px;margin-top:6px}
+/* [1.351] — an unfilled placeholder: the family's students to click ([1.1250]). Light blue, as every note that is not a
+   problem; it was amber. */
+.tpl-unfilled{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12.5px;line-height:1.4;color:var(--bt);background:var(--bbg);
+  border:1px solid var(--blue);border-radius:var(--r);padding:8px 10px;margin-top:6px}
+.tpl-unfilled span{flex:1 0 100%;font-weight:600}
+.tpl-unfilled .btn{background:#fff}
 .tpl-saveas input{flex:1 1 140px;min-width:120px}
 /* [1.127] — the merge tags, offered where a template is written. */
 .tpl-tags{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:.5rem}
@@ -2317,6 +2314,7 @@ select.cmp-lsel{font:inherit;font-size:13.5px;font-weight:700;padding:6px 8px;bo
 .mst-daylist{padding-bottom:4px}
 .mst-dayview .ms-arch .ms-entry{margin:6px 0 0}
 @media(max-width:899px){.mst-wide{display:none!important}}
+.mst-datesun{margin-top:14px}   /* [1.1249] */
 /* [1.892] the day's materials, a card of its own */
 .ms-day.mst-mats{margin:0 0 12px}.mst-mats>.ms-day-h{background:#311657}.mst-mats>.ms-day-h .mst-hstate{color:#311657}
 .mst-who{margin-left:auto;padding-left:10px;font-size:12px;color:var(--text3);white-space:nowrap}
@@ -4209,7 +4207,24 @@ function _renderBody(){
   }
   var _nowWinY=window.pageYOffset||document.documentElement.scrollTop||0;
   if(_prevWinY&&_nowWinY!==_prevWinY) window.scrollTo(0,_prevWinY);
+  if(_cmpLand) _cmpLandRun(el);   // [1.1249]
 }
+// ── [1.1249] — on a phone a conversation opens with its message box and Send on the screen ──────────────────────────────
+// AC, 27 December 2026: "The family page already opens with the box and Send showing, so I'd do the same here": "Yes to all".
+// They were under the screen, below the students' lessons and the messages. The page moves down by just enough to show Send,
+// never so far that the box's own top leaves the screen, and again when the messages arrive and push it down. The first touch,
+// key or turn of the wheel is the teacher's own, and nothing moves after it. A computer is left as it is.
+var _cmpLand=false;
+function _cmpLandRun(el){
+  if(!_isPhone()){ _cmpLand=false; return; }
+  var box=el.querySelector('.composer-wrap'), send=el.querySelector('.send-pair');
+  if(!box||!send) return;
+  var by=Math.min(send.getBoundingClientRect().bottom+12-window.innerHeight, box.getBoundingClientRect().top-8);
+  if(by>0) window.scrollBy(0,by);
+}
+if(typeof window!=='undefined'&&window.addEventListener) ['pointerdown','touchstart','wheel','keydown'].forEach(function(ev){
+  window.addEventListener(ev, function(){ _cmpLand=false; }, {passive:true, capture:true});
+});
 
 // [1.221] — focus without the browser's automatic scroll-into-view. Where
 // preventScroll is not honoured, the scroll offsets are put back by the
@@ -4775,7 +4790,7 @@ var GUIDE_COPY={
       // [1.1058] — PLACEHOLDER sentences for AC to read.
       {n:'Reschedule', k:'reschedule move moved change date time day makeup make-up rebook another day',
        q:'Click {{Reschedule}} beside the lesson date. Choose the lesson, the new date and the new time, and click {{Save}}.', m:[
-        'This changes the lesson on your page only. Change it in Opus too. The family is not told.',
+        'Changes made here are visible to the family. Teachers rescheduling their own lessons must also reschedule in Opus.',   // [1.1248] — AC's words, as on the form
         'The lesson shows on its new date, with the date it moved from, and is listed under its new day in {{Select Day View}} that week. Its reminder moves with it.',
         'To undo it, click {{Reschedule}}, choose the lesson and click {{Back to}} its date.'
       ]},
@@ -4816,7 +4831,7 @@ var GUIDE_COPY={
         // [1.907] — PLACEHOLDER sentence for AC to read.
         'Tick {{Reply needed}} beside {{Send}} to keep the conversation open for the family\u2019s answer. Unticked, the conversation ends when your message is sent and moves to {{Archived Conversations}}, unless a message in it is saved for review. The family\u2019s reply brings it back.',   // [1.960]
         'Opening a conversation marks it read. There is nothing to click. The reply clock starts when a message arrives, not when you open it. Reading a message or clicking {{Mark seen}} does not stop its timer. Only your reply does.',
-        'Both parents are ticked. Untick a parent to remove them and they will not see this message. If you teach more than one child in the family, use the {{About}} buttons to choose which child the message is about.',
+        'Both parents are ticked. Untick a parent to remove them and they will not see this message.',
         // [1.960] — a parent's ✅ Got it ([1.945]) takes the place of Read by. PLACEHOLDER sentence for AC to read.
         'Once the family reads your message, \u201cRead by\u201d appears with the parents\u2019 names and the time. If a parent clicks \u201c\u2705 Got it\u201d under your message or in its email, \u201c\u2705 [parent] has seen your message\u201d appears in its place. This is not a reply, and it does not end or reopen the conversation.',
         // [1.904] — PLACEHOLDER sentence for AC to read: the files are kept with the words.
@@ -4834,7 +4849,7 @@ var GUIDE_COPY={
         'Each new-message email also tells you when to reply:',
         {table:[
           ['The message was sent','The email says'],
-          ['Before 12pm, Monday to Friday','Please respond by asap today, or this evening at the latest.'],
+          ['Before 12pm, Monday to Friday','Please respond asap today, or this evening at the latest.'],
           ['After 12pm, Monday to Friday before 5pm','Please respond this evening or by 12pm tomorrow at the latest.'],
           ['From 5pm Friday, or over the weekend','Please respond asap if you can, or by 12pm Monday at the latest.']
         ]}
@@ -4888,7 +4903,7 @@ var GUIDE_COPY={
        q:'The formatting buttons show beside {{Aa}}, above the message box. Click {{Aa}} to hide them, or to show them again.'},   // [1.905]
       {n:'Templates', k:'saved message reuse quick reply canned',
        q:'Click {{Templates}} and choose one to insert it where your cursor is. Click {{Templates}} again to close the list. To keep the message you are writing, click {{Save as a new template}}.', m:[   // [1.905]
-        'If you teach more than one child in the family, choose the child beside {{About}} first, so the template fills in the right name.',
+        'If you teach more than one child in the family, click the student\u2019s name under the message box and the template fills in their details.',   // [1.1250]
         'You can also create templates on the {{Library}} tab with {{New template}}.'
       ]},
       {n:'Schedule Send', k:'later delay timer future time date schedule scheduled messages',
@@ -7722,7 +7737,8 @@ var MST_COPY={
   // [1.1058] — a lesson moved on the teacher's own page, not in Opus. PLACEHOLDER, all of it.
   reschedule:'Reschedule',newDate:'New date',newTime:'New time',
   movedFrom:function(w){return 'Moved from '+w;},movedTo:function(w){return 'Moved to '+w;},moveBack:function(d){return 'Back to '+d;},
-  opusToo:'This changes the lesson on your page only. Change it in Opus too.',
+  // [1.1248] — AC's words, 28 December 2026. It said "on your page only", which stopped being true.
+  opusToo:'Changes made here are visible to the family. Teachers rescheduling their own lessons must also reschedule in Opus.',
   chooseDate:'Choose the new date.',chooseTime:'Choose the new time.',dateNear:'Choose a date within 120 days of the lesson.',
   moveNotSaved:function(n){return 'The new date for '+n+'\u2019s lesson was not saved. Open '+n+' to save it again.';}
 };
@@ -7731,7 +7747,7 @@ var MST_SENT_NOW_MS=20000;   // [1.888] — how long a just-sent assignment says
 // [1.888] — messageId -> when THIS page heard it was sent, by this device's clock: a card fetched again from the server
 // keeps its green line, and a device whose clock differs from the server's still shows it for the twenty seconds.
 var _mstJustSent={};
-var MST={view:'',day:'',dayPicked:false,open:'',arch:false,archShow:'all',archQ:'',archDate:'',dayOpen:{},matsShut:false,tick:{},bulk:false,bulkAt:'',sched:false,schedAt:'',preview:false,previewHtml:'',
+var MST={view:'',day:'',dayPicked:false,open:'',arch:false,archShow:'all',archQ:'',archDate:'',dayOpen:{},matsShut:false,matsPhone:false,tick:{},bulk:false,bulkAt:'',sched:false,schedAt:'',preview:false,previewHtml:'',
   flash:'',top:false,busy:'',err:'',errFor:'',bulkErr:'',bulkBusy:false,listErr:'',
   lwMore:{},rem:null,mv:null};   // [1.1056] [1.1057] [1.1058]
 var MST_DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
@@ -7963,7 +7979,10 @@ function mstListPane(){
   if(MST.open==='drafts')h+=mstDraftList(drafts);
   if(MST.open==='sched')h+=mstSchedList(sched);
   if(MST.open==='reply')h+=mstReplyList(reply);
-  h+=rTchDates();   // [1.910]
+  // [1.1249] — AC, 27 December 2026: on a phone, today's students first and the dates under them. They filled the first
+  // screen, and the day's first student was below it. With All days the dates stay above, or nobody would reach them.
+  var dates=rTchDates(),dayOpen=!!(MST.day&&_mstDayHas(MST.day)&&MST.view!=='student');   // [1.910]
+  h+=dates&&dayOpen?'<div class="mst-wide">'+dates+'</div>':dates;
   var by={};
   R.students.forEach(function(s){var d=mstDayOf(s);if(d)(by[d]=by[d]||[]).push(s);});
   // [1.1058] — a chosen day is its next lesson date: lessons moved off it leave it, and lessons moved onto it join it.
@@ -7990,7 +8009,7 @@ function mstListPane(){
     h+='<div class="mst-dayh">'+esc(d)+'</div>';
     (MST.day?onDay(d):lists[d]).sort(function(a,b){return mstMins(mstTimeOf(a))-mstMins(mstTimeOf(b))||(a.studentName<b.studentName?-1:1);}).forEach(function(s){h+=mstRow(s);});
   });
-  if(day)h+='</div><div class="mst-sm mst-dayview">'+mstDayView(MST.day)+'</div>';
+  if(day)h+='</div><div class="mst-sm mst-dayview">'+mstDayView(MST.day)+'</div>'+(dates?'<div class="mst-sm mst-datesun">'+dates+'</div>':'');
   return h;
 }
 // ── [1.886] [1.892] — a day chosen: its materials, and last week's lesson summaries ──
@@ -8167,8 +8186,9 @@ function mstDayMats(day,list){
   // then sessions, then other files and links — and under it each page or part, with the students who need it. No tick
   // boxes and no "No file" marks (AC: *"Don't make the teacher do more than they need to"*).
   var got=_mstDayLessons(list),asked=got.asked,att=got.att;
-  var open=!MST.matsShut;
-  var h='<div class="ms-day mst-mats"><button type="button" class="ms-day-h ms-hbtn" aria-expanded="'+(open?'true':'false')+'" onclick="MST.matsShut=!MST.matsShut;render()">'+
+  // [1.1249] — on a phone it starts closed: open, a day's books filled the first screen and the first student was under it.
+  var phone=_isPhone(),flip=phone?'matsPhone':'matsShut',open=phone?MST.matsPhone:!MST.matsShut;
+  var h='<div class="ms-day mst-mats"><button type="button" class="ms-day-h ms-hbtn" aria-expanded="'+(open?'true':'false')+'" onclick="MST.'+flip+'=!MST.'+flip+';render()">'+
     '<span>'+esc(MST_COPY.matsFor(_mstLongDate(_mstNextLessonDay(day))))+'</span><span class="mst-hstate">'+esc(open?MS_COPY.close:MS_COPY.open)+'</span></button>';
   if(open){
     // [1.1247] — the day is on screen at sign-in now, before the students' pages are in: Claude is asked once they all are, not
@@ -10206,7 +10226,8 @@ var TTPL_COPY={
   grip:'Reorder',
   // [1.351] — shown only when a template left a child's details unfilled and
   // there is more than one child to choose between.
-  unfilled:'Choose which child this is about, above, and the details will fill themselves in.',
+  // [1.1250] — it said "above", at the About row. PLACEHOLDER; the students' names are the buttons after it.
+  unfilled:'Which student is this for?',
   savedToast:'Template Saved!',
   // His, from the link panel — same panel doing the same job.
   edit:'Edit', del:'Delete', save:'Save', cancel:'Cancel',
@@ -11183,7 +11204,7 @@ function rSectionedRoster(){
   // does not use the feature.
   h+=rScheduledLine();
   h+=rZone(TCH_COPY.sectionNew, news.length)+
-     (news.length?'<div class="thread-list">'+news.map(rConvRow).join('')+'</div>'
+     (news.length?'<div class="thread-list">'+news.map(_convRow1).join('')+'</div>'
                  :'<div class="zone-empty">Nothing waiting on you.</div>');
   // AC, 3 September (after seeing it live): "i don't like hidden areas that
   // only appear when they have a message in them like messages for review.
@@ -11312,7 +11333,7 @@ function rSectionedRoster(){
      esc(TCH_COPY.sectionStaff)+
      (staff.length?'<span class="zcount">'+staff.length+'</span>':'')+'</div>';
   if(STAFF_OPEN){
-    h+=(staff.length?'<div class="thread-list">'+staff.map(rConvRow).join('')+'</div>'
+    h+=(staff.length?'<div class="thread-list">'+staff.map(_convRow1).join('')+'</div>'
                     :'<div class="zone-empty">Nobody to show.</div>');
   }
   // ── [1.481] — MY LIBRARY, without writing a message first ──────────────
@@ -11344,7 +11365,7 @@ function rSectionedRoster(){
      esc(TCH_COPY.sectionClosed)+
      '<span class="sepc">'+shut.length+'</span></div>';
   if(CLOSED_OPEN){
-    h+=(shut.length?'<div class="thread-list">'+shut.map(rConvRow).join('')+'</div>'
+    h+=(shut.length?'<div class="thread-list">'+shut.map(_convRow1).join('')+'</div>'
                    :'<div class="zone-empty">Nothing closed.</div>');
   }
   return h;
@@ -11588,7 +11609,7 @@ function _rMark(text, q){
 //
 // Clicking opens the FAMILY's conversation — there is one per family, which is
 // [1.408]'s rule — **and carries the student with it**, so the About row is
-// already set. That is worth more than it looks: an unset student is the only
+// already set ([1.1250]: so a template fills in that student). That is worth more than it looks: an unset student is the only
 // case in practice where a merge tag cannot fill in, which is the message AC
 // photographed going to a parent as "[studentFirst]" ([1.454]).
 // [1.715] row 17 — a May–June child has dated lessons, each with its own time:
@@ -11709,6 +11730,9 @@ function _rowNames(r){
 //     four competing signals of [1.245], with no hierarchy between them.
 //
 // The metadata line goes with them: there is no second line but the preview.
+// [1.1249] — a list draws its rows through this: `map` hands a row's place in the list on as focusReview, so every conversation
+// but the first opened as if from Marked for review, at a message saved for review when it had one and not at the newest.
+function _convRow1(r){ return rConvRow(r); }
 function rConvRow(r, focusReview){
   var _f = focusReview ? ',true' : '';
   var open = r.kind==='family'
@@ -12198,27 +12222,13 @@ function openFamilyRow(familyId, focusReview){
   if(!t) return;
   openFamilyThread(t.familyId, t.parent1Name, t.parent2Name, focusReview);
 }
-// Defaults to whatever the conversation was last about — a thread tends to
-// stay on one child, and asking again every time would be friction with no new
-// information.
+// Which student a message is recorded against, and a template is filled in for: the only one this teacher has in the family;
+// the one whose page Message Family was clicked on ([1.457], openFamilyThread); or the one chosen under a template. With more
+// than one and none of those, nobody. [1.1250] — it no longer follows the last one chosen: nothing on screen would say so, and
+// a template would carry one child's name into a message about the other.
 function _threadStudentId(t){
-  // [1.457] — a student clicked in My Students is the answer, and it is
-  // consumed here rather than set on the thread by the opener: openFamilyThread
-  // REBUILDS ACTIVE_THREAD, so anything written on the old object is thrown
-  // away. Consumed once, so it cannot follow a teacher into the next thread
-  // they open — which is [1.276]'s rule about an amendment belonging to the
-  // thread it was started in, applied to a choice.
-  if(_pendingStudentId){
-    t.studentId=_pendingStudentId;
-    _pendingStudentId='';
-    return t.studentId;
-  }
-  if(t.studentId!==undefined) return t.studentId;
-  var last='';
-  (t.messages||[]).forEach(function(m){ if(m.studentId) last=m.studentId; });
-  if(!last && (t.students||[]).length===1) last=t.students[0].studentId;
-  t.studentId=last;
-  return last;
+  var k=t.students||[];
+  return t.studentId||(k.length===1?k[0].studentId:'');
 }
 
 // ── [1.263] — opening a conversation is one fast read ───────────────────
@@ -12476,17 +12486,23 @@ function openFamilyThread(familyId, p1, p2, focusReview){
                    draft:_draftGet('family', familyId), sending:false,
                    loading:!_had && !_knownEmpty, refreshing:_coming!=null, notifyP1:true, notifyP2:true,
                    parentsApart:!!_row.parentsApart,   // [1.1138]
-                   students:_row.students||[]};
+                   students:_row.students||[],
+                   // [1.457] — the student whose page this was opened from, taken here once ([1.1250]), so it cannot follow a
+                   // teacher into the next conversation they open; and only a student of this family
+                   studentId:(_row.students||[]).some(function(x){ return x.studentId===_pendingStudentId; })?_pendingStudentId:''};
+  _pendingStudentId='';
   _privDefault(ACTIVE_THREAD);   // [1.1138] — answering her private message starts with only her ticked
   if(_had||_knownEmpty) _rowUnreadClear(_req);   // [1.1082] — read now it is on screen, not when the answer comes
   _sendRestore('family:'+familyId);   // [1.753] stage 4 — a failed send's files and note come back with it
   _openPane('family');   // [1.336] — one pane, one open thing
   _shouldScrollMsgList=true;
+  _cmpLand=!focusReview;   // [1.1249]
   render();
   api({action:'getConversation', data:_req}, function(e,r){
     if(!ACTIVE_THREAD || ACTIVE_THREAD.familyId!==familyId || ACTIVE_THREAD.who!==_req.teacherId) return; // navigated away before this resolved; [1.1242] — or it was asked for by the teacher here before
     var _was=_thrSig(ACTIVE_THREAD), _drawn=ACTIVE_THREAD.loading||ACTIVE_THREAD.refreshing;   // [1.1082]
     var _ids={}; (ACTIVE_THREAD.messages||[]).forEach(function(m){ if(m.messageId) _ids[m.messageId]=true; });
+    setTimeout(function(){ _cmpLand=false; },0);   // [1.1249] — the last draw of an opening is the one below
     ACTIVE_THREAD.loading=false; ACTIVE_THREAD.refreshing=false; ACTIVE_THREAD.coming=null;   // [1.915]
     if(e||!r||!r.ok){ showMsg((r&&r.error)||'Could not load conversation.','e'); render(); return; }
     ACTIVE_THREAD.messages=_mergeLoaded(r.messages||[], ACTIVE_THREAD.messages);   // [1.493]
@@ -12741,20 +12757,9 @@ function rFamilyThread(){
         ? '<span class="closed-tag'+(_r&&_r.closedUnanswered?' unanswered':'')+'">'+
           esc(_r&&_r.closedUnanswered?TCH_COPY.endedUnanswered:'Archived')+'</span>'
         : ''));
-  // BACKLOG 1.161 #4 — which child, asked only when a teacher has more than
-  // one child in this family. One child and it is set automatically with
-  // nothing on screen.
-  var _kids=t.students||[];
-  if(_kids.length>1){
-    var _sel=_threadStudentId(t);
-    h+='<div class="about-row"><span>About</span>'+
-      _kids.map(function(st){
-        return '<span class="about-pill'+(_sel===st.studentId?' on':'')+'" '+
-          'onclick="ACTIVE_THREAD.studentId='+jsq(st.studentId)+';render()">'+esc(st.studentName)+'</span>';
-      }).join('')+
-      '<span class="about-pill'+(_sel?'':' on')+'" onclick="ACTIVE_THREAD.studentId=\'\';render()">Something else</span>'+
-      '</div>';
-  }
+  // [1.1250] — "About: Mia / Eli / Something else" ([1.161] #4) stood here for a family with two of this teacher's students.
+  // The name it chose was on no message and in no email (AC, 27 December 2026: "Yes to all"). A template that needs the
+  // name asks for it under the box, and only then: _tplUnfilledNote.
   h+=rComposer('family-composer',t.draft,'_composerSync(\'family-composer\')',sendBtn);
   // BACKLOG 1.135 — ask the office for help with a family question. Sharing,
   // not handing over: the conversation still ages against this teacher until
@@ -13658,6 +13663,7 @@ function sendFamilyMessage(sendAt){
   var _sk='family:'+t.familyId;   // [1.753] stage 4
   var clientMsgId=_sendIdFor(_sk, text);
   var _stuId=_threadStudentId(t);   // which child (1.161 #4)
+  t.studentId='';   // [1.1250] — chosen for this message; the next one is asked for again when it needs a name
   // [1.277] — the optimistic bubble carries the files too, drawn from what the
   // chips already know. Without this a message with a photo appears blank for
   // the length of a round trip, which is exactly the flicker [1.43] removed.
@@ -14327,11 +14333,13 @@ function openStaffThread(contactType, otherId, otherName, focusReview){
   _sendRestore(contactType==='admin'?'admin:admin':'staff:'+otherId);   // [1.753] stage 4
   _openPane('staff');    // [1.336] — one pane, one open thing
   _shouldScrollMsgList=true;
+  _cmpLand=!focusReview;   // [1.1249]
   render();
   api({action:'getConversation', data:reqData}, function(e,r){
     if(!ACTIVE_STAFF_THREAD || ACTIVE_STAFF_THREAD.otherId!==otherId || ACTIVE_STAFF_THREAD.who!==reqData.teacherId) return; // navigated away before this resolved; [1.1242]
     var _was=_thrSig(ACTIVE_STAFF_THREAD), _drawn=ACTIVE_STAFF_THREAD.loading;   // [1.1082]
     var _ids={}; (ACTIVE_STAFF_THREAD.messages||[]).forEach(function(m){ if(m.messageId) _ids[m.messageId]=true; });
+    setTimeout(function(){ _cmpLand=false; },0);   // [1.1249] — the last draw of an opening is the one below
     ACTIVE_STAFF_THREAD.loading=false; ACTIVE_STAFF_THREAD.refreshing=false;
     // [1.562] — in the thread's own header, where Refresh reports, rather than
     // in the corner. Loading and refreshing are the same area and the same
@@ -19521,13 +19529,14 @@ function _tplUnfilledTags(html){
 // "[parentFirst]" is noticed at once. What was missing is the next sentence.
 //
 // It happens for one reason in practice — a family with more than one child
-// this teacher teaches, and no child picked yet. The fix for it is already on
-// screen: the About row directly above the composer. A teacher who has not
-// connected the two sees a template that "did not work".
+// this teacher teaches, and no child picked yet. ~~The fix for it is already on
+// screen: the About row directly above the composer.~~ [1.1250] — the About row
+// is gone, and the students are here to click: the only time a teacher is asked.
 //
 // Only while the composer actually holds an unfilled child tag, and only where
 // picking a child is possible. It goes the moment they pick one.
 function _tplUnfilledNote(id){
+  if(id!=='family-composer') return '';   // the family's students are this conversation's alone
   var el=document.getElementById(id); if(!el) return '';
   var kids=(ACTIVE_THREAD&&ACTIVE_THREAD.students)||[];
   if(kids.length<2) return '';
@@ -19537,7 +19546,20 @@ function _tplUnfilledNote(id){
     return html.indexOf('['+tag+']')!==-1;
   });
   if(!open) return '';
-  return '<div class="tpl-unfilled">'+esc(TTPL_COPY.unfilled)+'</div>';
+  return '<div class="tpl-unfilled"><span>'+esc(TTPL_COPY.unfilled)+'</span>'+kids.map(function(k){
+    return '<button type="button" class="btn btn-s btn-sm" onclick="tplForStudent('+jsq(id)+','+jsq(k.studentId)+')">'+esc(k.studentName)+'</button>';
+  }).join('')+'</div>';
+}
+// [1.1250] — a student clicked there: the template's fields fill in, in the box, where they can be read before Send.
+function tplForStudent(id, studentId){
+  var t=ACTIVE_THREAD, el=document.getElementById(id); if(!t||!el) return;
+  t.studentId=studentId; t.stuPicked=true;
+  var asInserted=!!(TPL_USED && _composerClean(el)===TPL_USED.html);
+  el.innerHTML=_tplMerge(el.innerHTML);
+  _composerSync(id);
+  if(asInserted) TPL_USED.html=_composerClean(el);   // filled in, not edited: no offer to save it as a new template
+  actClear('send');   // the refusal that asked for this
+  render();
 }
 
 // [1.823] — are there words before the cursor on its own line (its list item, block or line)? Then a template goes
@@ -19559,6 +19581,8 @@ function tplUse(id, templateId){
   (STUDIO_TPLS||[]).concat(_savedTpls()).forEach(function(x){ if(x.templateId===templateId) t=x; });
   if(!t) return;
   var el=document.getElementById(id); if(!el) return;
+  // [1.1250] — a student chosen for the last template is not chosen for this one
+  if(ACTIVE_THREAD&&ACTIVE_THREAD.stuPicked){ ACTIVE_THREAD.studentId=''; ACTIVE_THREAD.stuPicked=false; }
   var body=_tplMerge(t.body);   // names filled in from this conversation
   el.focus();
   // [1.823] — at the cursor, the way a link goes in ([1.332]); with no cursor remembered, at the END. Focusing the
@@ -20309,7 +20333,7 @@ var TCH_COPY={
   // [1.438] — AC's question, verbatim, with placeholder buttons under it.
   // [1.454] — PLACEHOLDER, flagged. Shown beside Send when a merge tag could
   // not be filled in, which in practice means no child has been picked.
-  tagUnfilled:'Pick which child this is about \u2014 {tags} could not be filled in',
+  tagUnfilled:'Which student is this for? {tags} could not be filled in',   // [1.1250] — it said "Pick which child this is about"; the same question as beside the names
   // [1.438] AC's question, 8 September 2026. [1.1095] — asked again, in a window, with Cancel and End Conversation
   // (closeConversation) under it: AC, 10 December, "Yes, build it", and of the buttons "just say 'cancel'". ~~[1.916]'s
   // endNoReply ('End without replying'), closeUnansweredGo ('End it') and closeUnansweredBack ('Go back')~~ went with
@@ -23585,7 +23609,7 @@ function _ktForget(){
     open:{},trialOpen:{},note:null,lesson:{},timer:{},st:'',pick:null,asg:null};   // [1.732]
   // [1.1247] — all of it: the day view's own (dayOpen, matsShut) and Archived Lessons' were left out, so a teacher who signed in again on
   // the same page and chose a day had a blank page. Students opens on today now, so it would have been blank at once.
-  MST={view:'',day:'',dayPicked:false,open:'',arch:false,archShow:'all',archQ:'',archDate:'',dayOpen:{},matsShut:false,tick:{},bulk:false,bulkAt:'',sched:false,schedAt:'',preview:false,previewHtml:'',
+  MST={view:'',day:'',dayPicked:false,open:'',arch:false,archShow:'all',archQ:'',archDate:'',dayOpen:{},matsShut:false,matsPhone:false,tick:{},bulk:false,bulkAt:'',sched:false,schedAt:'',preview:false,previewHtml:'',
     flash:'',top:false,busy:'',err:'',errFor:'',bulkErr:'',bulkBusy:false,listErr:'',lwMore:{},rem:null,mv:null};   // [1.793] [1.1056]
   _mstLocal={}; _msNotePend={}; _msNoteOk={}; _msNoteSeq={}; _mstOut={}; _mstHide={};   // [1.805]/[1.806] — nothing unconfirmed carries over to the next teacher
   _msStuNote={}; _msNoteWait=null;   // [1.849]

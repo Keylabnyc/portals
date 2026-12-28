@@ -595,19 +595,48 @@ button:active:not(:disabled),
   padding:9px 11px;font-size:12px;line-height:1.45;margin-bottom:.6rem;white-space:pre-wrap}
 /* [1.756] — AC, 4 October 2026: the after-hours notice in the same red as the
    away notice. */
-.kl-sup-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:.7rem 0;border-top:1px solid var(--border,#E3E3DE)}
-.kl-sup-row:first-of-type{border-top:0}
-.kl-sup-t{flex:1 1 260px;font-size:13px;line-height:1.45}
-.kl-sup-t b{display:block;font-size:14px;margin-bottom:.15rem}
-.kl-sup-t span{color:var(--text3,#5A5A55)}
-.kl-sup-t span:empty{display:none}
-.kl-sup-b{display:flex;gap:6px;flex-wrap:wrap}
-.kl-sup-body{padding:.25rem 0 .75rem}
 /* [1.772] — the Schedule header's red Cancel a Lesson button, inside a notice:
    the notice's own link colour and underline must not reach it. */
 .kl-crow+.kl-guide{margin-top:.75rem}   /* [1.1246] — the notes are under the contacts now */
-.kl-opus-note{font-size:12px;color:var(--text3);text-align:right;margin:-.5rem 0 .75rem}
-.kl-opus-note.under{text-align:left;margin:.3rem 0 0}
+/* AC, 28 December 2026 — an enrolled family's home in four cards: Schedule, Messages, Your Children, Keylab Support.
+   Schedule keeps its full-width light bands (Schedule, Upcoming Important Dates); the other three take the admin
+   portal's dark grey band ([1.938]'s --hd), at the family page's own size. */
+:root{--hd:#5A5A5A;--hd-line:#4A4A4A;--hd-s:#E2E2E2}
+.card.kl-dk>h2:first-child{background:var(--hd);border-bottom-color:var(--hd-line);color:#fff;text-transform:none;letter-spacing:.01em;font-size:14px;font-weight:650}
+.card.kl-dk>h2:first-child .kl-tlink{color:var(--hd-s);font-size:12px;font-weight:500}
+/* A plain text link drawn as a button, for the small "do this" words inside a card. */
+.kl-tlink{background:none;border:0;padding:0;font-family:inherit;font-size:13px;font-weight:500;color:var(--link);cursor:pointer;text-decoration:none;text-align:left}
+.kl-tlink:hover{text-decoration:underline}
+/* The page's own header, one line, with Sign Out as a quiet link. */
+.kl-top{display:flex;align-items:center;gap:10px;margin-bottom:1rem}
+.kl-top img{width:36px;height:36px;display:block}
+.kl-top-t{flex:1;font-size:17px;font-weight:500;color:var(--text);letter-spacing:-.01em}
+.kl-top .kl-tlink{color:var(--text4)}
+.kl-links{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:.5rem}
+/* The one way into the scheduling and billing portal: two buttons and one sentence. */
+.kl-portal{margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border)}
+.kl-portal .kl-btns{display:flex;gap:8px;flex-wrap:wrap}
+.kl-portal p{font-size:12px;color:var(--text3);margin:.5rem 0 0}
+@media (max-width:600px){
+  .kl-portal .kl-btns .btn{flex:1 1 100%;justify-content:center}   /* a phone: one under the other, the same width */
+  .kl-portal p{font-size:13px}
+}
+.kl-msg-foot{font-size:12px;color:var(--text3);margin-top:.6rem}
+.kl-msg-foot .kl-tlink{font-size:12px}
+/* Your Children: a line for each child, the details under it when asked for. */
+.kl-kid{padding:.65rem 0;border-top:1px solid var(--border)}
+.kl-kids>.kl-kid:first-child{border-top:0;padding-top:0}
+.kl-kid-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.kl-kid-name{font-weight:600;font-size:14px;margin-right:6px}
+.kl-kid .kl-tlink{white-space:nowrap}
+/* Keylab Support: a short list, each row opening in place or going to the portal. */
+.kl-help-row{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;padding:.65rem 0;
+  border:0;border-top:1px solid var(--border);background:none;font-family:inherit;font-size:13.5px;color:var(--text);
+  cursor:pointer;text-align:left;text-decoration:none}
+.kl-help>.kl-help-row:first-child{border-top:0;padding-top:0}
+.kl-help-row .ch{color:var(--text5);flex:none;transition:transform .15s}
+.kl-help-row .ch.open{transform:rotate(90deg)}
+.kl-help-body{padding:0 0 .8rem;font-size:13px}
 .kl-cancel-btn,.kl-away a.kl-cancel-btn,.kl-afterhours a.kl-cancel-btn{margin:2px 2px;text-transform:none;letter-spacing:normal;text-decoration:none;font-style:normal;vertical-align:middle;color:var(--rt)}
 .kl-afterhours{background:#FDECEC;border:1px solid #DC2626;color:#B91C1C;border-radius:8px;
   padding:9px 11px;font-size:12px;line-height:1.45;margin-bottom:.6rem;white-space:pre-wrap}
@@ -2013,6 +2042,10 @@ function render(){
   _rendering=true;
   try{ _renderBody(); } finally { _rendering=false; }
 }
+// The enrolled family's one page is showing: rApp() draws it, and _renderBody() gives it the one-line header. Every
+// other page (signing in, the enrolling family's tabs, the wheel while the family loads) keeps the centred header.
+var KL_AUTH_PAGES={boot:1,locked:1,login:1,forgotpw:1,setpw:1,lookup:1,register:1};
+function _klOnePageNow(){ return !KL_AUTH_PAGES[PAGE] && !_familyLoading && !_familyLoadError && _familyUsesOnePage(); }
 function _renderBody(){
   var el=document.getElementById('app');
   if(!el) return;
@@ -2042,10 +2075,18 @@ function _renderBody(){
   // [1.1082] — a reader at the end of the conversation stays at the end through a redraw: a message that grows when its answer comes (its time, Edit and Unsend, or Not Delivered) no longer pushes the newest line below the edge.
   var _prevScrollEnd=!!_prevMsgList && _prevMsgList.scrollHeight-_prevMsgList.scrollTop-_prevMsgList.clientHeight<4;
   var logoSrc=KEYLAB_LOGO_SRC;
-  var h='<div style="text-align:center;margin-bottom:1.5rem">';
-  h+='<img src="'+logoSrc+'" alt="Keylab" style="width:56px;height:56px;border-radius:0;margin-bottom:.6rem;display:block;margin-left:auto;margin-right:auto">';
-  h+='<div style="font-size:20px;font-weight:400;color:var(--text);letter-spacing:-.01em">Keylab Family Portal</div>';
-  h+='</div>';
+  var h;
+  if(_klOnePageNow()){
+    // AC, 28 December 2026 — the enrolled family's page opens on one line: the logo, the portal's name, and Sign Out as a
+    // quiet link at the end of it (it was a button on a line of its own under a centred logo and title).
+    h='<div class="kl-top"><img src="'+logoSrc+'" alt="Keylab"><div class="kl-top-t">Keylab Family Portal</div>'+
+      '<button type="button" class="kl-tlink" onclick="doSignOut()">Sign Out</button></div>';
+  } else {
+    h='<div style="text-align:center;margin-bottom:1.5rem">';
+    h+='<img src="'+logoSrc+'" alt="Keylab" style="width:56px;height:56px;border-radius:0;margin-bottom:.6rem;display:block;margin-left:auto;margin-right:auto">';
+    h+='<div style="font-size:20px;font-weight:400;color:var(--text);letter-spacing:-.01em">Keylab Family Portal</div>';
+    h+='</div>';
+  }
   if(MSG.m) h+='<div class="msg m'+esc(MSG.t)+'">'+esc(MSG.m)+'</div>';
   if(PAGE==='boot')          h+=rBoot();
   else if(PAGE==='locked')   h+=rLocked();
@@ -3283,7 +3324,7 @@ function rApp(){
   // given. Enrollment likewise offered a page whose useful parts (policies,
   // tuition, self-release) now live on Home. Families still mid-enrollment keep
   // both tabs, because they genuinely need them.
-  var onePage=!_familyLoading && !_familyLoadError && _familyUsesOnePage();
+  var onePage=_klOnePageNow();
   var _signOut='<div style="display:flex;justify-content:flex-end;margin-bottom:1rem">'+
     '<button type="button" class="lnk-btn" style="white-space:nowrap" onclick="doSignOut()">Sign Out</button>'+
     '</div>';
@@ -3301,13 +3342,13 @@ function rApp(){
       var _backBar='<p style="font-size:13px;color:var(--text3);margin-bottom:1rem">'+
         rBackBtn('Back to home','_klGoHome()')+'</p>';
       var _subContent=(TAB==='enrollment')?rEnrollment(_onePageSub.studentId):rScheduling();
-      return _signOut+_backBar+_subContent;
+      return _backBar+_subContent;   // Sign Out is in the page's header line (_renderBody)
     }
     // TAB can still be pointing at a tab that no longer exists — e.g. a family
     // who was mid-enrollment last visit, or a stale deep link. Send them Home
     // rather than rendering a page they can no longer navigate away from.
     if(TAB!=='home') TAB='home';
-    return _signOut+rHome();
+    return rHome();   // Sign Out is in the page's header line (_renderBody)
   }
 
   var tabs='<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2rem">'+
@@ -3359,16 +3400,23 @@ function rBackBtn(label, onclick){
     esc(label)+'</button>';
 }
 
+var _klMsgGuideOpen=false;
 function rHomeMsgGuide(){
   // [1.760] — AC, 4 October 2026: "Review family support area and update
   // language, instructions, buttons, and general flow". One Cancel a Lesson
   // button on the page's Schedule header and one in Support, not a third here;
   // and, AC: "Support can stay at the bottom but the families may not know
   // about it, so you can tell them to go to the support area".
-  return '<div class="kl-guide"><ul>'+
-    '<li>We will respond to your message as soon as possible, and within 1 business day maximum.</li>'+
+  // AC, 28 December 2026 — his first sentence stays under the conversations; the rest open beneath it from "How messaging
+  // works", so the card is the conversations and not a page of guidance. Cancel a Lesson is at the foot of Schedule now,
+  // so its line says "in Schedule" rather than "at the top of Schedule".
+  var h='<div class="kl-msg-foot">We will respond to your message as soon as possible, and within 1 business day maximum. '+
+    '<button type="button" class="kl-tlink" onclick="_klMsgGuideOpen=!_klMsgGuideOpen;render()">'+
+    (_klMsgGuideOpen?'Hide':'How messaging works')+'</button></div>';
+  if(!_klMsgGuideOpen) return h;
+  return h+'<div class="kl-guide" style="margin-top:.5rem"><ul>'+
     '<li>You can contact your teacher directly if you are running late or need lesson support.</li>'+
-    '<li>To cancel a lesson, use Cancel a Lesson at the top of Schedule. Your teacher will be notified automatically.</li>'+
+    '<li>To cancel a lesson, use Cancel a Lesson in Schedule. Your teacher will be notified automatically.</li>'+
     '<li>Contact Admin for billing and general administrative assistance.</li>'+
     '<li>For more help, see Keylab Support at the bottom of this page.'+
       '<div style="margin-top:.35rem"><button type="button" class="btn btn-p btn-sm" onclick="_klGoTo(\'kl-support\')">Keylab Support</button></div></li>'+
@@ -3380,11 +3428,6 @@ function _klGoTo(id){
   // Instant, not smooth: the page redraws itself on its five-second poll, and a
   // smooth scroll still running when that lands stops where it is.
   if(el&&el.scrollIntoView) el.scrollIntoView(true);
-}
-// [1.760] — Support's Message rows: open that conversation and go to it.
-function _klMessage(teacherId, teacherName){
-  if(!(HOME_EXPANDED && HOME_EXPANDED.teacherId===teacherId)) toggleHomeThread(teacherId, teacherName);
-  setTimeout(function(){ _klGoTo('kl-messages'); },0);
 }
 // [1.760] — "View Policies" opens the first enrolled child's enrollment details,
 // which is where the policies the family accepted are drawn, and goes there.
@@ -3427,7 +3470,9 @@ function _klConvName(c){
 // two children the names join, which AC hasn't ruled on — flagged rather
 // than assumed settled.
 function _klContactSub(c){
-  if(_klRealId(c)==='admin') return '';
+  // AC, 28 December 2026 — what Admin is for, said where the family chooses whom to write to. It was a Keylab Support row
+  // of its own ("Contact admin for all scheduling, billing, and enrollment matters.").
+  if(_klRealId(c)==='admin') return 'Scheduling, billing and enrollment';
   var names=(c.studentNames||[]).map(function(n){ return String(n).trim().split(' ')[0]; }).filter(Boolean);
   if(!names.length) return '';
   var who=names.length===1?names[0]:names.slice(0,-1).join(', ')+' & '+names[names.length-1];
@@ -3539,7 +3584,10 @@ function rHomeMessages(){
   if(HOME_EXPANDED) return rHomeThreadView();
 
   var unreadTotal=(HOME_CONVOS.list||[]).reduce(function(n,c){ return n+(c.unread||0); },0);
-  var h='<h2>Messages'+(unreadTotal?'<span class="ct">'+unreadTotal+' new</span>':'')+'</h2>';
+  // AC, 28 December 2026: Mark all read is in the band now, beside the count, instead of on a line of its own above the
+  // conversations. [1.562]'s status for it still sits right under the band, where the button is.
+  var h='<h2><span>Messages'+(unreadTotal?' <span class="ct">'+unreadTotal+' new</span>':'')+'</span>'+
+    (unreadTotal&&HOME_CONVOS.list.length?'<button type="button" class="kl-tlink" onclick="markAllHomeRead()">Mark all read</button>':'')+'</h2>';
   // [1.1246] — AC, 27 December 2026: the conversations first, how to use them under. On a phone the notes filled the first
   // screen, and the conversations started more than a screen down.
   if(HOME_CONVOS.loading && !HOME_CONVOS.list.length){
@@ -3547,12 +3595,7 @@ function rHomeMessages(){
   }
   if(!HOME_CONVOS.list.length) return h+rHomeMsgGuide();
 
-  if(unreadTotal){
-    h+='<div style="text-align:right;margin-bottom:.4rem">'+
-      '<button type="button" class="lnk-btn"  onclick="markAllHomeRead()">Mark all read</button></div>'+
-      rAct('readall');   // [1.562] — beside the button, not in the corner
-  }
-  h+='<div class="kl-subhd">Your contacts</div>';
+  h+=rAct('readall');   // [1.562] — under the band that holds the button
   h+=HOME_CONVOS.list.map(rHomeContactRow).join('');
   return h+rHomeMsgGuide();
 }
@@ -6390,8 +6433,25 @@ function rHomeDayFilteredDates(){
   if(!Object.keys(byDay).length) return '<p class="hint">We don’t have a lesson day on file yet.</p>';
   var hits=_klDayFilteredHits();
   if(!hits.length) return '<p class="hint">No closures fall on your lesson days.</p>';
-  return hits.map(function(hit){ return _klDateRow(hit.e, hit.when, hit.who); }).join('');
+  return _klGroupHits(hits).map(_klDateGroupRow).join('');
 }
+// AC, 28 December 2026 — one row per event. A closure on several lesson days (Winter Break on Leo's Thursdays and Maya's
+// Tuesday) was a row for each day; now it is one row naming each child's day, in date order. A first lesson and a teacher's
+// absence are each already about one lesson, so they stay a row of their own. `hits` is _klDayFilteredHits(), whose
+// events come from one _klScheduleEvents() call, so the same event is the same object in every hit.
+function _klGroupHits(hits){
+  var groups=[];
+  hits.forEach(function(hit){
+    var g=null;
+    if(hit.e.kind!=='start'&&hit.e.kind!=='absence'){
+      for(var i=0;i<groups.length;i++){ if(groups[i].e===hit.e){ g=groups[i]; break; } }
+    }
+    if(!g){ g={e:hit.e, parts:[]}; groups.push(g); }
+    g.parts.push(hit.who?hit.who+' '+hit.when:hit.when);
+  });
+  return groups;
+}
+function _klDateGroupRow(g){ return _klDateRow(g.e, g.parts.join(' \u00b7 '), ''); }
 
 // ── [1.599] — AC's sentence, 12 September 2026. SUPPLIED AND FINAL ───────
 //
@@ -6414,17 +6474,12 @@ var _klAllDatesOpen=false;
 // AC, 27 December 2026 ([1.1246]): said beside each Cancel a Lesson button, which opened a sign-in page that is not this one.
 // AC, 28 December 2026: reworded so the family is not told a product name.
 var KL_OPUS_NOTE='Log into the secure scheduling and billing portal to cancel a lesson or manage your account.';
-// AC, 28 December 2026: under the Schedule card's Manage Your Schedule button.
-var KL_SCHEDULE_NOTE='Log into the secure scheduling and billing portal to manage your lesson schedule for the rest of the school year.';
 function rHomeSchedule(){
-  // [1.756] — AC, 4 October 2026: a red "Cancel a lesson" button on the
-  // Schedule header. The address is Settings' Scheduling & Billing one, the
-  // same the Messages tab's Cancel a Lesson button uses, so the two cannot
-  // point at different places; keylab.opus1.io/login if Settings has none.
-  var _cxl=_klBillingUrl();
-  var h='<div class="card"><h2 style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">Schedule'+
-    '<a class="btn btn-d btn-sm" href="'+esc(_cxl)+'" target="_blank" rel="noopener" style="text-transform:none;letter-spacing:normal">Cancel a Lesson</a></h2>'+
-    '<div class="kl-opus-note">'+esc(KL_OPUS_NOTE)+'</div>';
+  // AC, 28 December 2026 — the Schedule card is the lessons, the dates that touch them, and one way into the scheduling
+  // and billing portal at the end: Cancel a Lesson ([1.756]'s red button, which was in this header) beside Manage Your
+  // Schedule, with one sentence under both. The address is Settings' Scheduling & Billing one, the same the Messages
+  // tab's Cancel a Lesson button uses, so they cannot point at different places; keylab.opus1.io/login if Settings has none.
+  var h='<div class="card"><h2>Schedule</h2>';
   var sb=esc(_klBillingUrl());
 
   // ── Next lesson, soonest first — the child who has one tomorrow belongs
@@ -6449,7 +6504,7 @@ function rHomeSchedule(){
     return (a.d - b.d) || (_klMins(a.time||a.s.time) - _klMins(b.time||b.s.time));
   });
   if(lessons.length){
-    h+='<div class="kl-subhd">Next lesson</div>';
+    // AC, 28 December 2026: the lessons sit straight under the Schedule band; the "Next lesson" band above them is gone.
     lessons.forEach(function(L){
       var s=L.s;
       var first=s.studentName?s.studentName.trim().split(' ')[0]:'';
@@ -6518,29 +6573,26 @@ function rHomeSchedule(){
     if(_klAllDatesOpen){
       h+=rHomeDayFilteredDates();
     } else if(shown.length){
-      shown.slice(0,3).forEach(function(hit){
-        h+=_klDateRow(hit.e, hit.when, hit.who);
-      });
+      // The next three EVENTS (AC, 28 December 2026: one row per event, see _klGroupHits).
+      h+=_klGroupHits(shown).slice(0,3).map(_klDateGroupRow).join('');
     } else {
       h+='<p class="hint">No closures fall on your lesson days.</p>';
     }
-    h+='<div style="margin-top:.5rem"><button class="btn btn-s btn-sm" onclick="toggleAllDates()">'+
-      esc(_klAllDatesOpen?KL_DATES_HIDE:KL_DATES_ALL)+'</button></div>';
-    h+='<p class="kl-datenote">'+esc(KL_DATE_NOTE)+'</p>';
   }
+  // AC, 28 December 2026: All Important Dates and the Keylab Google Calendar are links on one line now, not two buttons.
+  // The calendar is hidden entirely until its URL is set in admin Settings, so it can never be a dead control (19 Aug).
+  var _dLinks=[];
+  if(events.length) _dLinks.push('<button type="button" class="kl-tlink" onclick="toggleAllDates()">'+esc(_klAllDatesOpen?KL_DATES_HIDE:KL_DATES_ALL)+'</button>');
+  if(publicCfg.keylabCalendarUrl) _dLinks.push('<a class="kl-tlink" href="'+esc(publicCfg.keylabCalendarUrl)+'" target="_blank" rel="noopener">Keylab Google Calendar \u2197</a>');
+  if(_dLinks.length) h+='<div class="kl-links">'+_dLinks.join('')+'</div>';
+  if(events.length) h+='<p class="kl-datenote">'+esc(KL_DATE_NOTE)+'</p>';
 
-  // "See your child's full lesson schedule" (BACKLOG 1.62) — same destination
-  // as Support's "Check your schedule or cancel a lesson"; deliberate per AC,
-  // since it's the natural place to look from here too.
-  // AC, 28 December 2026: the button is "Manage Your Schedule", with its own sentence under it.
-  h+='<div style="margin-top:.6rem"><a class="btn btn-s btn-sm" href="'+sb+'" target="_blank">Manage Your Schedule</a>'+
-    '<div class="kl-opus-note under">'+esc(KL_SCHEDULE_NOTE)+'</div></div>';   // [1.1252]
-
-  // Hidden entirely until the URL is set in admin Settings, so this can never
-  // ship as a dead control (agreed with AC, 19 Aug).
-  if(publicCfg.keylabCalendarUrl){
-    h+='<div style="margin-top:.6rem"><a class="btn btn-s btn-sm" href="'+esc(publicCfg.keylabCalendarUrl)+'" target="_blank">Keylab Google Calendar</a></div>';
-  }
+  // The scheduling and billing portal, once. Manage Your Schedule was "See your child's full lesson schedule" (BACKLOG
+  // 1.62) and had its own sentence; AC's mockup of 28 December 2026 gives both buttons the one sentence.
+  h+='<div class="kl-portal"><div class="kl-btns">'+
+    '<a class="btn btn-d" href="'+sb+'" target="_blank" rel="noopener">Cancel a Lesson</a>'+
+    '<a class="btn btn-p" href="'+sb+'" target="_blank" rel="noopener">Manage Your Schedule</a></div>'+
+    '<p>'+esc(KL_OPUS_NOTE)+'</p></div>';
   return h+'</div>';
 }
 
@@ -7129,10 +7181,11 @@ function rHomeOnePage(){
   // AC's original ask: "dates, amounts, and status clearly on home page
   // without having to click anywhere."
   // [1.334] — the cards split by CHILD, not by family. See the note below.
-  var _todo='', _settledCards='';
+  // AC, 28 December 2026: an enrolled child is a line in one Your Children card (_rHomeChildrenCard), not a card each.
+  var _todo='', _settledKids=[];
   students.forEach(function(s){
     if(KL_ACTIONABLE_PHASES[s.phase||'']) _todo+=_rHomeChildActionCard(s);
-    else if(s.phase==='Enrolled')         _settledCards+=_rHomeChildActionCard(s);
+    else if(s.phase==='Enrolled')         _settledKids.push(s);
   });
 
   // ── [1.329] — the settled family's page, in AC's order ──────────────────
@@ -7187,128 +7240,98 @@ function rHomeOnePage(){
   // before [1.329] — the two ends stay where they were and only the mixed
   // family, which had no correct answer before, gets one.
   var _schedule=rHomeSchedule();
-  var _messages='<div class="card" id="kl-messages">'+rHomeMessages()+'</div>';   // [1.760] — Support's "Go to Messages" lands here
+  // AC, 28 December 2026: Messages, Your Children and Keylab Support carry the admin portal's dark band (.kl-dk).
+  var _messages='<div class="card kl-dk" id="kl-messages">'+rHomeMessages()+'</div>';   // [1.760] — Support's "Go to Messages" lands here
 
-  h+= _todo + _schedule + _messages + _settledCards;
+  h+= _todo + _schedule + _messages + _rHomeChildrenCard(_settledKids);
 
   // Monthly Tuition was removed entirely here (BACKLOG 1.51, AC's call). The
   // Billing & invoices button it carried is not lost — Keylab Support's
-  // "Billing info & payment history" goes to the same place.
+  // "Update Your Billing Info" goes to the same place.
 
   // ── Self-release ──
-  // Ported from the old Home, where it lived inside each child's dashboard
-  // card. Real functionality (ages 10–17 only), so it has to survive the
-  // rebuild — dropping it would quietly remove a family's ability to authorize
-  // their child to arrive and leave unaccompanied. Sits down here with the
-  // other occasional actions rather than up among the everyday information:
-  // most families do this once, if ever.
-  // [1.299] — AC: "family page self release is not supposed to be in it's own
-  // isolated area." The card is gone. Granting still appears in each child's
-  // own card; the granted record appears under the policies, with the rest of
-  // what that family agreed to.
+  // [1.299] — AC: "family page self release is not supposed to be in it's own isolated area." An enrolled child's is in
+  // their line in Your Children now (AC, 28 December 2026). A child still taking lessons through an Enrollment Change, or
+  // Confirmed to Enroll and keeping lessons, has no line there (their card is at the top), so theirs stays here.
   var srRows='';
-  _klEnrolled().forEach(function(s){ srRows+=_rHomeSelfRelease(s); });
+  _klEnrolled().forEach(function(s){ if(s.phase!=='Enrolled') srRows+=_rHomeSelfRelease(s); });
   if(srRows) h+='<div class="card">'+srRows+'</div>';
 
   // ── Keylab Support ──
-  // All copy below already existed in the portal; AC approved reusing it
-  // rather than writing new text. Note "reschedule" is deliberately absent —
-  // families cannot reschedule (AC, 19 Aug).
-  // [1.760] — AC, 4 October 2026: "Review family support area and update
-  // language, instructions, buttons, and general flow to make that area more
-  // helpful to families." Approved as a draft the same day. Each row is one
-  // heading, one sentence saying what happens, and one button. The trial and
-  // contact-info wording is the copy AC approved on 26 August; "Message your
-  // teacher or the office" and "Studio policies" come back as ROWS that go to
-  // the Messages card and the child's enrollment details, rather than the
-  // separate items AC removed on 26 August as "not necessary", because a
-  // family reading Support had no way to find either.
+  // History: [1.760] (AC, 4 October 2026) made it a row per job — heading, sentence, button — in his order, and [1.764]
+  // put every word of it in his own voice. "Reschedule" is deliberately absent: families cannot reschedule (AC, 19 Aug).
+  //
+  // AC, 28 December 2026, on the whole page: "a big confusing list of various blocks and words and buttons." Keylab
+  // Support is now a short list of rows, because three of its jobs are done elsewhere on the page and were being said
+  // twice: Cancel A Lesson and See Full Schedule are Schedule's two buttons, and the Message rows are the Messages card's
+  // own conversations, each of which now says what it is for. What is left:
+  //   Studio Policies             -> the policies the family accepted, in the first child's details (_klOpenPolicies)
+  //   Book A Trial Lesson…        -> opens in place: AC's sentence of 26 August, verbatim, and his button
+  //   Update Your Contact Info    -> opens in place, as before
+  //   Add A Second Parent         -> opens [1.426]'s block in place; it was a card of its own under this one
+  //   Update Your Billing Info    -> the scheduling and billing portal
   var sb=esc(_klBillingUrl());
-  var _supRow=function(head, text, btn){
-    return '<div class="kl-sup-row"><div class="kl-sup-t"><b>'+head+'</b><span>'+text+'</span></div><div class="kl-sup-b">'+btn+'</div></div>';
+  var _helpRow=function(label, onclick, open){
+    return '<button type="button" class="kl-help-row" onclick="'+onclick+'"><span>'+esc(label)+'</span>'+
+      '<span class="ch'+(open?' open':'')+'">\u203a</span></button>';
   };
-  // [1.760] — AC, 4 October 2026, the rows by name and in this order: "Keep
-  // functions separate, even if they use the same button": Cancel A Lesson,
-  // See All Scheduled Lessons, Message [teacher], Message Admin, Studio
-  // Policies, Request A Spot For A Sibling, Update Your Contact or Billing Info.
-  // Message rows appear only while messaging is open to the family, and only
-  // for a teacher they can still write to (one row per teacher).
-  var _contacts=(HOME_CONVOS.list||[]);
-  var _tchs=_contacts.filter(function(c){ return c.teacherId!=='admin' && c.canReply!==false && !c.privateTo; });   // [1.1138] — one row per teacher
-  var _adm=_contacts.filter(function(c){ return c.teacherId==='admin'; })[0];
-  var _kidNames=_klEnrolled().map(function(st){ return String(st.studentName||'').trim().split(/\s+/)[0]||'your child'; })
-    .filter(function(x,i,arr){ return arr.indexOf(x)===i; });
-  _kidNames=_kidNames.length>1 ? _kidNames.slice(0,-1).join(', ')+' and '+_kidNames[_kidNames.length-1] : (_kidNames[0]||'');
-  // [1.764] — AC's own wording, 4 October 2026, replacing Claude's ("you wrote
-  // all of your own keylab support language … needs to be rewritten"). Every
-  // heading, sentence and button label below is his; "See [first]'s Full
-  // Schedule" has no sentence by his choice ("no explanation text").
-  h+='<div class="card" id="kl-support"><h2>Keylab Support</h2>'+
-    _supRow('Cancel A Lesson',
-      'You must cancel lessons directly here so that your teacher is notified. '+esc(KL_OPUS_NOTE),
-      '<a class="btn btn-d btn-sm" href="'+sb+'" target="_blank" rel="noopener">Cancel a Lesson</a>')+
-    // [1.1252] — one row for the family: every child's button opened the same page.
-    (_kidNames ? _supRow('See '+esc(_kidNames)+'\u2019s Full Schedule',esc(KL_OPUS_NOTE),
-      '<a class="btn btn-p btn-sm" href="'+sb+'" target="_blank" rel="noopener">See Full Schedule</a>') : '')+
-    _tchs.map(function(c){
-      var first=String(c.teacherName||'').trim().split(/\s+/)[0]||'your teacher';
-      return _supRow('Message '+esc(c.teacherName||'your teacher'),
-        'Contact your teacher for all teaching related matters, including lesson assignments, instrument advice, etc.',
-        '<button type="button" class="btn btn-p btn-sm" onclick="_klMessage('+jsq(c.teacherId)+','+jsq(c.teacherName||'')+')">Message '+esc(first)+'</button>');
-    }).join('')+
-    (_adm ? _supRow('Message Admin',
-      'Contact admin for all scheduling, billing, and enrollment matters.',
-      '<button type="button" class="btn btn-p btn-sm" onclick="_klMessage(\'admin\','+jsq(_adm.teacherName||'Admin')+')">Message Admin</button>') : '')+
-    (_klEnrolled().length ? _supRow('Studio Policies',
-      'Read the studio policies for help understanding how to manage your child\u2019s enrollment and lesson schedule.',
-      '<button type="button" class="btn btn-p btn-sm" onclick="_klOpenPolicies()">View Policies</button>') : '')+
-    // AC, 4 October: "that actually is a good button the trial lesson button …
-    // that was correct". The sentence is AC's approved wording of 26 August,
-    // verbatim, under his new heading.
-    _supRow('Book A Trial Lesson For A Sibling',   // AC, 5 October 2026
-      'If you want to enroll another child, you can book a trial lesson directly here. The trial lesson will hold the time slot as the intended spot for the school year. You\u2019ll have two days after the trial to decide if you want to enroll or not.',
-      '<a class="btn btn-p btn-sm" href="https://keylab.opus1.io/w/kids-trial-lesson" target="_blank" rel="noopener">Book a Trial Lesson</a>')+
-    _supRow('Update Your Contact Info','',
-      '<button type="button" class="btn btn-p btn-sm" onclick="_supportAccOpen.contactDetails=!_supportAccOpen.contactDetails;render()">'+(_supportAccOpen.contactDetails?'Close':'Update Contact')+'</button>')+
-    (_supportAccOpen.contactDetails ? '<div class="kl-sup-body">'+rHomeContactDetails()+'</div>' : '')+
-    _supRow('Update Your Billing Info',esc(KL_OPUS_NOTE),
-      '<a class="btn btn-p btn-sm" href="'+sb+'" target="_blank" rel="noopener">Update Billing</a>')+
-    '<p style="font-size:13px;color:var(--text3);margin:.75rem 0 0">Questions? Email us at <a href="mailto:info@keylab.nyc">info@keylab.nyc</a>.</p>'+
-    // "Your enrollment details" removed 26 Aug -- Enrollment Change
-    // students now get the same record (and, unlike this old item, the
-    // accepted policy text too) from _rHomeEnrDetailsToggle() on their own
-    // Home card, same as Enrolled and accepted-Confirmed-to-Enroll
-    // students. This item was also quietly showing the wrong data by this
-    // point: doGetProposal() overlays a pending change's not-yet-accepted
-    // terms onto s.day/s.teacher/etc., so "What you accepted, and when"
-    // was describing terms nobody had accepted yet. currentEnrollment (the
-    // un-overlaid snapshot) fixes that on the card; removing the
-    // duplicate here means there's nothing left to drift.
-    '</div>';
-
-  // ── [1.426] — adding a second parent, put back ─────────────────────────
-  //
-  // AC, 8 September 2026: *"There is no way on the family page to add a 2nd
-  // parent for a family with an enrolled student, so I can't test the two
-  // parent messaging."*
-  //
-  // **It was not a missing feature. It was a regression.** The whole block —
-  // invite, resend, and "is a co-manager for this account" — has existed all
-  // along in `_rHomeParent2()`, and it is called from `rHome()`, which is the
-  // page a family sees WHILE THEY ARE STILL ENROLLING. The first line of
-  // rHome() sends an enrolled family to this function instead, so from the
-  // moment their child was enrolled the block stopped being drawn.
-  //
-  // **[1.36]'s one-page rebuild dropped it**, exactly as it dropped the
-  // enrollment record that had to be put back afterwards. Same rebuild, same
-  // shape of loss: a block that was not on anybody's list because nobody had
-  // noticed it was gone.
-  //
-  // It sits with "Update your contact info" because that is what it is — the
-  // other person on this account — and at the bottom, where it was.
-  h+=_rHomeParent2();
+  var _p2Label = MY_PARENT_SLOT==='parent2' ? 'Parent 1' : (familyParents.p2 ? 'Second Parent' : 'Add A Second Parent');
+  h+='<div class="card kl-dk" id="kl-support"><h2>Keylab Support</h2><div class="kl-help">';
+  if(_klEnrolled().length) h+=_helpRow('Studio Policies','_klOpenPolicies()',false);
+  h+=_helpRow('Book A Trial Lesson For A Sibling','_supportAccOpen.trial=!_supportAccOpen.trial;render()',!!_supportAccOpen.trial);   // AC, 5 October 2026
+  if(_supportAccOpen.trial){
+    h+='<div class="kl-help-body"><p style="margin-bottom:.6rem">If you want to enroll another child, you can book a trial lesson directly here. The trial lesson will hold the time slot as the intended spot for the school year. You\u2019ll have two days after the trial to decide if you want to enroll or not.</p>'+
+      '<a class="btn btn-p btn-sm" href="https://keylab.opus1.io/w/kids-trial-lesson" target="_blank" rel="noopener">Book a Trial Lesson</a></div>';
+  }
+  h+=_helpRow('Update Your Contact Info','_supportAccOpen.contactDetails=!_supportAccOpen.contactDetails;render()',!!_supportAccOpen.contactDetails);
+  if(_supportAccOpen.contactDetails) h+='<div class="kl-help-body">'+rHomeContactDetails()+'</div>';
+  // ── [1.426] — adding a second parent ──
+  // AC, 8 September 2026: "There is no way on the family page to add a 2nd parent for a family with an enrolled student."
+  // [1.36]'s one-page rebuild had dropped _rHomeParent2(), which the enrolling family's page (rHome) still draws as a card.
+  // Here it opens under its row, with the other person on this account next to the family's own contact info.
+  h+=_helpRow(_p2Label,'_klToggleParent2()',!!_supportAccOpen.parent2);
+  if(_supportAccOpen.parent2) h+='<div class="kl-help-body">'+_rHomeParent2(true)+'</div>';
+  h+='<a class="kl-help-row" href="'+sb+'" target="_blank" rel="noopener"><span>Update Your Billing Info</span><span class="ch">\u2197</span></a>';
+  h+='</div><p style="font-size:13px;color:var(--text3);margin:.75rem 0 0">Questions? Email us at <a href="mailto:info@keylab.nyc">info@keylab.nyc</a>.</p></div>';
+  // "Your enrollment details" was removed from Support on 26 Aug: each child's own details carry the record (and the
+  // accepted policy text). doGetProposal() overlays a pending change's not-yet-accepted terms onto s.day/s.teacher/etc.,
+  // so an Enrollment Change child reads currentEnrollment (the un-overlaid snapshot) on their own card instead.
 
   return h;
+}
+
+// AC, 28 December 2026 — every enrolled child in one card, a line each: name, the Enrolled chip and the instrument, with
+// "Enrollment Details" opening what the old card's Show Details did ([1.421]'s record and the policies the family
+// accepted) and what the family submitted. It was a card per child whose message was "X is enrolled! See below for
+// details…". Self-release, for a child 10 to 17 who has not been given it, sits in the child's own line ([1.299]).
+// The line keeps the old card's id, kl-enr-<studentId>, which is where Studio Policies (_klOpenPolicies) goes.
+function _rHomeChildrenCard(kids){
+  if(!kids.length) return '';
+  var avOpen=isTruthy(publicCfg.availabilityOpen);
+  var h='<div class="card kl-dk"><h2>Your Children</h2><div class="kl-kids">';
+  kids.forEach(function(s){
+    var open=!!_homeEnrOpen[s.studentId];
+    var lbl=phaseLabel(s.phase, s.availabilitySubmitted, avOpen, s.tcAcceptedAt, s.needsManualInvoice, _klPropExpired(s));
+    h+='<div class="kl-kid" id="kl-enr-'+esc(s.studentId)+'">'+
+      '<div class="kl-kid-row"><div>'+
+        '<div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px"><span class="kl-kid-name">'+esc(s.studentName)+'</span>'+_renderChips(lbl)+'</div>'+
+        (s.instrument?'<div class="kl-sub">'+esc(s.instrument)+'</div>':'')+
+      '</div>'+
+      '<button type="button" class="kl-tlink" onclick="_homeEnrOpen['+jsq(s.studentId)+']=!_homeEnrOpen['+jsq(s.studentId)+'];render()">'+
+        (open?'Hide Details':'Enrollment Details \u203a')+'</button></div>';
+    // The same record the old card's Show Details drew: the un-overlaid one when a change is pending ([1.421], 26 Aug).
+    if(open) h+=(s.currentEnrollment?_klCurrentEnrollmentFactsHtml(s):_klEnrollmentFactsHtml(s))+_rHomeChildDetail(s);
+    h+=_rHomeSelfRelease(s);
+    h+='</div>';
+  });
+  return h+'</div></div>';
+}
+// Opening the second-parent row with nobody added yet is asking to add one, so the form shows at once rather than
+// behind [1.426]'s "+ Add a second parent" link.
+function _klToggleParent2(){
+  _supportAccOpen.parent2=!_supportAccOpen.parent2;
+  if(_supportAccOpen.parent2 && MY_PARENT_SLOT!=='parent2' && !familyParents.p2) INV.open=true;
+  render();
 }
 
 // PLACEHOLDER COPY — flagged for AC. Shown only when the single registration
@@ -7449,8 +7472,9 @@ function doSignOut(){
 // surfaced by default (per AC's direction) — showing a collapsed "+ Add a
 // second parent" link unless a parent2 is already on file, in which case
 // it shows their name/status instead.
-function _rHomeParent2(){
-  var h='<div class="card">';
+// inner: drawn under Keylab Support's second-parent row (AC, 28 December 2026) rather than as a card of its own.
+function _rHomeParent2(inner){
+  var h=inner?'<div>':'<div class="card">';
   if(MY_PARENT_SLOT==='parent2'){
     // Viewing as Parent 2 — just show Parent 1's contact info. Parent 2
     // doesn't invite or manage Parent 1, so none of the invite/setup UI

@@ -998,8 +998,7 @@ input[type=checkbox]{width:13px;height:13px;padding:0;margin:0;border:0;border-r
    6 September). Small, one line, above the chips: it has to be readable
    without being the loudest thing in the composer. */
 .att-guide{font-size:11px;line-height:1.45;color:var(--text4);padding:6px 0 0}
-.att-formats{background:none;border:0;padding:0;font:inherit;font-weight:600;
-  color:var(--link);text-decoration:underline;cursor:pointer}
+.att-guide .att-formats{padding:3px 9px;font-size:11.5px;margin:4px 0}   /* [1.1260] — a button; it was underlined words */
 .att-formats-list{display:block;font-weight:600;color:var(--text3);padding-top:2px;
   letter-spacing:.02em}
 /* [1.277] — attachments.
@@ -9644,9 +9643,9 @@ function _msPickPanel(p){
     '<button type="button" class="btn btn-s ms-sm ms-pick-up" onclick="msPickDevice()">'+esc(TLIB_COPY.fromDevice)+'</button>'+
     // [1.904] — a message's limits and the drag-and-drop hint, here where a file is added (they sat under every message box)
     (msg?'<div class="att-guide">'+esc(TCH_COPY.attachHint)+
-      ' <button type="button" class="att-formats" onclick="attToggleFormats()">'+esc(TCH_COPY.attachFormats)+'</button>'+
+      ' <button type="button" class="lnk-btn att-formats" onclick="attToggleFormats()">'+esc(TCH_COPY.attachFormats)+'</button>'+
       (ATT_FORMATS_OPEN?'<span class="att-formats-list">'+esc(_attFormatList())+'</span>':'')+'</div><div class="att-guide">'+esc(TLIB_COPY.dropHint)+'</div>'+
-      '<div class="att-guide">'+esc(TCH_COPY.socialHintA)+' <button type="button" class="att-formats" onclick="switchTab(\'photos\');window.scrollTo(0,0)">'+esc(SP_COPY.tab)+'</button> '+esc(TCH_COPY.socialHintB)+'</div>':'');   // [1.1026]
+      '<div class="att-guide">'+esc(TCH_COPY.socialHintA)+' <button type="button" class="lnk-btn att-formats" onclick="switchTab(\'photos\');window.scrollTo(0,0)">'+esc(SP_COPY.tab)+'</button> '+esc(TCH_COPY.socialHintB)+'</div>':'');   // [1.1026]
   if(p.busy)h+='<div class="att-guide"><span class="spin">&#8635;</span> '+esc(TCH_COPY.attachOne)+'</div>';
   h+=_msPickDevHtml(p);
   if(p.err)h+='<div class="tt-err">'+esc(p.err)+'</div>';

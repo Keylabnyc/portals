@@ -6487,8 +6487,8 @@ var _klAllDatesOpen=false;
 var KL_OPUS_NOTE='Log into the secure scheduling and billing portal to cancel a lesson or manage your account.';
 function rHomeSchedule(){
   // AC, 28 December 2026 — the Schedule card is the lessons, the dates that touch them, and one way into the scheduling
-  // and billing portal at the end: Cancel a Lesson ([1.756]'s red button, which was in this header) beside Manage Your
-  // Schedule, with one sentence under both. The address is Settings' Scheduling & Billing one, the same the Messages
+  // and billing portal at the end: Cancel a Lesson ([1.756]'s red button, which was in this header) beside Scheduling /
+  // Billing Portal, with one sentence under both. The address is Settings' Scheduling & Billing one, the same the Messages
   // tab's Cancel a Lesson button uses, so they cannot point at different places; keylab.opus1.io/login if Settings has none.
   var h='<div class="card"><h2>Schedule</h2>';
   var sb=esc(_klBillingUrl());
@@ -6598,11 +6598,12 @@ function rHomeSchedule(){
   if(_dLinks.length) h+='<div class="kl-links">'+_dLinks.join('')+'</div>';
   if(events.length) h+='<p class="kl-datenote">'+esc(KL_DATE_NOTE)+'</p>';
 
-  // The scheduling and billing portal, once. Manage Your Schedule was "See your child's full lesson schedule" (BACKLOG
+  // The scheduling and billing portal, once. [1.1261] — it was Manage Your Schedule; AC, 28 December 2026: "the confusion comes
+  // from which account are they managing?", so the button names the place. Before that, "See your child's full lesson schedule" (BACKLOG
   // 1.62) and had its own sentence; AC's mockup of 28 December 2026 gives both buttons the one sentence.
   h+='<div class="kl-portal"><div class="kl-btns">'+
     '<a class="btn btn-d" href="'+sb+'" target="_blank" rel="noopener">Cancel a Lesson</a>'+
-    '<a class="btn btn-p" href="'+sb+'" target="_blank" rel="noopener">Manage Your Schedule</a></div>'+
+    '<a class="btn btn-p" href="'+sb+'" target="_blank" rel="noopener">Scheduling / Billing Portal</a></div>'+
     '<p>'+esc(KL_OPUS_NOTE)+'</p></div>';
   return h+'</div>';
 }

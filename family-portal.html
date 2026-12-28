@@ -6412,9 +6412,10 @@ function toggleAllDates(){ _klAllDatesOpen=!_klAllDatesOpen; render(); }
 var _klAllDatesOpen=false;
 
 // AC, 27 December 2026 ([1.1246]): said beside each Cancel a Lesson button, which opened a sign-in page that is not this one.
-var KL_OPUS_NOTE='Opens Opus, which has its own sign-in.';
-// AC, 27 December 2026 ([1.1248]), under Next lesson.
-var KL_MOVED_NOTE='For canceled or rescheduled lessons, see your ', KL_MOVED_LINK='full lesson schedule';
+// AC, 28 December 2026: reworded so the family is not told a product name.
+var KL_OPUS_NOTE='Log into the secure scheduling and billing portal to cancel a lesson or manage your account.';
+// AC, 28 December 2026: under the Schedule card's Manage Your Schedule button.
+var KL_SCHEDULE_NOTE='Log into the secure scheduling and billing portal to manage your lesson schedule for the rest of the school year.';
 function rHomeSchedule(){
   // [1.756] — AC, 4 October 2026: a red "Cancel a lesson" button on the
   // Schedule header. The address is Settings' Scheduling & Billing one, the
@@ -6466,8 +6467,7 @@ function rHomeSchedule(){
         '<div class="kl-sub">'+esc([s.instrument,s.teacher].filter(Boolean).join(' · '))+'</div>'+
         '</div><div class="kl-when">'+when+'</div></div>';
     });
-    // [1.1248] — a lesson canceled or moved in Opus is known only there. His words; the last three open it.
-    h+='<p class="kl-datenote">'+esc(KL_MOVED_NOTE)+'<a href="'+sb+'" target="_blank" rel="noopener">'+esc(KL_MOVED_LINK)+'</a>.</p>';
+    // [1.1248]'s "For canceled or rescheduled lessons…" line under Next lesson was removed by AC, 28 December 2026.
   }
 
   // ── Important dates: always the next three, however far out.
@@ -6532,8 +6532,9 @@ function rHomeSchedule(){
   // "See your child's full lesson schedule" (BACKLOG 1.62) — same destination
   // as Support's "Check your schedule or cancel a lesson"; deliberate per AC,
   // since it's the natural place to look from here too.
-  h+='<div style="margin-top:.6rem"><a class="btn btn-s btn-sm" href="'+sb+'" target="_blank">See your child’s full lesson schedule</a>'+
-    '<div class="kl-opus-note under">'+esc(KL_OPUS_NOTE)+'</div></div>';   // [1.1252]
+  // AC, 28 December 2026: the button is "Manage Your Schedule", with its own sentence under it.
+  h+='<div style="margin-top:.6rem"><a class="btn btn-s btn-sm" href="'+sb+'" target="_blank">Manage Your Schedule</a>'+
+    '<div class="kl-opus-note under">'+esc(KL_SCHEDULE_NOTE)+'</div></div>';   // [1.1252]
 
   // Hidden entirely until the URL is set in admin Settings, so this can never
   // ship as a dead control (agreed with AC, 19 Aug).

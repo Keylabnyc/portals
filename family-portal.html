@@ -1246,6 +1246,7 @@ function _gotoSchedulingForStudent(id) {
   // gotoScheduling() only sets TAB, which rApp() would otherwise override.
   if(id && _familyUsesOnePage()){
     _onePageSub={tab:'scheduling', studentId:id};
+    _shouldScrollTop=true;   // [1.1256] — the button can be low on the page, in Your Children: open this at its beginning
   }
   gotoScheduling();
 }
@@ -5846,6 +5847,12 @@ function _rHomeSelfRelease(s){
   return h;
 }
 
+// [1.1256] — a child's name, tags and instrument as a line in Your Children has them.
+function _klKidName(s, chips){
+  return '<div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px"><span class="kl-kid-name">'+esc(s.studentName)+'</span>'+_renderChips(chips)+'</div>'+
+    (s.instrument?'<div class="kl-sub">'+esc(s.instrument)+'</div>':'');
+}
+
 // Compact per-child status summary -- header (name + instrument), phase
 // chips, key schedule/price details once a real slot exists, and a short
 // phase-appropriate status line. Shared across Home, Enrollment, and
@@ -5884,6 +5891,7 @@ function _rChildStatusSummary(s, opts){
   h+='<div><span class="stu-name" style="font-size:18px">'+esc(s.studentName)+'</span>';
   if(s.instrument) h+='<div style="font-size:12px;color:var(--text4);margin-top:5px">'+esc(s.instrument)+'</div>';
   h+='</div>'+_renderChips(lbl)+'</div>';
+  if(opts && opts.inLine) h='<div style="margin-bottom:.4rem">'+_klKidName(s, lbl)+'</div>';   // [1.1256]
 
   if(showDashboard&&ph==='Enrollment Change'){
     // [1.715] row 6 — AC: *"make it clear to the family about the new vs old
@@ -5990,8 +5998,9 @@ function _rChildStatusSummary(s, opts){
 // ============================================================
 // Everything a settled family needs on one screen: next lesson, messages,
 // tuition, upcoming dates, support. Any student with a proposal to review,
-// availability to submit, or an enrollment change in flight gets their own
-// action card at the top of this same page (_rHomeChildActionCard) rather
+// one being processed, or an enrollment change in flight gets their own
+// action card at the top of this same page (_rHomeChildActionCard; a child
+// with only availability to submit is in Your Children since [1.1256]) rather
 // than being scoped out — Step 2 of this rebuild (BACKLOG 1.63), so a family
 // with one enrolled child and a newly-added sibling in the pipeline (e.g. via
 // the Support "Book a Trial Lesson" flow) keeps the enrolled child's Home
@@ -6003,7 +6012,8 @@ var KL_ACTIONABLE_PHASES={'Leads':1,'Pending':1,'Holding':1,'Trial Booked':1,'Pr
 
 // [1.334] — _klHasActionable() was here and went with the family-level
 // question it answered. The split is per child now and is made in the loop
-// itself: KL_ACTIONABLE_PHASES decides which pile each card goes in, and
+// itself: _klAsksFamily() decides which pile each card goes in ([1.1256]; it
+// was this list, which now only says who has a card at all), and
 // asking the same question of the whole family is what produced the bug.
 function _familyUsesOnePage(){
   if(!students.length) return false;
@@ -7054,7 +7064,8 @@ function _rHomeEnrDetailsToggle(s){
   return h;
 }
 
-function _rHomeChildActionCard(s){
+// inLine ([1.1256]): a line in Your Children, not a card of its own. Only for a child _klAsksFamily() says no to.
+function _rHomeChildActionCard(s, inLine){
   var avOpen=isTruthy(publicCfg.availabilityOpen);
   var ph=s.phase||'';
   var avSubmitted=isTruthy(s.availabilitySubmitted);
@@ -7136,8 +7147,8 @@ function _rHomeChildActionCard(s){
     h+=_rHomeChildDetail(s);
     h+='</div>';
   } else {
-    h+='<div class="card-stu">';
-    h+=_rChildStatusSummary(s);
+    h+='<div class="'+(inLine?'kl-kid':'card-stu')+'">';
+    h+=_rChildStatusSummary(s, {inLine:!!inLine});
     var ctas=[];
     if((ph==='Proposal'||ph==='Confirmed to Enroll')&&!isAccepted&&!_klPropExpired(s)){   // [1.651]
       ctas.push('<button class="btn btn-p btn-sm" onclick="gotoEnrollment('+jsq(s.studentId)+')">Review and Accept Proposal</button>');
@@ -7158,6 +7169,17 @@ function _rHomeChildActionCard(s){
   return h;
 }
 
+// [1.1256] — is this child's enrollment waiting on the family? AC, 28 December 2026: "Having the unregistered child be the
+// first thing they see is odd if no action is required for the 2nd child, like a pending enrollment, needing to accept the
+// policies, etc. Once a multi-child family has at least one child registered, if there is not action required for another
+// child or children, these children can be included in the your children section". A proposal to accept, an accepted one
+// being processed, and an Enrollment Change are at the top. Availability to submit or sent, a spot held, a trial booked and
+// a proposal that has expired are in Your Children, their buttons with them.
+function _klAsksFamily(s){
+  var ph=s.phase||'';
+  if(ph==='Proposal') return !!s.tcAcceptedAt || !_klPropExpired(s);
+  return ph==='Confirmed to Enroll' || ph==='Enrollment Change';
+}
 function rHomeOnePage(){
   // No page header here. render() already draws the Keylab logo and "Keylab
   // Family Portal" above everything, so the block that used to sit here was a
@@ -7182,10 +7204,13 @@ function rHomeOnePage(){
   // without having to click anywhere."
   // [1.334] — the cards split by CHILD, not by family. See the note below.
   // AC, 28 December 2026: an enrolled child is a line in one Your Children card (_rHomeChildrenCard), not a card each.
-  var _todo='', _settledKids=[];
+  // [1.1256] — of the rest, only a child whose enrollment is waiting on the family is at the top (_klAsksFamily). The others
+  // are lines in Your Children too, after the enrolled ones.
+  var _todo='', _settledKids=[], _otherKids=[];
   students.forEach(function(s){
-    if(KL_ACTIONABLE_PHASES[s.phase||'']) _todo+=_rHomeChildActionCard(s);
-    else if(s.phase==='Enrolled')         _settledKids.push(s);
+    if(s.phase==='Enrolled')                   _settledKids.push(s);
+    else if(_klAsksFamily(s))                  _todo+=_rHomeChildActionCard(s);
+    else if(KL_ACTIONABLE_PHASES[s.phase||'']) _otherKids.push(s);
   });
 
   // ── [1.329] — the settled family's page, in AC's order ──────────────────
@@ -7235,6 +7260,9 @@ function rHomeOnePage(){
   //   a child with something to DO   -> card first, where he put it on 20 Aug
   //   everything settled             -> schedule, messages, then that card
   //
+  // **[1.1256], 28 December 2026: "something to do" is narrower now, on AC's words.** Availability still to submit, the
+  // child this split was made for, no longer counts: see _klAsksFamily().
+  //
   // A family where every child is settled is UNCHANGED from what shipped in
   // @729, and a family where every child is mid-enrollment is unchanged from
   // before [1.329] — the two ends stay where they were and only the mixed
@@ -7243,7 +7271,7 @@ function rHomeOnePage(){
   // AC, 28 December 2026: Messages, Your Children and Keylab Support carry the admin portal's dark band (.kl-dk).
   var _messages='<div class="card kl-dk" id="kl-messages">'+rHomeMessages()+'</div>';   // [1.760] — Support's "Go to Messages" lands here
 
-  h+= _todo + _schedule + _messages + _rHomeChildrenCard(_settledKids);
+  h+= _todo + _schedule + _messages + _rHomeChildrenCard(_settledKids.concat(_otherKids));
 
   // Monthly Tuition was removed entirely here (BACKLOG 1.51, AC's call). The
   // Billing & invoices button it carried is not lost — Keylab Support's
@@ -7310,13 +7338,11 @@ function _rHomeChildrenCard(kids){
   var avOpen=isTruthy(publicCfg.availabilityOpen);
   var h='<div class="card kl-dk"><h2>Your Children</h2><div class="kl-kids">';
   kids.forEach(function(s){
+    if(s.phase!=='Enrolled'){ h+=_rHomeChildActionCard(s, true); return; }   // [1.1256]
     var open=!!_homeEnrOpen[s.studentId];
     var lbl=phaseLabel(s.phase, s.availabilitySubmitted, avOpen, s.tcAcceptedAt, s.needsManualInvoice, _klPropExpired(s));
     h+='<div class="kl-kid" id="kl-enr-'+esc(s.studentId)+'">'+
-      '<div class="kl-kid-row"><div>'+
-        '<div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px"><span class="kl-kid-name">'+esc(s.studentName)+'</span>'+_renderChips(lbl)+'</div>'+
-        (s.instrument?'<div class="kl-sub">'+esc(s.instrument)+'</div>':'')+
-      '</div>'+
+      '<div class="kl-kid-row"><div>'+_klKidName(s, lbl)+'</div>'+
       '<button type="button" class="kl-tlink" onclick="_homeEnrOpen['+jsq(s.studentId)+']=!_homeEnrOpen['+jsq(s.studentId)+'];render()">'+
         (open?'Hide Details':'Enrollment Details \u203a')+'</button></div>';
     // The same record the old card's Show Details drew: the un-overlaid one when a change is pending ([1.421], 26 Aug).

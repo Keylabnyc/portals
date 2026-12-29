@@ -161,6 +161,14 @@ button:active:not(:disabled),
 .pb.p-poss{background:var(--abg);color:var(--at);border-color:var(--amber)}
 .pb.p-least{background:var(--rbg);color:var(--rt);border-color:var(--red)}
 .chip{display:inline-block;font-size:10px;font-weight:600;padding:2px 8px;border-radius:8px;white-space:nowrap;font-family:"Inter",sans-serif;letter-spacing:.01em}
+/* [1.1264] — a child's name and their status tags, side by side. The tags go under the name when the two do not fit: they
+   could not, and the page came out wider than a phone. Each side starts at its narrowest and grows to its full width, so
+   the line breaks only when it has to. */
+.kl-stu-hd{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:.6rem}
+.kl-stu-hd>*{flex:1 1 min-content;max-width:max-content}
+.kl-stu-hd>:first-child{flex-grow:1000}   /* the name is whole before the tags take a line together */
+/* A button with a child's name in it, on a phone: a long name takes a second line. */
+@media(max-width:560px){.btn-name{white-space:normal;line-height:1.25;text-align:left;max-width:100%}.btn-full.btn-name{text-align:center}}
 .c-pend{background:var(--abg);color:var(--at)}
 .c-good{background:var(--gbg);color:var(--gt)}
 .c-info{background:var(--bbg);color:var(--bt)}
@@ -341,6 +349,10 @@ button:active:not(:disabled),
 .kl-who{font-size:13px;font-weight:600;color:var(--text)}
 .kl-sub{font-size:12px;color:var(--text4)}
 .kl-when{font-size:12px;color:var(--text);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+/* [1.1264] — a label and its value (an address, an email, a child's whole name): the value takes a second line when it is long. */
+.kl-fact{padding:.3rem 0}
+.kl-fact>.kl-sub{flex:none}
+.kl-fact>.kl-when{white-space:normal;overflow-wrap:anywhere}
 .kl-amt{font-size:20px;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums}
 .kl-date{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:.4rem 0}
 .kl-date+.kl-date{border-top:1px dashed var(--border)}
@@ -627,7 +639,8 @@ a.lnk-btn,a.lnk-btn:hover{text-decoration:none}
 /* Your Children: a line for each child, the details under it when asked for. */
 .kl-kid{padding:.65rem 0;border-top:1px solid var(--border)}
 .kl-kids>.kl-kid:first-child{border-top:0;padding-top:0}
-.kl-kid-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.kl-kid-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.kl-kid-row>:first-child{flex:1 1 min-content;max-width:max-content}   /* [1.1264] — a long name puts the button under it */
 .kl-kid-row+*{margin-top:.6rem}
 .kl-kid-name{font-weight:600;font-size:14px;margin-right:6px}
 /* Keylab Support: a short list, each row opening in place or going to the portal. */
@@ -2681,7 +2694,7 @@ function _rCompletedChildSummary(st, avail, idx){
   h+=row('Notes',st.notes||a.notes);
   // BACKLOG 1.83 -- a family who mistyped a name or picked the wrong day had
   // no way back into a child once it collapsed to a summary.
-  h+='<button class="btn btn-s btn-sm" style="margin-top:.7rem" onclick="doEditChild('+idx+')">Edit '+esc(first)+'\u2019s details</button>';
+  h+='<button class="btn btn-s btn-sm btn-name" style="margin-top:.7rem" onclick="doEditChild('+idx+')">Edit '+esc(first)+'\u2019s details</button>';
   h+='</div>';
   return h;
 }
@@ -2848,7 +2861,7 @@ function _rUnfinishedChildSummary(st, idx){
     '<div style="font-weight:600;font-size:15px">'+esc(nm||'Another child')+'</div>'+
     '<span style="color:var(--text3);font-size:12px;font-weight:600;white-space:nowrap">Not finished</span>'+
     '</div>'+
-    '<button class="btn btn-s btn-sm" style="margin-top:.7rem" onclick="doEditChild('+idx+')">Finish '+esc(first)+'\u2019s info</button>'+
+    '<button class="btn btn-s btn-sm btn-name" style="margin-top:.7rem" onclick="doEditChild('+idx+')">Finish '+esc(first)+'\u2019s info</button>'+
     '</div>';
 }
 
@@ -5820,7 +5833,7 @@ function _rHomeSelfRelease(s){
     h+='<span style="font-size:16px;color:var(--text4)">'+(open?'\u2039':'\u203a')+'</span>';
     h+='</div>';
   } else {
-    h+='<button class="btn btn-p btn-sm" onclick="_srOpen['+jsq(s.studentId)+']=!_srOpen['+jsq(s.studentId)+'];render()">Authorize self-release'+(_srFirst?' for '+esc(_srFirst):'')+'</button>';
+    h+='<button class="btn btn-p btn-sm btn-name" onclick="_srOpen['+jsq(s.studentId)+']=!_srOpen['+jsq(s.studentId)+'];render()">Authorize self-release'+(_srFirst?' for '+esc(_srFirst):'')+'</button>';
     h+='<p style="font-size:12px;color:var(--text3);margin-top:.3rem">Optional. For children ages 10 to 17 who can arrive and leave by themselves.</p>';
   }
   if(open){
@@ -5889,7 +5902,7 @@ function _rChildStatusSummary(s, opts){
   var isAccepted=!!s.tcAcceptedAt;
   var showDashboard=(isEnrolled||ph==='Enrollment Change'||(hasProp&&isAccepted));
 
-  var h='<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:.6rem">';
+  var h='<div class="kl-stu-hd">';
   h+='<div><span class="stu-name" style="font-size:18px">'+esc(s.studentName)+'</span>';
   if(s.instrument) h+='<div style="font-size:12px;color:var(--text4);margin-top:5px">'+esc(s.instrument)+'</div>';
   h+='</div>'+_renderChips(lbl)+'</div>';
@@ -6671,7 +6684,7 @@ function _editField(label, id, val, onin, type){
     '<input id="'+esc(id)+'" type="'+(type||'text')+'" value="'+esc(val||'')+'" oninput="'+onin+'"></div>';
 }
 function _editRow(label, val){
-  return '<div class="kl-row" style="padding:.3rem 0"><div class="kl-sub">'+esc(label)+'</div>'+
+  return '<div class="kl-row kl-fact"><div class="kl-sub">'+esc(label)+'</div>'+
     '<div class="kl-when">'+esc(val||'—')+'</div></div>';
 }
 
@@ -6856,7 +6869,7 @@ function _klEnrollmentFactsHtml(s){
   ].filter(function(r){ return r[1]; });
   rows=_klInHomeRows(rows,g.lessonLocation);   // [1.751]
   rows.forEach(function(r){
-    h+='<div class="kl-row" style="padding:.3rem 0"><div class="kl-sub">'+esc(r[0])+'</div>'+
+    h+='<div class="kl-row kl-fact"><div class="kl-sub">'+esc(r[0])+'</div>'+
       '<div class="kl-when">'+esc(r[1])+'</div></div>';
   });
   // _fmtPriceBox always shows the prorated-first-month box alongside the
@@ -7002,7 +7015,7 @@ function _klCurrentEnrollmentFactsHtml(s){
   rows=_klInHomeRows(rows,ce.lessonLocation);   // [1.751]
   var h='';
   rows.forEach(function(r){
-    h+='<div class="kl-row" style="padding:.3rem 0"><div class="kl-sub">'+esc(r[0])+'</div>'+
+    h+='<div class="kl-row kl-fact"><div class="kl-sub">'+esc(r[0])+'</div>'+
       '<div class="kl-when">'+esc(r[1])+'</div></div>';
   });
   h+=_ceLs?_klLsBlockHtml(Object.assign({},ce,{studentId:s.studentId}),false):_fmtPriceBox({monthlyPrice:ce.monthlyPrice, lessonLocation:ce.lessonLocation}, false);   // [1.715] row 17
@@ -7702,10 +7715,10 @@ function rScheduling(){
       _btnHtml+='<p style="font-size:13px;color:var(--text3);margin-bottom:.75rem">Select a child to submit availability for:</p>';
       students.forEach(function(stu){
         var _pkLbl=stu.studentName+(stu.instrument?' \u2014 '+stu.instrument:'');
-        _btnHtml+='<button class="btn btn-p" style="margin-bottom:.5rem;margin-right:.5rem" onclick="_gotoSchedulingForStudent('+jsq(stu.studentId)+')">'+esc(_pkLbl)+'</button>';
+        _btnHtml+='<button class="btn btn-p btn-name" style="margin-bottom:.5rem;margin-right:.5rem" onclick="_gotoSchedulingForStudent('+jsq(stu.studentId)+')">'+esc(_pkLbl)+'</button>';
       });
     } else if(students.length===1){
-      _btnHtml+='<button class="btn btn-p" onclick="_gotoSchedulingForStudent('+jsq(students[0].studentId)+')">Submit availability for '+esc(students[0].studentName)+'</button>';
+      _btnHtml+='<button class="btn btn-p btn-name" onclick="_gotoSchedulingForStudent('+jsq(students[0].studentId)+')">Submit availability for '+esc(students[0].studentName)+'</button>';
     } else {
       _btnHtml+='<button class="btn btn-p" onclick="_klGoHome()">Back to home</button>';
     }
@@ -7737,7 +7750,7 @@ function _rSiblingNudge(){
   return '<div class="card" style="margin-top:1.25rem;border:1.5px solid var(--green)">'+
     '<div style="font-weight:600;font-size:14px;margin-bottom:.4rem">\u2713 Done! Submit for '+esc(sibLabel)+'?</div>'+
     '<p style="font-size:13px;color:var(--text3);margin-bottom:.75rem">You can also submit availability for '+esc(sibLabel)+' now, or come back any time.</p>'+
-    '<button class="btn btn-p btn-sm" onclick="_siblingNudgeId=&apos;&apos;;_gotoSchedulingForStudent('+jsq(sib.studentId)+')">Submit for '+esc(sibFirst)+(sib.instrument?' ('+esc(sib.instrument)+')':'')+'</button>'+
+    '<button class="btn btn-p btn-sm btn-name" onclick="_siblingNudgeId=&apos;&apos;;_gotoSchedulingForStudent('+jsq(sib.studentId)+')">Submit for '+esc(sibFirst)+(sib.instrument?' ('+esc(sib.instrument)+')':'')+'</button>'+
     '</div>';
 }
 
@@ -8467,7 +8480,7 @@ function rSchedForm(forReg){
     var _regCur=RF.students[RF.availIndex];
     var _regFirst=((_regCur&&_regCur.name)||'').trim().split(' ')[0];
     if(RF.childComplete[RF.availIndex]&&_regFirst){
-      h+='<button class="btn btn-p btn-full" style="margin-bottom:.75rem" onclick="doSaveChildEdits()">Save '+esc(_regFirst)+'\u2019s info</button>';
+      h+='<button class="btn btn-p btn-full btn-name" style="margin-bottom:.75rem" onclick="doSaveChildEdits()">Save '+esc(_regFirst)+'\u2019s info</button>';
     }
     if(RF.students.length<5){
       h+='<button id="sch-add-child-btn" class="btn btn-p btn-full" style="margin-bottom:.75rem" onclick="doAddAnotherChild()">+ Add Another Child</button>';
@@ -9309,7 +9322,7 @@ function rEnrollment(scopeStudentId){
           ?'<button class="btn btn-p btn-sm" onclick="_gotoSchedulingForStudent('+jsq(s.studentId)+')">Review / Update Availability</button>'
           :'<button class="btn btn-p btn-sm" onclick="_gotoSchedulingForStudent('+jsq(s.studentId)+')">Submit availability</button>';
       } else if(ph!=='Trial Booked'&&ph!=='Withdrawn'&&!isTruthy(s.availabilityLocked)&&!isTruthy(s.availabilitySubmitted)){
-        _enBtn='<button class="btn btn-p btn-sm" onclick="_gotoSchedulingForStudent('+jsq(s.studentId)+')">Submit '+esc(firstName)+'\u2019s availability</button>';
+        _enBtn='<button class="btn btn-p btn-sm btn-name" onclick="_gotoSchedulingForStudent('+jsq(s.studentId)+')">Submit '+esc(firstName)+'\u2019s availability</button>';
       }
       if(_enBtn) h+='<div class="card">'+_enBtn+'</div>';
     }

@@ -175,6 +175,8 @@ button:active:not(:disabled),
   font-family:"Inter",sans-serif;font-size:12.5px;font-weight:600;cursor:pointer;line-height:1.25;
   text-align:left}
 .lnk-btn:hover{background:rgba(0,0,0,.18);color:var(--text);border-color:var(--text4)}
+a.lnk-btn,a.lnk-btn:hover{text-decoration:none}
+.lnk-btn.lnk-sm{padding:3px 9px;font-size:11.5px}   /* [1.1263] — in a row or a line of text; these were words alone (1.190) */
 /* [1.550] — DANGER, and it is deliberately the only fourth role. Not a colour
    for variety: the one case where a button must NOT look like every other
    button, so it is not pressed by reflex. It matches [1.544]'s red banner, so
@@ -455,8 +457,7 @@ button:active:not(:disabled),
 .cmp-linkbub .cmp-lb-l{color:var(--text4);white-space:nowrap}
 .cmp-linkbub .cmp-lb-u{color:#1a4fc4;text-decoration:underline;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cmp-linkbub .cmp-lb-sep{width:1px;align-self:stretch;background:var(--border);margin:0 2px;flex:0 0 auto}
-.cmp-linkbub .cmp-lb-b{background:none;border:0;padding:2px 2px;font:inherit;font-weight:600;color:#1a4fc4;cursor:pointer;white-space:nowrap}
-.cmp-linkbub .cmp-lb-b:hover{text-decoration:underline}
+.cmp-linkbub .cmp-lb-b{white-space:nowrap;flex:0 0 auto}
 .cmp-linkhint{flex:0 0 100%;font-size:11.5px;color:var(--text3);line-height:1.45}
 /* [1.338] — the link library's list. AC, 6 September: "use a professional
    design with logical button placement", then "there is no need for update
@@ -479,8 +480,6 @@ button:active:not(:disabled),
 .lnk-nm{font-size:13px;font-weight:600;line-height:1.35}
 .lnk-ur{font-size:11.5px;color:var(--text4);line-height:1.35}
 .lnk-ph{font-weight:600;color:var(--text5)}
-.lnk-a{background:none;border:0;font-size:12px;font-weight:600;cursor:pointer;padding:3px 4px;font-family:inherit;color:var(--link);flex:0 0 auto}
-.lnk-a:hover{text-decoration:underline}
 .lnk-x{background:none;border:0;font-size:12px;font-weight:600;cursor:pointer;padding:3px 4px;font-family:inherit;color:var(--red);flex:0 0 auto}
 .lnk-x:hover{text-decoration:underline}
 .lnk-form{padding:10px 11px 11px;background:var(--bg5);border-top:1px solid var(--border)}
@@ -516,8 +515,6 @@ button:active:not(:disabled),
 .tpl-tag:hover{background:#fff;color:var(--text)}
 /* [1.127] — AC's label is a sentence, not a word, so it gets its own line
    under the row rather than competing with the template's name. */
-.lnk-adapt{padding:0 0 6px}
-.lnk-adapt .lnk-a{white-space:normal;text-align:left;line-height:1.3}
 .lnk-confirm{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--rbg);border-top:1px solid var(--red)}
 .lnk-confirm .btn{width:auto;flex:0 0 auto}
 .lnk-foot{display:flex;justify-content:flex-start;align-items:center;gap:8px;margin-top:.7rem}
@@ -1563,7 +1560,12 @@ mark.guide-hit{background:var(--bbg);color:inherit;border-radius:2px;padding:0 1
 .ms-done{font-size:11.5px;color:var(--green)}
 .ms-done.no{color:var(--text4)}
 .ms-lc-f{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--bg5);border-top:1px solid var(--bg4);padding:7px 12px;font-size:12px;color:var(--text4)}
-.ms-mat{display:flex;gap:8px;align-items:center;font-size:12.5px;padding:3px 0}
+.ms-mat{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:12.5px;padding:3px 0}
+/* [1.1263] what is beside the name (its library label or upload status, Edit, the x) is one group: beside the name where there is
+   room, otherwise under it, all together. The name keeps at least 130px. */
+.ms-mat .ms-ml{flex:1000 1 130px}
+.ms-mat-t{display:flex;flex:1 1 auto;gap:8px;align-items:center;min-width:0}.ms-mat-t .ms-lib,.ms-mat-t .lib-said{margin-left:0;margin-right:auto;white-space:normal}
+@media(max-width:640px){.ms-mat.bad .ms-mat-t{flex-wrap:wrap}.ms-mat.bad .lib-said{flex:1 1 100%}}   /* a failed file: its reason, then Try again and the x together under it */
 .ms-k{font-size:10px;font-weight:700;text-transform:uppercase;border-radius:4px;padding:1px 6px;background:#fff;border:1px solid var(--border);color:var(--text3);min-width:34px;text-align:center}
 .ms-ml{flex:1;min-width:0;overflow-wrap:anywhere}
 .ms-x{background:none;border:0;color:var(--text4);cursor:pointer;font-size:12px}
@@ -1606,7 +1608,6 @@ mark.guide-hit{background:var(--bbg);color:inherit;border-radius:2px;padding:0 1
 .ms-pick-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px;align-items:center}
 .ms-pick-tags .lib-tag{padding:2px 9px;font-size:11.5px;cursor:pointer}
 .ms-pick-tags .lib-tag:disabled{opacity:.35;cursor:default}
-.ms-pick-more{background:none;border:0;padding:0 2px;font-size:11.5px;color:var(--link);text-decoration:underline;cursor:pointer}
 .ms-pick-list{margin-top:6px;max-height:262px;overflow-y:auto;border:1px solid var(--bg4);border-radius:var(--r);padding:2px 4px}
 .ms-pick-row{display:flex;align-items:center;gap:8px;font-size:12.5px;padding:4px 2px;border-radius:4px}
 .ms-pick-row,.ms-pick-row .ms-ml{text-transform:none;letter-spacing:0;font-weight:400;color:var(--text)}
@@ -1624,18 +1625,19 @@ mark.guide-hit{background:var(--bbg);color:inherit;border-radius:2px;padding:0 1
 .ms-pick-done{flex:1 1 auto;padding:9px 12px;border-radius:var(--r);border:1px solid #1a4fc4;background:#1a4fc4;color:#fff;
   font-family:"Inter",sans-serif;font-size:13.5px;font-weight:700;cursor:pointer}
 .ms-pick-done:hover{background:#1440a8}
-.ms-pick-lib{background:none;border:0;padding:0;font-size:12px;color:var(--link);text-decoration:underline;cursor:pointer}
+.ms-pick-lib{flex:0 0 auto;padding:9px 12px}
 /* [1.897] — the lesson summary's files and links, offered in Create Assignment: light blue (information), unticked. */
 .mst-offer{background:var(--bbg);border:1px solid #9DBBE3;border-radius:var(--rl);padding:8px 10px;margin:4px 0 8px}
-.mst-offer-hd{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--bt);margin-bottom:2px}
-.mst-offer-all{margin-left:auto;background:none;border:0;padding:0;font-size:12px;font-weight:600;color:var(--link);text-decoration:underline;cursor:pointer}
+.mst-offer-hd{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--bt);margin-bottom:2px}.mst-offer-hd>span{min-width:0;overflow-wrap:anywhere}
+.mst-offer .ms-pick-row{flex-wrap:wrap}.mst-offer .ms-pick-row .ms-ml{flex:1000 1 min(130px,100% - 110px)}
+.mst-offer-all{margin-left:auto;flex:0 0 auto;white-space:nowrap}
 /* [1.899] — every material opens from its name; Edit beside it; the lesson notes with their links. */
 .ms-mat .ms-ml a,.mst-offer .ms-ml a,.ms-lnotes a,.ms-ro a{color:var(--link);text-decoration:underline}
 .ms-matopen{background:none;border:0;padding:0;font:inherit;font-size:12.5px;color:var(--link);text-decoration:underline;cursor:pointer;text-align:left}
-.ms-matedit{background:none;border:0;padding:0 4px;font-size:12px;color:var(--link);text-decoration:underline;cursor:pointer;flex:0 0 auto}
+.ms-matedit{flex:0 0 auto}
 .ms-mat .ms-matedit,.ms-pick-row .ms-matedit{margin-left:auto}.ms-mat .ms-matedit+.ms-x{margin-left:0}
-.ms-matedrow{display:flex;align-items:center;gap:6px;padding:4px 0}
-.ms-mated-f{flex:1 1 auto;display:flex;flex-direction:column;gap:4px;min-width:0}
+.ms-matedrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:4px 0}.ms-mated-b{display:flex;flex:0 0 auto;gap:6px;align-items:center;margin-left:auto}
+.ms-mated-f{flex:1 1 160px;display:flex;flex-direction:column;gap:4px;min-width:0}
 .ms-mated-f input{width:100%;padding:5px 7px;border:1px solid var(--border);border-radius:var(--r);font:inherit;font-size:12.5px}
 .ms-notes-wrap{margin:0}.ms-notes-wrap .cmp-addrow{margin-top:6px}
 .ms-lnotes.tt-a{min-height:84px;font-size:13px;line-height:1.45;white-space:pre-wrap;outline:none}
@@ -1789,6 +1791,7 @@ mark.guide-hit{background:var(--bbg);color:inherit;border-radius:2px;padding:0 1
   .composer .send-pair,.row-acts{flex-basis:100%;margin-left:0}
   .composer .send-pair .btn,.composer .row-acts .btn{flex:1 1 0;white-space:nowrap;padding-left:10px;padding-right:10px}
   .lnk-btn{min-height:44px;padding:10px 14px;font-size:14px}
+  .lnk-btn.lnk-sm{padding:10px 12px;font-size:13px}
   .cmp-tb-btn{min-height:40px;min-width:40px}
   .thread-row{min-height:56px}
   .att-tile{min-height:56px}
@@ -2278,8 +2281,7 @@ select.cmp-lsel{font:inherit;font-size:13.5px;font-weight:700;padding:6px 8px;bo
 .mst-seen{margin:0 0 4px;color:var(--text3)}
 .mst-lw .mst-pill{flex-shrink:0}
 .mst-clamp{max-height:5.9em;overflow:hidden;-webkit-mask-image:linear-gradient(180deg,#000 55%,transparent);mask-image:linear-gradient(180deg,#000 55%,transparent)}
-.mst-linkb{background:none;border:0;padding:0;font:inherit;font-size:12px;font-weight:600;color:var(--link);text-decoration:underline;cursor:pointer}
-.mst-more{margin-top:2px}
+.mst-more{margin-top:5px}
 .mst-rem{margin:8px 12px 0;background:var(--bbg);border:1px solid #9DBBE3;border-radius:var(--rl);padding:8px 10px;color:var(--bt)}
 .mst-remh{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px}
 .mst-remt{font-size:13px;line-height:1.45;white-space:pre-wrap;margin-top:2px;color:var(--text)}
@@ -2303,6 +2305,7 @@ select.cmp-lsel{font:inherit;font-size:13.5px;font-weight:700;padding:6px 8px;bo
 .mst-upx{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text2)}
 .mst-upm{color:var(--text3);font-size:12px}
 .mst-upb{flex:0 0 auto;display:flex;gap:10px}
+@media(max-width:560px){.mst-upr{flex-wrap:wrap}.mst-upt{flex-basis:130px}.mst-upb{margin-left:auto}}   /* [1.1263] — two buttons go under the lesson on a phone */
 .mst-up .mst-pf{margin:4px 0 8px}
 .mst-strip{padding:6px 12px 0;background:#fff}
 .mst-strip .mst-mvd{margin:0 0 4px}
@@ -2386,7 +2389,6 @@ select.cmp-lsel{font:inherit;font-size:13.5px;font-weight:700;padding:6px 8px;bo
 .ms-lc-b .save-line{margin-right:4px}.mst-saverow{display:flex;justify-content:flex-end;margin-top:6px}
 /* [1.904] — the one quiet opener for tags */
 .tag-open{margin:2px 0 4px}.ms-tagask .tag-open{margin-left:50px}
-.tag-open-b{background:none;border:0;padding:0;font:inherit;font-size:12px;color:var(--link);text-decoration:underline;cursor:pointer}
 .cmp-px{top:5px;right:5px;width:20px;height:20px;font-size:10px;padding:0}
 .cmp-linkpanel .cmp-linkrow{gap:6px;margin-bottom:5px;flex-wrap:nowrap;align-items:flex-end}
 .cmp-linkpanel .cmp-ll{font-size:11px;gap:2px;flex:1 1 0}
@@ -2441,8 +2443,6 @@ select.cmp-lsel{font:inherit;font-size:13.5px;font-weight:700;padding:6px 8px;bo
 .sp-meta{color:var(--text4);white-space:nowrap}.sp-row .btn,.sp-ask .btn,.sp-sub-hd .btn{width:auto;padding:6px 10px;font-size:12px}
 .sp-bar{flex:0 0 100%;height:6px;border-radius:3px;background:var(--border2);overflow:hidden}
 .sp-bar>span{display:block;height:100%;background:#1a4fc4}
-.ms-mat.up{flex-wrap:wrap}.ms-mat.up .ms-ml{flex:1 1 140px}
-@media(max-width:640px){.ms-mat.lg{flex-wrap:wrap}.ms-mat.lg .ms-ml{flex:1 1 200px}.ms-mat.lg .lib-said{margin-left:0}}   /* [1.1192] a long name beside File attached and Edit */   /* a long name keeps its width; the progress goes under it when there is no room */
 .ms-upkeep{font-size:12px;color:var(--text3);padding:0 0 3px}
 .sp-err{color:var(--red)}.sp-keep{font-size:13px;color:var(--text3);margin:.75rem 0 0}
 .sp-ask{flex:0 0 100%;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -5573,7 +5573,7 @@ function upAgain(n){var f=_upAgain[n];if(f)f();}
 function _upSaid(m){
   if(m.uploading)return '<span class="lib-said working"><span class="spin">&#8635;</span> '+esc(TCH_COPY.attachOne)+(m.up?' <span data-up="'+m.up+'">'+_attBigPct(m.up)+'%</span>':'')+'</span>';
   return '<span class="lib-said bad">'+esc(m.error||TCH_COPY.attachFailed)+'</span>'+
-    (m.again?'<button type="button" class="ms-matedit" onclick="upAgain('+m.again+')">'+esc(TCH_COPY.attachRetry)+'</button>':'');
+    (m.again?'<button type="button" class="lnk-btn lnk-sm ms-matedit" onclick="upAgain('+m.again+')">'+esc(TCH_COPY.attachRetry)+'</button>':'');
 }
 function _upKeep(m){return m.uploading&&m.up?'<div class="ms-upkeep">'+esc(TCH_COPY.attachKeepOpen)+'</div>':'';}
 // The first of these files that did not go up, as the reason a send stops.
@@ -8458,7 +8458,7 @@ function _mstClamp(key,inner,long){
   if(!long)return '<div class="mst-lwt">'+inner+'</div>';
   var more=!!MST.lwMore[key],t='MST.lwMore['+jsq(key)+']=!MST.lwMore['+jsq(key)+'];render()';
   return '<div class="mst-lwt'+(more?'':' mst-clamp')+'">'+inner+'</div>'+
-    '<button type="button" class="mst-linkb mst-more" aria-expanded="'+(more?'true':'false')+'" onclick="'+t+'">'+esc(more?MST_COPY.showLess:MST_COPY.showMore)+'</button>';
+    '<button type="button" class="lnk-btn lnk-sm mst-more" aria-expanded="'+(more?'true':'false')+'" onclick="'+t+'">'+esc(more?MST_COPY.showLess:MST_COPY.showMore)+'</button>';
 }
 // [1.1073] — the assignment the box shows for the lesson before: the latest sent; else one scheduled; else a draft — so an
 // assignment that never went is seen. {m, st} as mstCard takes them, or null.
@@ -8532,7 +8532,7 @@ function mstRemindersHere(d){
   return _mstRemindersOn(c,s,d).map(function(n){
     if(r&&r.d===n.lessonDate)return mstRemForm();
     var head=n.lessonDate===d?MST_COPY.reminder:MST_COPY.reminderFor(mstLessonLine(_mstEff(n),_mstTimeAt(n,s)));
-    return '<div class="mst-rem"><div class="mst-remh"><b>'+esc(head)+'</b><button type="button" class="mst-linkb" onclick="mstRemEdit('+jsq(n.lessonDate)+',\'top\')">'+esc(MS_COPY.edit)+'</button></div>'+
+    return '<div class="mst-rem"><div class="mst-remh"><b>'+esc(head)+'</b><button type="button" class="lnk-btn lnk-sm" onclick="mstRemEdit('+jsq(n.lessonDate)+',\'top\')">'+esc(MS_COPY.edit)+'</button></div>'+
       '<div class="mst-remt">'+esc(n.reminder)+'</div></div>';
   }).join('');
 }
@@ -8623,8 +8623,8 @@ function mstComingUp(shown){
     return '<div class="mst-upr"><span class="mst-upd">'+esc(mstLessonLine(_mstEff(n),_mstTimeAt(n,s)))+'</span>'+
       '<span class="mst-upt">'+(t?'<span class="mst-upx">'+esc(t)+'</span>':'')+
         (n.movedDate?'<span class="mst-upm">'+esc(MST_COPY.movedFrom(mstLessonLine(d,n.lessonTime||s.time||'')))+'</span>':'')+'</span>'+
-      '<span class="mst-upb">'+(t?'<button type="button" class="mst-linkb" onclick="mstRemEdit('+jsq(d)+',\'up\')">'+esc(MS_COPY.edit)+'</button>':'')+
-        (n.movedDate?'<button type="button" class="mst-linkb" onclick="mstMoveOpen('+jsq(d)+',\'up\')">'+esc(MST_COPY.reschedule)+'</button>':'')+'</span></div>'+
+      '<span class="mst-upb">'+(t?'<button type="button" class="lnk-btn lnk-sm" onclick="mstRemEdit('+jsq(d)+',\'up\')">'+esc(MS_COPY.edit)+'</button>':'')+
+        (n.movedDate?'<button type="button" class="lnk-btn lnk-sm" onclick="mstMoveOpen('+jsq(d)+',\'up\')">'+esc(MST_COPY.reschedule)+'</button>':'')+'</span></div>'+
       (rem&&rem.d===d?mstRemForm():'')+(mv&&mv.d===d?mstMoveForm():'');
   }).join('')+'</div>';
 }
@@ -9022,7 +9022,7 @@ function mstForm(){
   // offered, unticked, with Select all. A ticked one goes with the assignment and stays where it is.
   var first=String(s.studentName||'').split(' ')[0],offered=re?[]:_mstOffered(a.date),inOffer=function(m){return offered.some(function(o){return _msSameMat(o,m);});};
   var offer=offered.length?'<div class="mst-offer"><div class="mst-offer-hd"><span>'+esc(MST_COPY.offerHd(first))+'</span>'+
-      (offered.every(function(o){return _msMatHas('asg',o);})?'':'<button type="button" class="mst-offer-all" onclick="mstOfferAll()">'+esc(MST_COPY.offerAll)+'</button>')+'</div>'+
+      (offered.every(function(o){return _msMatHas('asg',o);})?'':'<button type="button" class="lnk-btn lnk-sm mst-offer-all" onclick="mstOfferAll()">'+esc(MST_COPY.offerAll)+'</button>')+'</div>'+
       offered.map(function(o,i){
         // [1.901] — a ticked one is the assignment's own copy (perhaps renamed): shown by that name, with its Edit.
         var at=-1;a.mats.forEach(function(m,k){if(at<0&&_msSameMat(o,m))at=k;});
@@ -9579,6 +9579,7 @@ function msEditSave(d){
 function _msYmdOf(ms){return _nyYmdOf(Number(ms)||0);}   // [1.762] — the New York day it was sent
 // [1.1209] a file here is shown by its Display Text, which may not say what it is: then by the name it is saved under
 function _fkMat(m){return m.kind!=='file'?'':_fk(m.label)||(m.attachmentId?_fk(_attName(m.attachmentId)):'');}
+function _msMatTail(h){return h?'<span class="ms-mat-t">'+h+'</span>':'';}   // [1.1263]
 function _msMatRow(m,tail,head){
   if(m.upFailed&&!tail)return '';   // [1.806] — an upload that failed is not in the list; [1.1181] — where the list can be changed, it stays with its reason, Try again and ✕
   var k={book:MS_COPY.book,link:MS_COPY.link,file:MS_COPY.file}[m.kind]||'';
@@ -9588,7 +9589,7 @@ function _msMatRow(m,tail,head){
     (m.kind==='link'?'<a href="'+esc(m.url)+'" target="_blank" rel="noopener noreferrer">'+esc(m.label||m.url)+'</a>'
       :m.kind==='file'&&m.attachmentId&&!m.uploading?'<button type="button" class="ms-matopen" title="'+esc(MST_COPY.openFile)+'" onclick="openAttachment('+jsq(m.attachmentId)+',\'view\')">'+esc(m.label)+'</button>'
       :esc(m.label))+'</span>'+
-    (m.uploading||m.upFailed?_upSaid(m):'')+(tail||'')+'</div>'+_upKeep(m);
+    _msMatTail((m.uploading||m.upFailed?_upSaid(m):'')+(tail||''))+'</div>'+_upKeep(m);
 }
 // ── [1.790] Add file and Add link: the composer's picker, into the materials ──
 // AC, 6 October 2026: "Teachers need to be able to add links or files from their
@@ -9668,8 +9669,8 @@ function _msPickPanel(p){
     (tagList.length&&p.tagsOpen?'<div class="ms-pick-tags">'+shownTags.map(function(v){
       var on=sel.indexOf(v)>-1,left=on||base.some(function(f){return _libMatch(f,sel.concat([v]),q);});
       return '<button type="button" class="lib-tag'+(v.indexOf('p:')===0?' priv':'')+(on?' on':'')+'" aria-pressed="'+(on?'true':'false')+'"'+(left?'':' disabled')+' onclick="msPickTag('+jsq(v)+')">'+esc(tagName[v])+'</button>';
-    }).join('')+(tagList.length>10?'<button type="button" class="ms-pick-more" onclick="msPickAllTags()">'+esc(p.allTags?MST_COPY.fewerTags:MST_COPY.allTags(tagList.length))+'</button>':'')+
-      (sel.length?'<button type="button" class="ms-pick-more" onclick="msPickTag(\'\')">'+esc(TLIB_COPY.tagMenuClear)+'</button>':'')+'</div>':'')+
+    }).join('')+(tagList.length>10?'<button type="button" class="lnk-btn lnk-sm" onclick="msPickAllTags()">'+esc(p.allTags?MST_COPY.fewerTags:MST_COPY.allTags(tagList.length))+'</button>':'')+
+      (sel.length?'<button type="button" class="lnk-btn lnk-sm" onclick="msPickTag(\'\')">'+esc(TLIB_COPY.tagMenuClear)+'</button>':'')+'</div>':'')+
     (all.length?'<div class="ms-pick-list">'+all.map(function(f){
       var fid=id(f),t=(f.tags||[]).concat(f.myTags||[]).map(_libTagName).filter(Boolean).concat(f.privateTags||[]);
       return '<div class="ms-pick-row"><input type="checkbox"'+(_msMatHas(p.target,{kind:'file',attachmentId:fid,label:f.fileName})?' checked':'')+' aria-label="'+esc(TLIB_COPY.pickFile+': '+f.fileName)+'" onclick="msPickAdd('+jsq(fid)+')">'+
@@ -9680,7 +9681,7 @@ function _msPickPanel(p){
         (_libIsStudio(f)?'<span class="lib-kind lib-keylab">'+esc(TLIB_COPY.keylabBadge)+'</span>':'')+'</div>';
     }).join('')+'</div>':!_libHad?_libWheel():'<div class="lib-empty">'+esc(q||sel.length?TLIB_COPY.emptyFiltered:MST_COPY.noFilesYet)+'</div>');   // [1.954] — loading, not empty
   return h+'<div class="ms-pick-foot"><button type="button" class="ms-pick-done" onclick="msPickClose()">'+esc(TLIB_COPY.editMessage)+'</button>'+
-    '<button type="button" class="ms-pick-lib" onclick="libraryOpen()">'+esc(TLIB_COPY.manageGo)+'</button></div></div>';
+    '<button type="button" class="lnk-btn ms-pick-lib" onclick="libraryOpen()">'+esc(TLIB_COPY.manageGo)+'</button></div></div>';
 }
 // The library files in this student's other lessons and the assignments sent for them, newest first, each once — what a
 // teacher most often adds again. A file sent with an assignment is counted as the library file it came from; in Create
@@ -9720,7 +9721,7 @@ function msPickAllTags(){if(MS.pick){MS.pick.allTags=!MS.pick.allTags;_pickRedra
 // with Save Summary, or with the assignment's Save Draft or Send — no call of its own. The file keeps its Library name.
 var MS_MATEDIT=null;   // {k:'les:<date>'|'asg', i, was:{label,url}}
 function _msMatEditing(k,i){return !!(MS_MATEDIT&&MS_MATEDIT.k===k&&MS_MATEDIT.i===i);}
-function _msMatEditBtn(k,i,m){return m.uploading||m.upFailed||m.kind==='book'?'':'<button type="button" class="ms-matedit" onclick="msMatEdit('+jsq(k)+','+i+')">'+esc(MS_COPY.edit)+'</button>';}
+function _msMatEditBtn(k,i,m){return m.uploading||m.upFailed||m.kind==='book'?'':'<button type="button" class="lnk-btn lnk-sm ms-matedit" onclick="msMatEdit('+jsq(k)+','+i+')">'+esc(MS_COPY.edit)+'</button>';}
 function _msMatEdited(){var e=MS_MATEDIT;return e?e.k==='att'?e.m:(_msMatList(e.k)||[])[e.i]:null;}
 // ── [1.1192] — Edit on a message's file: the name it is sent with ─────────────────────────────────────────────────────
 // AC, 24 December 2026: *"Can the teacher rename the file?"*, then *"Add the Edit button"*, to renaming one without adding it to
@@ -9735,7 +9736,7 @@ function _attNamed(v,was){
 }
 function _attEditBtn(a){
   if(a.uploading||a.failed||!a.attachmentId||(LIBADD&&LIBADD.at==='att:'+a.attachmentId))return '';   // the library card has a name field of its own
-  return '<button type="button" class="ms-matedit" onclick="attEdit('+jsq(a.tempId)+')">'+esc(MS_COPY.edit)+'</button>';
+  return '<button type="button" class="lnk-btn lnk-sm ms-matedit" onclick="attEdit('+jsq(a.tempId)+')">'+esc(MS_COPY.edit)+'</button>';
 }
 function attEdit(tempId){
   _attEditTake();
@@ -9767,8 +9768,8 @@ function _msMatEditRow(k,i,m){
     '<div class="ms-mated-f"><input id="ms-mated-l" value="'+esc(m.label||'')+'"'+(m.kind==='link'?' maxlength="200"':'')+' aria-label="'+esc(MST_COPY.displayText)+'" placeholder="'+esc(MST_COPY.displayText)+'" oninput="msMatEditName(this.value)"'+key()+'>'+   // [1.949] — a link's name, the server's cap
     // [1.949] — the address as typed (a refused one too), with why it was refused under the row
     (m.kind==='link'?'<input value="'+esc(MS_MATEDIT&&MS_MATEDIT.url!=null?MS_MATEDIT.url:(m.url||''))+'"'+(MS_MATEDIT&&MS_MATEDIT.bad?' class="bad"':'')+' aria-label="'+esc(MST_COPY.pasteLink)+'" placeholder="'+esc(MST_COPY.pasteLink)+'" oninput="msMatEditUrl(this.value)"'+key()+'>':'')+'</div>'+
-    '<button type="button" class="lib-done" onclick="msMatEditDone(true)">'+esc(TLIB_COPY.doneEditing)+'</button>'+
-    '<button type="button" class="ms-matedit" onclick="msMatEditDone(false)">'+esc(MST_COPY.cancel)+'</button></div>'+
+    '<span class="ms-mated-b"><button type="button" class="lib-done" onclick="msMatEditDone(true)">'+esc(TLIB_COPY.doneEditing)+'</button>'+
+    '<button type="button" class="lnk-btn lnk-sm ms-matedit" onclick="msMatEditDone(false)">'+esc(MST_COPY.cancel)+'</button></span></div>'+
     _cmpLinkBadHtml(MS_MATEDIT&&MS_MATEDIT.bad);
 }
 function msMatEditDone(keep){
@@ -17138,7 +17139,7 @@ function rLibAddCard(at){
 // different things — save untagged, stop asking, or nothing yet). Nothing is asked; the tags open when wanted, and the
 // thing is kept the same either way.
 function _tagsOpener(onclick){
-  return '<div class="tag-open"><button type="button" class="tag-open-b" onclick="'+onclick+'">'+esc(TLIB_COPY.addTags)+'</button></div>';
+  return '<div class="tag-open"><button type="button" class="lnk-btn lnk-sm" onclick="'+onclick+'">'+esc(TLIB_COPY.addTags)+'</button></div>';
 }
 function rLibAddAsk(name, yes, no){
   return '<div class="lib-ask">'+
@@ -19155,7 +19156,7 @@ function _tplOfferHtml(id){
   var h='';
   if(!TPL_NAMING && _tplWorthSaving(id)){
     h+='<div class="tpl-saveas">'+
-       '<button type="button" class="lnk-a" onmousedown="event.preventDefault()"'+
+       '<button type="button" class="lnk-btn lnk-sm" onmousedown="event.preventDefault()"'+
        ' onclick="tplSaveAsAsk()">'+esc(TTPL_COPY.saveAs)+'</button></div>';
   }
   if(TPL_NAMING){
@@ -19900,8 +19901,8 @@ function _cmpLinkBubDraw(){
     (safe ? '<a class="cmp-lb-u" href="'+esc(href)+'" target="_blank" rel="noopener noreferrer" title="'+esc(href)+'" onmousedown="event.preventDefault()">'+esc(_cmpLinkShort(href))+'</a>'
           : '<span class="cmp-lb-u">'+esc(_cmpLinkShort(href))+'</span>')+
     '<span class="cmp-lb-sep"></span>'+
-    '<button type="button" class="cmp-lb-b" onmousedown="event.preventDefault()" onclick="_cmpLinkChange()">'+esc(CMP_COPY.linkChange)+'</button>'+
-    '<button type="button" class="cmp-lb-b" onmousedown="event.preventDefault()" onclick="_cmpLinkRemove()">'+esc(CMP_COPY.linkRemove)+'</button>';
+    '<button type="button" class="lnk-btn lnk-sm cmp-lb-b" onmousedown="event.preventDefault()" onclick="_cmpLinkChange()">'+esc(CMP_COPY.linkChange)+'</button>'+
+    '<button type="button" class="lnk-btn lnk-sm cmp-lb-b" onmousedown="event.preventDefault()" onclick="_cmpLinkRemove()">'+esc(CMP_COPY.linkRemove)+'</button>';
   var r=a.getBoundingClientRect(), br=box.getBoundingClientRect();
   // A link scrolled out of its box has nothing to sit under.
   b.style.display=(r.bottom<br.top || r.top>br.bottom) ? 'none' : '';
@@ -21605,9 +21606,9 @@ function rAttachRow(id){
     if(_msMatEditing('att',a.tempId)){h+=_msMatEditRow('att',a.tempId,MS_MATEDIT.m);return;}   // [1.1192]
     var said=a.uploading||a.failed?_upSaid(a)   // [1.1181]
       :'<span class="lib-said">&#10003; '+esc(TLIB_COPY.fileAttached)+'</span>';
-    h+='<div class="ms-mat'+(a.failed?' bad up':a.uploading?' up':String(a.fileName||'').length>14?' lg':'')+'"><span class="ms-k'+_fk(a.fileName)+'">'+esc(MS_COPY.file)+'</span><span class="ms-ml">'+
+    h+='<div class="ms-mat'+(a.failed?' bad up':a.uploading?' up':'')+'"><span class="ms-k'+_fk(a.fileName)+'">'+esc(MS_COPY.file)+'</span><span class="ms-ml">'+
       (a.attachmentId&&!a.failed?'<button type="button" class="ms-matopen" onclick="openAttachment('+jsq(a.attachmentId)+',\'view\')">'+esc(a.fileName)+'</button>':esc(a.fileName))+'</span>'+
-      said+_attEditBtn(a)+'<button type="button" class="ms-x" aria-label="'+esc(TCH_COPY.attachRemove)+'" title="'+esc(TCH_COPY.attachRemove)+'" onclick="attachRemove('+jsq(a.tempId)+')">✕</button></div>'+_upKeep(a)+
+      _msMatTail(said+_attEditBtn(a)+'<button type="button" class="ms-x" aria-label="'+esc(TCH_COPY.attachRemove)+'" title="'+esc(TCH_COPY.attachRemove)+'" onclick="attachRemove('+jsq(a.tempId)+')">✕</button>')+'</div>'+_upKeep(a)+
       // ── [1.553] — the offer, under the file it is about ─────────────
       // **AC:** *"Add Blues Scale — Position 1.pdf to your library? / Add / No thanks"*, and *"ask every time"*.
       (a.uploading?'':_rAttKeep(a));

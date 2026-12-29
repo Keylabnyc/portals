@@ -5260,6 +5260,7 @@ function rMsgBubble(m, prev, next){
     // the timestamp alone rather than naming the same person twice.
     return _rKlNote(KL_NOTE_LABEL_SEEN, m.sentAt, m.messageText);
   }
+  if(m.noteKind==='social') return '<div class="bubble-row run-start run-end"><div class="bubble"><div class="bubble-text">'+body+'</div><div class="bubble-time">'+_klBubbleMeta(m)+'</div></div></div>';   // [1.1262] an email from Social
   if(isTruthy(m.isAuto)) return rKlAutoBubble(m,mine);
   // [1.734] — a teacher's Assignment is drawn as one, in the design AC approved
   // for its email: the date, his heading, the practice numbered, and each
